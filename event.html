@@ -272,7 +272,7 @@ body.evIn #evRot.on{display:flex}
 <link rel="manifest" href="event.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="주로월드3"><link rel="apple-touch-icon" href="event-192.png"><style>#evGate{display:none}#evGate.on{display:flex;position:fixed;inset:0;z-index:85;background:#120d24;align-items:center;justify-content:center;color:#fff}.evg{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:16px;max-width:92vw}.evg b{font-size:22px}.evgs{font-size:13px;color:#cbd5e1;line-height:1.6}.evg button{padding:13px 22px;border-radius:14px;background:#f59e0b;color:#111;font-weight:900;font-size:15px}.evg button.sk{background:rgba(255,255,255,.12);color:#fff;font-size:13px;padding:10px 18px}#evFsBtn{display:none;position:absolute;right:calc(56px + env(safe-area-inset-right));top:8px;width:40px;height:40px;border-radius:12px;background:rgba(10,14,20,.72);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:18px;align-items:center;justify-content:center;z-index:4}</style>
 <style>#evFade,#evGoBtn,#evExBtn{display:none}body.evIn #evFade{display:flex;position:absolute;inset:0;z-index:30;background:#000;opacity:0;pointer-events:none;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:22px;transition:opacity .35s}body.evIn #evFade.on{opacity:1}body.evIn #evExBtn{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;padding:11px 20px;border-radius:999px;background:rgba(20,24,30,.85);color:#fff;font-weight:900;font-size:14px;border:2px solid rgba(255,255,255,.6)}body.evIn #evGoBtn{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:9;padding:12px 20px;border-radius:999px;background:#2563eb;color:#fff;font-weight:900;font-size:15px;border:2px solid #fff;box-shadow:0 4px 18px rgba(0,0,0,.6)}</style>
 <script>try{if("serviceWorker" in navigator)navigator.serviceWorker.register("event-sw.js").catch(function(){});}catch(e){}</script>
-<script>const EVT_BUILD="1795934895";(function(){const B=EVT_BUILD;let busy=0,newB="";function go(){try{sessionStorage.setItem("evtLast",newB);}catch(e){}location.replace(location.pathname+"?r="+Date.now());}async function chk(first){if(busy)return;busy=1;try{const r=await fetch(location.pathname.replace(/[^\/]*$/,"")+"event-ver.txt?_="+Date.now(),{cache:"no-store"});if(!r.ok){busy=0;return;}const t=await r.text();const m=t.match(/([0-9]{9,})/);if(m&&+m[1]>+B){newB=m[1];let last="";try{last=sessionStorage.getItem("evtLast")||"";}catch(e){}if(true){if(first&&last!==newB){go();}else{let bt=document.getElementById("evUpdBtn");if(!bt){bt=document.createElement("button");bt.id="evUpdBtn";bt.textContent="🔄 새 버전 적용";bt.style.cssText="position:fixed;left:calc(env(safe-area-inset-left,0px) + 76px);top:calc(env(safe-area-inset-top,0px) + 10px);z-index:99999;background:#2563eb;color:#fff;font:800 14px sans-serif;border-radius:999px;padding:11px 18px;border:2px solid #fff;box-shadow:0 4px 18px rgba(0,0,0,.6)";bt.onclick=go;document.body.appendChild(bt);}}}}}catch(e){}busy=0;}setTimeout(()=>chk(true),800);setInterval(()=>chk(false),10000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk(true);});})();</script>
+<script>const EVT_BUILD="1795935272";(function(){const B=EVT_BUILD;let busy=0,newB="";function go(){try{sessionStorage.setItem("evtLast",newB);}catch(e){}location.replace(location.pathname+"?r="+Date.now());}async function chk(first){if(busy)return;busy=1;try{const r=await fetch(location.pathname.replace(/[^\/]*$/,"")+"event-ver.txt?_="+Date.now(),{cache:"no-store"});if(!r.ok){busy=0;return;}const t=await r.text();const m=t.match(/([0-9]{9,})/);if(m&&+m[1]>+B){newB=m[1];let last="";try{last=sessionStorage.getItem("evtLast")||"";}catch(e){}if(true){if(first&&last!==newB){go();}else{let bt=document.getElementById("evUpdBtn");if(!bt){bt=document.createElement("button");bt.id="evUpdBtn";bt.textContent="🔄 새 버전 적용";bt.style.cssText="position:fixed;left:calc(env(safe-area-inset-left,0px) + 76px);top:calc(env(safe-area-inset-top,0px) + 10px);z-index:99999;background:#2563eb;color:#fff;font:800 14px sans-serif;border-radius:999px;padding:11px 18px;border:2px solid #fff;box-shadow:0 4px 18px rgba(0,0,0,.6)";bt.onclick=go;document.body.appendChild(bt);}}}}}catch(e){}busy=0;}setTimeout(()=>chk(true),800);setInterval(()=>chk(false),10000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk(true);});})();</script>
 </head>
 <body>
 <div id="evSplash"><div style="font-size:46px">🏆</div><b>주로월드3</b><small>이벤트 화면에 접속하는 중…</small></div>
@@ -3482,7 +3482,8 @@ function fishStep(dt,t){
   for(const id in fOthers){const o=fOthers[id];if(o.bt!==BT_RIDE)continue;const d=driverOf(o);if(d){o.x=d.x-24;o.y=d.y;o.tl=d.tl||0;o.tx=o.x;o.ty=o.y;o.vx=0;o.vy=0;}}
   const s=`${Math.round(fp.x)},${Math.round(fp.y)},${fp.dir},${ofIn?"i":fstate},${fRide?BT_RIDE:fBoat},${fArea},${fMoto?fMoto*2+fBs:0},${fMRide},${evRoom},${evInEl}`+(ofIn?`,${ofIn},${Math.round(ofS.px)},${Math.round(ofS.py)},${ofS.dir}`:"")+","+fWhere();if(s!==fLastSent&&t-fLastSend>(fBoat||fRide?130:180)&&fdb&&myId&&me&&me._loaded&&!sessBlocked){fLastSend=t;fLastSent=s;fdb.ref("online/"+myId).update({go:evGoOut||null,ch:normCh(me.ch),au:eqCos("aura"),wg:eqCos("wing"),tt:myTitle(),rl:rodLv(),np:eqCos("plate"),ak:myAwkShow(),ac:eqAcc(),name:myName(),sk:rpsN(),fx:Math.round(fp.x),fy:Math.round(fp.y),fd:fp.dir,fs:ofIn?"idle":fstate,bt:ofIn?0:fRide?BT_RIDE:fBoat|0,mo:ofIn||fRide||fBoat||fArea||fstate!=="idle"?0:(fMoto?fMoto*2+fBs:0),mr:ofIn||fArea?"":(fMRide||""),fa:fArea,er:evRoom,ee:evInEl,fo:ofIn||"",ox:ofIn?Math.round(ofS.px):0,oy:ofIn?Math.round(ofS.py):0,od:ofIn?ofS.dir:0,wh:fWhere(),t:Date.now()}).catch(()=>{});}}
 /* ---------- 🏆 주로월드3 이벤트 모드 (가로 전용 화면) ---------- */
-const EV_ST={x:280,y:60,w:160,h:66},EV_SQS=[{x:236,y:216,name:"앙두부",title:"시즌1 챔피언",k:1,h:92},{x:484,y:216,name:"다봉",title:"시즌2 챔피언",k:2}];
+const EV_ST={x:170,y:96,w:380,h:104},EV_SQS=[{x:96,y:228,name:"앙두부",title:"시즌1 챔피언",k:1,h:92},{x:624,y:228,name:"다봉",title:"시즌2 챔피언",k:2}];
+let evSc={t:[0,0,0],p:{}};
 const EV_TC=["#22c55e","#facc15","#ef4444"],EV_TN=["오징어팀","오리팀","햄스터팀"],EV_TX=["#fff","#1a1300","#fff"];
 let evRoom=0,evInEl=0,evTeams={n:0,m:{}},evAnn=null,evMsgs={},evPane={},evUnread={},evLis={},evPanelDirty=1,evTo="all",evSz=1,evDraft=null,evDrawN=2,evLastTeam=-1;
 function evWalk(x,y){if(evInEl)return x>=175&&x<=545&&y>=180&&y<=332;if(evCab(x,y))return true;if(evRoom>0)return x>=14&&x<=EW-14&&y>=54&&y<=EH-12;return x>=14&&x<=EW-14&&y>=54&&y<=EH-12&&!(x>EV_ST.x-8&&x<EV_ST.x+EV_ST.w+8&&y<EV_ST.y+EV_ST.h+4)&&!EV_SQS.some(q=>Math.abs(x-q.x)<26&&y>q.y-12&&y<q.y+8);}
@@ -3502,6 +3503,40 @@ function evSnowBuild(){const W=40,H=50,g=[];for(let y=0;y<H;y++)g.push(new Array
   /* 단추 */[[20,28],[20,32],[20,36]].forEach(a=>{P(a[0],a[1],"#2a2433");P(a[0]+1,a[1],"#2a2433");P(a[0],a[1]+1,"#2a2433");P(a[0]+1,a[1]+1,"#2a2433");});
   const o=g.map(r=>r.slice());for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!g[y][x]){for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&g[Y][X]){o[y][x]="#33405a";break;}}}
   const cv=document.createElement("canvas");cv.width=W;cv.height=H;const q=cv.getContext("2d");for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(o[y][x]){q.fillStyle=o[y][x];q.fillRect(x,y,1,1);}evSnowCv=cv;}
+
+function evMyT(){const v=evTeams&&evTeams.m?evTeams.m[myId]:null;return v==null?-1:v|0;}
+function evRanks(){const arr=[];for(const id in evSc.p){const o=evSc.p[id];if(o&&typeof o.s==="number")arr.push({id,n:o.n||(fOthers[id]&&fOthers[id].name)||"?",s:o.s,t:evTeams.m&&evTeams.m[id]!=null?evTeams.m[id]|0:-1});}
+  arr.sort((a,b)=>b.s-a.s);arr.forEach((x,i)=>{x.r=i>0&&arr[i-1].s===x.s?arr[i-1].r:i+1;});return arr;}
+function evBoard(c,t,S){const x=S.x,y=S.y,w=S.w,h=S.h,mt=evMyT(),pr=evRanks(),me0=pr.find(q=>q.id===myId);
+  const tm=[0,1,2].map(i=>({i,s:evSc.t[i]|0})).sort((a,b)=>b.s-a.s);tm.forEach((q,i)=>{q.r=i>0&&tm[i-1].s===q.s?tm[i-1].r:i+1;});
+  c.save();c.fillStyle="rgba(0,0,0,.3)";c.fillRect(x+4,y+h-2,w,8);
+  /* 기둥 */c.fillStyle="#2b2b3a";c.fillRect(x+40,y+h-4,10,8);c.fillRect(x+w-50,y+h-4,10,8);
+  c.fillStyle="#0b1030";c.beginPath();c.roundRect(x,y,w,h-2,8);c.fill();
+  const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,"rgba(56,189,248,.18)");g.addColorStop(1,"rgba(56,189,248,0)");c.fillStyle=g;c.fillRect(x,y,w,h-2);
+  c.strokeStyle="#38bdf8";c.lineWidth=2.5;c.beginPath();c.roundRect(x,y,w,h-2,8);c.stroke();
+  for(let i=0;i<14;i++){c.fillStyle=["#fde047","#f472b6","#60a5fa","#4ade80","#fb923c","#c084fc"][i%6];c.beginPath();c.arc(x+12+i*(w-24)/13,y-3,2.6,0,7);c.fill();}
+  c.textAlign="center";c.font="bold 12px 'Noto Sans KR',sans-serif";c.fillStyle=`hsl(${(t/18)%360},90%,70%)`;c.fillText("🏆 주로월드3 · 실시간 순위",x+w/2,y+15);
+  c.fillStyle="rgba(255,255,255,.15)";c.fillRect(x+w/2-.5,y+22,1,h-52);
+  const medal=["🥇","🥈","🥉"];
+  /* 팀 */c.font="bold 9.5px 'Noto Sans KR',sans-serif";c.fillStyle="#93c5fd";c.fillText("팀 순위",x+w/4,y+30);
+  for(let k=0;k<3;k++){const q=tm[k],ry=y+34+k*14,mine=q.i===mt;
+    if(mine){c.fillStyle="rgba(250,204,21,.22)";c.beginPath();c.roundRect(x+8,ry-1,w/2-16,13,4);c.fill();c.strokeStyle="#fde047";c.lineWidth=1.3;c.stroke();}
+    c.fillStyle=EV_TC[q.i];c.beginPath();c.arc(x+20,ry+5.5,4,0,7);c.fill();c.textAlign="left";c.font="bold 9.5px 'Noto Sans KR',sans-serif";c.fillStyle="#fff";c.fillText((medal[q.r-1]||q.r+"등")+" "+EV_TN[q.i]+(mine?" ★":""),x+28,ry+9);
+    c.textAlign="right";c.fillStyle="#fde047";c.fillText(q.s+"점",x+w/2-14,ry+9);}
+  /* 개인 */c.textAlign="center";c.font="bold 9.5px 'Noto Sans KR',sans-serif";c.fillStyle="#93c5fd";c.fillText("개인 순위",x+w*3/4,y+30);
+  for(let k=0;k<3;k++){const q=pr[k],ry=y+34+k*14,mine=q&&q.id===myId,px=x+w/2+8;
+    if(mine){c.fillStyle="rgba(250,204,21,.22)";c.beginPath();c.roundRect(px,ry-1,w/2-16,13,4);c.fill();c.strokeStyle="#fde047";c.lineWidth=1.3;c.stroke();}
+    c.textAlign="left";c.font="bold 9.5px 'Noto Sans KR',sans-serif";
+    if(!q){c.fillStyle="rgba(255,255,255,.35)";c.fillText((medal[k])+" -",px+6,ry+9);continue;}
+    if(q.t>=0){c.fillStyle=EV_TC[q.t];c.beginPath();c.arc(px+9,ry+5.5,4,0,7);c.fill();}
+    c.fillStyle="#fff";c.fillText((medal[q.r-1]||q.r+"등")+" "+String(q.n).slice(0,7)+(mine?" ★":""),px+16,ry+9);c.textAlign="right";c.fillStyle="#fde047";c.fillText(q.s+"점",px+w/2-22,ry+9);}
+  /* 내 점수 */
+  const by=y+h-22,tc=mt>=0?EV_TC[mt]:"#64748b";c.fillStyle="rgba(255,255,255,.1)";c.beginPath();c.roundRect(x+8,by,w-16,16,6);c.fill();c.strokeStyle=tc;c.lineWidth=1.6;c.stroke();
+  const mine=me0?me0.s:0,rk=me0?me0.r:0,tr=mt>=0?tm.find(q=>q.i===mt).r:0;
+  c.textAlign="center";c.font="bold 10px 'Noto Sans KR',sans-serif";c.fillStyle="#fff";
+  c.fillText("나 "+mine+"점 · 개인 "+(me0?rk+"등":"순위 없음")+(mt>=0?" · "+EV_TN[mt]+" "+tr+"등":""),x+w/2,by+11.5);
+  c.restore();}
+{const w=setInterval(()=>{if(!fdb)return;clearInterval(w);fdb.ref("evt/scores").on("value",s=>{const v=s.val()||{};evSc={t:[0,1,2].map(i=>+(v.t&&v.t[i])||0),p:v.p||{}};},()=>{});},400);}
 function evStatue(c,t,S){if(!evSnowCv)evSnowBuild();const x=S.x,y=S.y,sc=1.15,SRC=S.k===2?EV_STATUE2_SRC:EV_STATUE_SRC;let w=40*sc,h=50*sc,img=null;if(SRC){if(!S.im){S.im=new Image();S.im.src=SRC;}if(S.im.complete&&S.im.naturalWidth){img=S.im;h=S.h||80;w=h*img.naturalWidth/img.naturalHeight;}}
   c.fillStyle="rgba(0,0,0,.22)";c.beginPath();c.ellipse(x+4,y+2,34,9,0,0,7);c.fill();
   /* 받침대 */c.fillStyle="#8d8a96";c.fillRect(x-26,y-8,52,10);c.fillStyle="#b9b6c2";c.fillRect(x-26,y-8,52,3);c.fillStyle="#6f6c7a";c.fillRect(x-26,y-1,52,3);c.fillStyle="#a5a2b0";c.fillRect(x-20,y-14,40,7);c.fillStyle="#c9c6d3";c.fillRect(x-20,y-14,40,2);
@@ -3542,19 +3577,12 @@ function evDraw(t){const c=fCtx,S=EV_ST,cx=EW/2;
   const fr=mulberry(31);for(const p of EV_PL){const x=p[0],y=p[1];c.fillStyle="rgba(0,0,0,.2)";c.beginPath();c.ellipse(x,y+4,34,7,0,0,7);c.fill();c.fillStyle="#7c5a3a";c.beginPath();c.roundRect(x-30,y-10,60,16,4);c.fill();c.fillStyle="#2f7d46";c.beginPath();c.roundRect(x-28,y-22,56,16,8);c.fill();for(let k=0;k<9;k++){c.fillStyle=["#fb7185","#fde047","#f9a8d4","#fff"][k%4];c.beginPath();c.arc(x-24+k*6+fr()*3,y-16+fr()*6,2.2,0,7);c.fill();}}
   /* 가로등 기둥 */
   for(const p of EV_LP){c.fillStyle="rgba(0,0,0,.2)";c.beginPath();c.ellipse(p[0],p[1]+2,8,3,0,0,7);c.fill();c.fillStyle="#2b2b3a";c.fillRect(p[0]-2,p[1]-44,4,46);c.fillStyle="#3b3b50";c.fillRect(p[0]-6,p[1]-4,12,6);c.fillStyle="#fde68a";c.beginPath();c.arc(p[0],p[1]-48,6,0,7);c.fill();}
-  /* 무대 */
-  c.fillStyle="rgba(0,0,0,.25)";c.fillRect(S.x+6,S.y+S.h-2,S.w,9);
-  c.fillStyle="#8a5a2b";c.fillRect(S.x,S.y+34,S.w,S.h-34);c.fillStyle="#a8743a";c.fillRect(S.x,S.y+34,S.w,6);c.fillStyle="#5c3d22";for(let x=S.x+12;x<S.x+S.w;x+=24)c.fillRect(x,S.y+44,2,S.h-46);
-  c.fillStyle="#0b1030";c.fillRect(S.x+22,S.y,S.w-44,36);c.strokeStyle="#38bdf8";c.lineWidth=2;c.strokeRect(S.x+22,S.y,S.w-44,36);
-  c.font="bold 14px 'Noto Sans KR',sans-serif";c.fillStyle=`hsl(${(t/18)%360},90%,68%)`;c.fillText("🏆 주로월드3",cx,S.y+23);
-  for(const sx of[S.x,S.x+S.w-22]){c.fillStyle="#b91c1c";c.fillRect(sx,S.y-4,22,S.h-4);c.fillStyle="#7f1d1d";for(let k=3;k<22;k+=6)c.fillRect(sx+k,S.y-4,2,S.h-4);}
-  c.fillStyle="#2b2b3a";c.fillRect(S.x-4,S.y-10,S.w+8,6);
-  for(let i=0;i<6;i++){c.fillStyle=["#fde047","#f472b6","#60a5fa","#4ade80","#fb923c","#c084fc"][i];c.beginPath();c.arc(S.x+16+i*26,S.y-7,3.5,0,7);c.fill();}
-  c.fillStyle="#a8743a";c.fillRect(cx-22,S.y+S.h,44,5);c.fillStyle="#8a5a2b";c.fillRect(cx-28,S.y+S.h+5,56,5);
+  /* 전광판 */
+  evBoard(c,t,S);
   /* 스포트라이트 빔 */
-  c.save();c.globalAlpha=.1;c.fillStyle="#fff7d6";for(let i=0;i<4;i++){const lx=S.x+26+i*36,tx=lx+Math.sin(t/800+i*1.7)*70-(i-1.5)*20,ty=S.y+S.h+110;c.beginPath();c.moveTo(lx-3,S.y-4);c.lineTo(lx+3,S.y-4);c.lineTo(tx+20,ty);c.lineTo(tx-20,ty);c.fill();}c.restore();
+  c.save();c.globalAlpha=.1;c.fillStyle="#fff7d6";for(let i=0;i<4;i++){const lx=S.x+40+i*100,tx=lx+Math.sin(t/800+i*1.7)*70-(i-1.5)*20,ty=S.y+S.h+110;c.beginPath();c.moveTo(lx-3,S.y-4);c.lineTo(lx+3,S.y-4);c.lineTo(tx+20,ty);c.lineTo(tx-20,ty);c.fill();}c.restore();
   /* 입구 아치 + 표지 */
-  c.fillStyle="#fbbf24";c.fillRect(0,262,8,72);c.fillRect(0,258,36,6);emoSign(c,"⬅️","입구",74,EH-14,"bold 9px 'Noto Sans KR',sans-serif","#fff","rgba(0,0,0,.5)",18);
+  c.fillStyle="#fbbf24";c.fillRect(0,262,8,72);c.fillRect(0,258,36,6);
   evElevDraw(c,t);
   /* 은은한 어둠 */
   const vg=c.createRadialGradient(cx,EH/2+10,140,cx,EH/2+10,430);vg.addColorStop(0,"rgba(8,6,30,0)");vg.addColorStop(1,"rgba(8,6,30,.5)");c.fillStyle=vg;c.fillRect(0,0,EW,EH);
