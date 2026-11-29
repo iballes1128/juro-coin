@@ -690,6 +690,9 @@ let BK_PATH=(()=>{try{return localStorage.getItem("jc_bkpath")||"";}catch(e){ret
 const BK_CAND=["market/bak","evt/bak","market/event/bak","market/event/ctl/_bak","evt/chat/_bak"];
 function bkMeStr(){try{const{_loaded,...o}=me;return JSON.stringify(o);}catch(e){return "";}}
 async function bkProbe(){if(BK_PATH||!fdb||!myId)return BK_PATH;for(const p of BK_CAND){try{await fdb.ref(p+"/"+myId+"/p").set(Date.now());BK_PATH=p;try{localStorage.setItem("jc_bkpath",p);}catch(e){}return p;}catch(e){}}return "";}
+/* 운영자가 계정을 정리하기 직전의 상태를 백업 칸에 남겨요 (복원 목록에 '삭제됨'으로 나와요) */
+async function bkSnap(id){const p=await bkProbe();const pl=id===myId?me:players[id];if(!p||!pl)return;const now=Date.now(),d=JSON.stringify(pl),nm=String(pl.name||"").slice(0,10),cs=pl.cash|0,vv=pl.ver|0;
+  await fdb.ref(p+"/"+id).transaction(cur=>{const n={n:nm,t:now,c:cs,v:vv,d,del:now};if(cur&&cur.d){if(cur.d!==d){n.d0=cur.d;n.t0=cur.t;}else if(cur.d0){n.d0=cur.d0;n.t0=cur.t0;}}return n;});}
 async function bkPush(){const p=await bkProbe();if(!p||!me||!me._loaded)return;const d=bkMeStr();if(!d)return;const now=Date.now(),nm=String(me.name||"").slice(0,10),cs=me.cash|0,vv=me.ver|0;
   fdb.ref(p+"/"+myId).transaction(cur=>{const n={n:nm,t:now,c:cs,v:vv,d};if(cur&&cur.d){if(now-(cur.t||0)>=21600000){n.d0=cur.d;n.t0=cur.t;}else if(cur.d0){n.d0=cur.d0;n.t0=cur.t0;}}return n;}).catch(()=>{});}
 function bkAfterSave(){try{if(!me||!me._loaded||window.EV_GUEST||localMode)return;const now=Date.now();
@@ -1725,7 +1728,7 @@ function renderAdmPlayers(){const box=$("admPlayers");if(!box)return;const all={
   box.innerHTML=list.length?list.map(([id,p])=>{const n=p.name||"이름없음",dup=cnt[n]>1,on=isOn(id),armed=delArm[id]&&Date.now()-delArm[id]<4000;
     return `<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)"><div style="flex:1;min-width:0"><div style="font-weight:700">${on?'🟢 ':''}${esc(n)}${id===myId?' (나)':''}${dup?' <small style="color:#ffb020">중복</small>':''}</div><div style="font-size:10px;color:var(--sub)">Lv.${lvOf(p)} · ${formatMoneyReadable(Math.round(assetOf(p)))} · 마지막 활동 ${agoTxt(p.t)}</div></div>${id===myId?'':`<button class="a ${armed?'r':''}" data-del="${id}" style="padding:6px 10px;font-size:11px">${armed?'정말 삭제':'삭제'}</button>`}</div>`;}).join(""):'<div style="color:var(--sub)">플레이어가 없어요</div>';
   box.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{const id=b.dataset.del;if(!(delArm[id]&&Date.now()-delArm[id]<4000)){delArm[id]=Date.now();renderAdmPlayers();setTimeout(renderAdmPlayers,4100);return;}
-    delete delArm[id];const nm=(players[id]&&players[id].name)||"";try{await fdb.ref("market/kicked/"+id).set(Date.now());await fdb.ref("players/"+id).remove();await fdb.ref("online/"+id).remove();toast(`${nm}님 삭제 완료`);}catch(e){toast("삭제 실패");}});}
+    delete delArm[id];const nm=(players[id]&&players[id].name)||"";try{try{await bkSnap(id);}catch(_e){}await fdb.ref("market/kicked/"+id).set(Date.now());await fdb.ref("players/"+id).remove();await fdb.ref("online/"+id).remove();toast(`${nm}님 삭제 완료`);}catch(e){toast("삭제 실패");}});}
 
 /* ===================== 공지 / 탭 ===================== */
 /* 공지 접기: 최근 거래는 전체→3개→접힘→전체, 상장폐지는 펼침↔접힘 (기기에 기억) */
