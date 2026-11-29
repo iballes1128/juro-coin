@@ -1,0 +1,47 @@
+name: db-backup
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prepare db-backup branch
+        run: |
+          git clone --no-tags https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} repo
+          cd repo
+          if git ls-remote --exit-code --heads origin db-backup >/dev/null 2>&1; then
+            git fetch origin db-backup && git checkout -B db-backup origin/db-backup
+          else
+            git checkout --orphan db-backup && git rm -rf . >/dev/null 2>&1 || true
+          fi
+      - name: Download database
+        working-directory: repo
+        run: |
+          DB=https://juro-coin-default-rtdb.asia-southeast1.firebasedatabase.app
+          for p in players market online; do
+            curl -fsS --retry 4 --retry-delay 5 "$DB/$p.json?format=export" -o "$p.new"
+            python3 -c "import json,sys;d=json.load(open('$p.new'));assert d is not None" 
+            python3 -c "import json;d=json.load(open('$p.new'));json.dump(d,open('$p.json','w'),ensure_ascii=False,indent=1,sort_keys=True)"
+            rm "$p.new"
+          done
+          python3 - <<'PY'
+          import json
+          p=json.load(open('players.json'))
+          assert isinstance(p,dict) and len(p)>=1, "players empty - refusing to overwrite backup"
+          PY
+      - name: Commit if changed
+        working-directory: repo
+        run: |
+          git config user.name "db-backup"
+          git config user.email "db-backup@users.noreply.github.com"
+          git add players.json market.json online.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "backup $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin db-backup
