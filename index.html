@@ -1082,7 +1082,7 @@ function openNts(){fKeys={};stVisit("visitNts");let d=$("ntsMod");if(!d){d=docum
     setInterval(()=>{if(d.style.display!=="flex")return;const b=$("welBtn");if(!b)return;const st=welState();if(b.textContent!==st.msg)b.textContent=st.msg;b.disabled=!st.ok;b.style.background=st.ok?"var(--acc)":"var(--card2)";b.style.color=st.ok?"#111":"var(--sub)";},1000);}ntsTab="in";d.style.display="flex";renderNts();}
 var ntsTab="in";
 /* ===== 🎟️ 로또: 20개 중 4개 + 보너스 · 1시간마다 추첨 · 한 장 5만원 · 1인 5000장 · 당첨금은 국세청 재원 ===== */
-var LT_P=50000,LT_MAX=5000,LT_H=3600000,LT_N=20,LT_K=4,LT_BASE=500000000,LT_CAP=5000000000,LT_P3=1000000,LT_P4=200000,LT_R1=.85,LT_UP=1.1,LT_ADD=500000000,LT_RES=.5,LT_TAX=.1,LT_RT0=.1,LT_RSTEP=.01,LT_RMAX=.3;const ltRate=st=>Math.min(LT_RMAX,Math.max(LT_RT0,(st&&+st.rt)||LT_RT0));
+var LT_P=50000,LT_MAX=5000,LT_H=3600000,LT_N=20,LT_K=4,LT_BASE=500000000,LT_CAP=5000000000,LT_P3=10000000,LT_P4=2000000,LT_R1=.85,LT_UP=1.1,LT_ADD=500000000,LT_RES=.5,LT_TAX=.1,LT_RT0=.1,LT_RSTEP=.01,LT_RMAX=.3;const ltRate=st=>Math.min(LT_RMAX,Math.max(LT_RT0,(st&&+st.rt)||LT_RT0));
 var ltLoaded=0,ltDbg="",LT_R0=Math.floor(Date.UTC(2026,10,26,12,0,0)/3600000),ltView=0,ltMsg="",ltMsgT=0,ltQ1=1,ltQa=1,ltHof=[],ltSt={},ltRes=null,ltCur=null,ltCurR=0,ltInit=0,ltSel=[],ltBusy=0,ltBuyBusy=0,ltTRef=null,ltTRefR=0;
 const ltRound=t=>Math.floor(t/LT_H),ltNo=r=>r-LT_R0+1,ltHr=r=>new Date((r+1)*LT_H).getHours();
 function ltPick(){const a=[];for(let i=1;i<=LT_N;i++)a.push(i);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,LT_K).sort((x,y)=>x-y);}
@@ -1149,8 +1149,8 @@ async function ltClaimTick(){if(!fdb||!me||!me._loaded||!me.lt||typeof me.lt!=="
 /* ===== 🎫 즉석복권: 한 장씩 사서 긁어요 · 12시간마다(오전 10시·오후 10시) 새 회차(판)로 초기화 ===== */
 var ltTab="lt",scCur=null,scPool={a:null,b:null},scWR=-1,scRefs=[],scMsg="",scBusy=0,scInit0=0;
 const SC_WK=7*86400000,SC_R0=Date.UTC(2026,10,22,15,0,0),SC_DAY=10000;
-const SC_T={a:{nm:"행운의 숫자",ic:"🎟️",p:50000,N:50000,pz:[0,5e8,2e7,1e6,1e5,5e4,5e4],cnt:[0,2,10,100,3000,15000,0],ds:"당첨 숫자와 같은 숫자가 나오면 당첨!",g:"linear-gradient(160deg,#b91c1c,#7f1d1d)"},
- b:{nm:"같은 그림 찾기",ic:"🖼️",p:100000,N:50000,pz:[0,2e9,1e8,5e6,2e5,1e5,2e5],cnt:[0,1,5,100,3000,10500,0],ds:"그림 두 개가 같으면 당첨!",g:"linear-gradient(160deg,#1d4ed8,#312e81)"}};
+const SC_T={a:{nm:"행운의 숫자",ic:"🎟️",p:50000,N:50000,pz:[0,5e9,2e8,1e7,1e6,5e5,5e5],cnt:[0,2,10,100,3000,15000,0],ds:"당첨 숫자와 같은 숫자가 나오면 당첨!",g:"linear-gradient(160deg,#b91c1c,#7f1d1d)"},
+ b:{nm:"같은 그림 찾기",ic:"🖼️",p:100000,N:50000,pz:[0,2e10,1e9,5e7,2e6,1e6,2e6],cnt:[0,1,5,100,3000,10500,0],ds:"그림 두 개가 같으면 당첨!",g:"linear-gradient(160deg,#1d4ed8,#312e81)"}};
 const SC_PIC=["🍎","🍋","🍇","🍒","⭐","🔔","🍀","💎","🎈","🐟","🌙","🎁"];
 const scW=()=>Math.max(0,Math.floor((bankNow()-SC_R0)/SC_WK)),scLeft=()=>SC_R0+(scW()+1)*SC_WK-bankNow();
 const scShort=n=>n>=1e8?(n/1e8).toLocaleString()+"억":(n/1e4).toLocaleString()+"만";
@@ -1422,7 +1422,7 @@ const BOT_FAQ=[
 {t:"지원금",k:"지원금|복지|복지금|기초수급|무료돈|공짜돈|국세청지원|지원금받|복지받",a:"💝 자산이 1000만 원 이하인 사람은 국세청에서 지원금 300만 원을 받을 수 있어요. 한 번 받으면 1시간 뒤에 또 받을 수 있고, 세금으로 쌓인 재원이 있어야 해요. 국세청 건물에서 받아요.",pub:1},
 /* 로또 */
 {t:"로또 하는 법",k:"로또|복권|번호고르|번호선택|4개고르|숫자고르|로또사|복권판매점|로또방법|로또구매|로또참여",a:"🎟️ 광장의 복권판매점에 들어가 20개 숫자 중 4개를 골라 한 장을 사요 (한 장 5만 원, 한 회차에 1인 최대 5000장). 같은 번호로 여러 장 사도 되고, 자동 번호로 원하는 개수만큼 살 수도 있어요. 로또는 매 정각에 추첨하고, 구매하려면 국세청 재원이 기본 당첨금 이상 모여 있어야 해요.",pub:1},
-{t:"로또 당첨 등수",k:"로또등수|당첨금|로또1등|로또2등|로또3등|로또4등|로또상금|로또당첨|몇개맞|당첨조건|몇등|몇등까지|등수종류|로또조건|로또상금종류",a:"🎟️ 로또는 당첨 번호 4개 + 보너스 1개를 뽑아요.\n• 1등: 4개 일치 (당첨금의 85%를 나눠 가져요)\n• 2등: 3개 + 보너스 일치 (15%를 나눠 가져요)\n• 3등: 3개 일치 100만 원\n• 4등: 2개 일치 20만 원\n1·2등 당첨금에는 세금 10%가 떼여요. 결과는 로또 창과 채팅, 명예의 전당에 남아요.",pub:1},
+{t:"로또 당첨 등수",k:"로또등수|당첨금|로또1등|로또2등|로또3등|로또4등|로또상금|로또당첨|몇개맞|당첨조건|몇등|몇등까지|등수종류|로또조건|로또상금종류",a:"🎟️ 로또는 당첨 번호 4개 + 보너스 1개를 뽑아요.\n• 1등: 4개 일치 (당첨금의 85%를 나눠 가져요)\n• 2등: 3개 + 보너스 일치 (15%를 나눠 가져요)\n• 3등: 3개 일치 1000만 원\n• 4등: 2개 일치 200만 원\n1·2등 당첨금에는 세금 10%가 떼여요. 결과는 로또 창과 채팅, 명예의 전당에 남아요.",pub:1},
 {t:"로또 이월",k:"이월|로또이월|당첨안되|당첨자가없|당첨자없|아무도안|안맞으면|꽝이면|1등없|기본당첨금|당첨금얼마|로또기본|로또3억",a:"🎟️ 기본 당첨금은 그때 국세청 재원의 10%예요. 1등이 없으면 이월되고, 2명 이상 참여했다면 다음 회차는 재원의 1%p씩 올라 최대 30%까지 올라가요. 표 판매금은 전부 국세청으로 가고 당첨금에는 더해지지 않아요. 1등이 나오면 다시 재원의 10%부터 시작해요.",pub:1},
 {t:"로또 생방송",k:"생방송|추첨방송|추첨보|공나오|로또발표|추첨시간|몇시에추첨|정각|정각에|추첨해|추첨언제|언제추첨|추첨알림|발표시간",a:"🎰 로또는 매 정각에 추첨하고, 정각 1분 전부터 화면 위에 알림이 떠서 몇 초 뒤 발표인지 보여 줘요. 알림을 누르면 통에서 공이 하나씩 나오는 생방송을 함께 볼 수 있어요. 내 표 결과와 모두의 표는 로또 창에서 회차를 골라 볼 수 있어요."},
 {t:"내 로또 번호 보기",k:"산번호|내표|내가산|산로또|로또번호|내번호|번호보고|로또결과|지난회차|당첨번호|번호확인|로또기록",a:"🎟️ 복권판매점의 로또 창 아래 '내 표'에서 회차를 골라 내가 산 번호와 당첨 번호를 볼 수 있어요. 맞은 숫자는 색깔로 칠해지고, 내 표의 등수별 개수도 보여요. 지난 회차를 고르면 다른 사람들의 표도 볼 수 있어요."},
