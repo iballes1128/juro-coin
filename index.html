@@ -708,8 +708,9 @@ async function bkPush(){const p=await bkProbe();if(!p||!me||!me._loaded)return;c
   fdb.ref(p+"/"+myId).transaction(cur=>{const n={n:nm,t:now,c:cs,v:vv,d};if(cur&&cur.d){if(now-(cur.t||0)>=21600000){n.d0=cur.d;n.t0=cur.t;}else if(cur.d0){n.d0=cur.d0;n.t0=cur.t0;}}return n;}).catch(()=>{});}
 function bkAfterSave(){try{if(!me||!me._loaded||window.EV_GUEST||localMode)return;const now=Date.now();
   if(now-bkLocT>20000){bkLocT=now;try{localStorage.setItem("jc_mebak_"+myId,JSON.stringify({t:now,d:bkMeStr()}));}catch(e){}}
-  const sig=(me.cash|0)+"|"+(me.ver|0);if(now-bkT<(sig===bkSig?1800000:120000))return;bkT=now;bkSig=sig;bkPush();}catch(e){}}
-setInterval(()=>{try{bkAfterSave();}catch(e){}},300000);
+  const sig=(me.cash|0)+"|"+(me.ver|0);if(now-bkT<(sig===bkSig?600000:30000))return;bkT=now;bkSig=sig;bkPush();}catch(e){}}
+setInterval(()=>{try{bkAfterSave();}catch(e){}},45000);
+setInterval(()=>{try{if(isOwner&&!document.hidden&&Object.keys(players||{}).length)bkAllNow(false);}catch(e){}},600000);
 (function(){const g=id=>document.getElementById(id);const ba=g("admBkAll"),br=g("admBkRs");if(!ba||!br)return;
   ba.onclick=async()=>{ba.disabled=true;toast("백업 중…");try{const r=await bkAllNow(true);toast("📦 "+r.total+"개 계정 백업 완료"+(r.srv?" (서버 "+r.n+"개 저장 + 파일 받음)":" (서버 칸 없음, 파일만 받음)"));}catch(e){toast("백업 실패");}ba.disabled=false;};
   br.onclick=async()=>{const L=g("admBkL");L.textContent="불러오는 중…";const p=await bkProbe();if(!p){L.textContent="서버에 백업 칸이 없어요 (기기 백업만 쓰여요)";return;}
@@ -725,7 +726,7 @@ setInterval(()=>{try{bkAfterSave();}catch(e){}},300000);
 async function bkRestore(){try{const raw=localStorage.getItem("jc_mebak_"+myId);if(!raw||!fdb)return false;const b=JSON.parse(raw);if(!b||!b.d)return false;
   const k=await fdb.ref("market/kicked/"+myId).once("value");if(k.val()){try{localStorage.removeItem("jc_mebak_"+myId);}catch(e){}return false;}
   const o=JSON.parse(b.d);if(!o||!o.name)return false;me=JSON.parse(JSON.stringify(o));me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;await saveMe();try{pushPresence();}catch(e){}try{renderAll();}catch(e){}toast("♻️ 서버에서 사라진 계정을 이 기기의 백업으로 되살렸어요");return true;}catch(e){return false;}}
-function bkGate(fn){let has=false;try{has=!!localStorage.getItem("jc_mebak_"+myId);}catch(e){}if(!has)return fn();bkRestore().then(ok=>{if(!ok&&!(me&&me._loaded))fn();});}
+function bkGate(fn){return fn();}
 async function saveMe(){if(sessBlocked)return;if(localMode){try{const{_loaded,...o}=me;localStorage.setItem(LKEY,JSON.stringify(o));}catch(e){}return;}if(!fdb||!myId||!me||!me._loaded){return;}if(saving){dirty=true;return;}saving=true;
   try{const{_loaded,...o}=me;if(o.of){try{localStorage.setItem("jc_ofbak_"+myId,JSON.stringify(o.of));}catch(_){}}
     /* 다른 기기가 먼저 저장한 게 있으면(버전이 다르면) 덮어쓰지 않고 최신 상태를 불러와요 → 예전 시점으로 되돌아가는 문제 방지 */
