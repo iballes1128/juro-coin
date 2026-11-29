@@ -322,6 +322,13 @@ body.evIn #evRot.on{display:flex}
       <button class="a" style="width:100%;margin-top:6px" id="admBkRs">♻️ 백업에서 계정 되살리기</button>
       <div id="admBkL" style="max-height:260px;overflow:auto;margin-top:8px;font-size:12px"></div>
     </div>
+    <div class="card"><h3>🛟 복구 지급 (다시 가입한 계정)</h3>
+      <div style="font-size:11px;color:var(--sub);margin-bottom:8px;line-height:1.5">위 목록에서 고른 사람에게 <b>현금</b>을 넣고, <b>걷힌 세금 총합에서 모든 사람이 낸 세금을 뺀 차액</b>을 그 사람이 낸 세금으로 넣어요. 한 계정에 한 번만 돼요.</div>
+      <div class="l"><input id="admRcCash" inputmode="numeric" value="1500000000000" placeholder="넣을 현금(원)"></div>
+      <div id="admRcInfo" style="font-size:12px;color:var(--sub);margin:6px 0;line-height:1.6">사람을 고르고 계산 버튼을 눌러요</div>
+      <button class="a" style="width:100%" id="admRcCalc">🧮 세금 차액 계산해서 보기</button>
+      <button class="a r" style="width:100%;margin-top:6px" id="admRcGo">💰 현금 + 세금 차액 넣기 (두 번 눌러요)</button>
+    </div>
     <div class="card"><h3>👥 플레이어 관리</h3>
       <div style="font-size:11px;color:var(--sub);margin-bottom:8px;line-height:1.5">같은 이름이 여러 개면 <b style="color:#ffb020">중복</b>으로 표시돼요. 삭제하면 그 사람 기록이 사라지고, 그 기기에서는 닉네임부터 다시 시작해요.</div>
       <div id="admPlayers"></div>
@@ -710,6 +717,19 @@ function bkAfterSave(){try{if(!me||!me._loaded||window.EV_GUEST||localMode)retur
   if(now-bkLocT>20000){bkLocT=now;try{localStorage.setItem("jc_mebak_"+myId,JSON.stringify({t:now,d:bkMeStr()}));}catch(e){}}
   const sig=(me.cash|0)+"|"+(me.ver|0);if(now-bkT<(sig===bkSig?600000:30000))return;bkT=now;bkSig=sig;bkPush();}catch(e){}}
 setInterval(()=>{try{bkAfterSave();}catch(e){}},45000);
+(function(){const g=id=>document.getElementById(id);const go=g("admRcGo"),ca=g("admRcCalc");if(!go||!ca)return;let arm=0;
+  function rcDiff(){const all={...players,...(me&&myId?{[myId]:me}:{})};let sum=0;for(const id in all){const p=all[id];sum+=((p&&p.taxPaid)||0)+((taxPre&&taxPre[id])||0);}const tot=taxAll&&taxAll.total;if(tot==null)return null;return {tot,sum,diff:Math.max(0,Math.round(tot-sum))};}
+  function show(){const d=rcDiff(),id=g("admUser").value,p=id&&(id===myId?me:players[id]);if(!d){g("admRcInfo").textContent="세금 총합을 아직 못 불러왔어요. 잠시 뒤 다시 눌러 주세요";return null;}
+    g("admRcInfo").innerHTML="걷힌 세금 총합 <b>"+formatMoneyReadable(d.tot)+"</b><br>지금 있는 사람들이 낸 합 <b>"+formatMoneyReadable(d.sum)+"</b><br>차액(이 사람이 낸 세금) <b style='color:var(--acc)'>"+formatMoneyReadable(d.diff)+"</b><br>받는 사람: <b>"+(p?String(p.name||"").replace(/[&<>"]/g,""):"(선택 안 함)")+"</b>"+(p&&p.rc?" · <span style='color:#ff6b81'>이미 복구 지급을 받았어요</span>":"");return d;}
+  ca.onclick=()=>{show();};g("admUser").addEventListener("change",()=>{arm=0;go.textContent="💰 현금 + 세금 차액 넣기 (두 번 눌러요)";});
+  go.onclick=async()=>{const d=show();if(!d)return;const id=g("admUser").value,p=id&&players[id];if(!id||!p)return toast("⚠️ 위 목록에서 받을 사람을 먼저 골라 주세요");if(p.rc)return toast("이미 복구 지급을 받은 계정이에요");
+    const cash=parseInt((g("admRcCash").value||"").replace(/[^0-9]/g,""),10)||0;if(!fdb)return toast("서버에 연결되지 않았어요");
+    if(!(arm&&Date.now()-arm<5000)){arm=Date.now();go.textContent="⚠️ 한 번 더 누르면 "+(p.name||"")+"에게 현금 "+formatMoneyReadable(cash)+" + 세금 "+formatMoneyReadable(d.diff);setTimeout(()=>{if(Date.now()-arm>=4900){arm=0;go.textContent="💰 현금 + 세금 차액 넣기 (두 번 눌러요)";}},5100);return;}
+    arm=0;go.textContent="💰 현금 + 세금 차액 넣기 (두 번 눌러요)";
+    try{const r=await fdb.ref("players/"+id).transaction(cur=>{if(!cur||cur.rc)return cur;cur.cash=(cur.cash||0)+cash;cur.taxPaid=(cur.taxPaid||0)+d.diff;cur.ver=(cur.ver|0)+1;cur.rc=Date.now();return cur;});
+      if(r&&r.committed&&r.snapshot&&r.snapshot.val()&&r.snapshot.val().rc){toast("🛟 "+(p.name||"")+"님께 복구 지급 완료");try{fdb.ref("market/adminMsg/"+id).set({amt:cash,t:Date.now(),k:Math.random().toString(36).slice(2,9)});}catch(e){}setTimeout(show,800);}else toast("지급하지 못했어요. 다시 시도해 주세요");}catch(e){toast("지급 실패");}};
+})();
+
 setInterval(()=>{try{if(isOwner&&!document.hidden&&Object.keys(players||{}).length)bkAllNow(false);}catch(e){}},600000);
 (function(){const g=id=>document.getElementById(id);const ba=g("admBkAll"),br=g("admBkRs");if(!ba||!br)return;
   ba.onclick=async()=>{ba.disabled=true;toast("백업 중…");try{const r=await bkAllNow(true);toast("📦 "+r.total+"개 계정 백업 완료"+(r.srv?" (서버 "+r.n+"개 저장 + 파일 받음)":" (서버 칸 없음, 파일만 받음)"));}catch(e){toast("백업 실패");}ba.disabled=false;};
