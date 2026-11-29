@@ -272,7 +272,7 @@ body.evIn #evRot.on{display:flex}
 <link rel="manifest" href="event.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="주로월드3"><link rel="apple-touch-icon" href="event-192.png"><style>#evGate{display:none}#evGate.on{display:flex;position:fixed;inset:0;z-index:85;background:#120d24;align-items:center;justify-content:center;color:#fff}.evg{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:16px;max-width:92vw}.evg b{font-size:22px}.evgs{font-size:13px;color:#cbd5e1;line-height:1.6}.evg button{padding:13px 22px;border-radius:14px;background:#f59e0b;color:#111;font-weight:900;font-size:15px}.evg button.sk{background:rgba(255,255,255,.12);color:#fff;font-size:13px;padding:10px 18px}#evFsBtn{display:none;position:absolute;right:calc(56px + env(safe-area-inset-right));top:8px;width:40px;height:40px;border-radius:12px;background:rgba(10,14,20,.72);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:18px;align-items:center;justify-content:center;z-index:4}</style>
 <style>#evFade,#evGoBtn,#evExBtn,#evDestBar{display:none}body.evIn #evDestBar{position:absolute;left:50%;top:122px;transform:translateX(-50%);z-index:9;gap:6px}body.evIn #evDestBar button{padding:8px 12px;border-radius:999px;background:rgba(20,24,30,.85);color:#fff;font-weight:900;font-size:13px;border:2px solid rgba(255,255,255,.55)}body.evIn #evFade{display:flex;position:absolute;inset:0;z-index:30;background:#000;opacity:0;pointer-events:none;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:22px;transition:opacity .35s}body.evIn #evFade.on{opacity:1}body.evIn #evExBtn{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;padding:11px 20px;border-radius:999px;background:rgba(20,24,30,.85);color:#fff;font-weight:900;font-size:14px;border:2px solid rgba(255,255,255,.6)}body.evIn #evGoBtn{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:9;padding:12px 20px;border-radius:999px;background:#2563eb;color:#fff;font-weight:900;font-size:15px;border:2px solid #fff;box-shadow:0 4px 18px rgba(0,0,0,.6)}</style>
 <script>try{if("serviceWorker" in navigator){navigator.serviceWorker.register("event-sw.js",{updateViaCache:"none"}).then(function(g){try{g.update();}catch(e){}document.addEventListener("visibilitychange",function(){if(!document.hidden)try{g.update();}catch(e){}});}).catch(function(){});}}catch(e){}</script>
-<script>const EVT_BUILD="1795939987";
+<script>const EVT_BUILD="1795940834";
 /* 새 버전 확인: event-ver.txt가 더 크고, 서버에서 받은 event.html도 실제로 새 것일 때만 알림.
    새로고침했는데도 옛 화면이 오면(서버 반영 지연) 버튼을 반복해서 띄우지 않고 조용히 몇 번 더 다시 받아요. */
 (function(){const B=+EVT_BUILD;const SS={g(k){try{return sessionStorage.getItem(k)||"";}catch(e){return"";}},s(k,v){try{sessionStorage.setItem(k,v);}catch(e){}},d(k){try{sessionStorage.removeItem(k);}catch(e){}}};
@@ -3721,9 +3721,21 @@ const evChs=()=>{const a=["all"];if(isOwner){for(let i=1;i<=evTeams.n;i++)a.push
 const evLab=ch=>ch==="all"?"전체":EV_TN[+ch.slice(1)-1];
 const evCol=ch=>ch==="all"?"#4da3ff":EV_TC[+ch.slice(1)-1];
 const evPaneOn=ch=>evPane[ch]===undefined?true:!!evPane[ch];
+/* 채팅 저장: evt/chat은 서버 규칙에 막힐 수 있어서, 내 접속 정보(online/<id>)의 ec에 최근 채팅을 같이 올리고 다른 사람 것도 거기서 읽어요 */
+const EV_EC_N=10,EV_EC_MS=30*60000;let evSeen={},evOutQ=null;
+function evIngest(ch,m){const a=evMsgs[ch];if(!a||!m||!m.x)return;const t=+m.t||0,f=m.f||"",key=f+"|"+t+"|"+ch;
+  if(evSeen[key]){if(f===myId){const z=a.find(z=>z.l&&z.t===t);if(z)delete z.l;}return;}evSeen[key]=1;
+  if(f===myId){const z=a.find(z=>z.l&&z.t===t);if(z){delete z.l;return;}}
+  a.push({n:String(m.n||"?").slice(0,12),f,t,x:String(m.x||"").slice(0,80)});a.sort((p,q)=>(p.t||0)-(q.t||0));while(a.length>80)a.shift();
+  if(f&&f!==myId&&Date.now()-t<6000&&m.x!=="👋")fishBubble(f,m.x);
+  if(!document.body.classList.contains("evChat")||!evPaneOn(ch))evUnread[ch]=1;evPanelDirty=1;}
+function evOnlineChat(){if(typeof onlineRaw!=="object"||!onlineRaw)return;const now=Date.now();
+  for(const id in onlineRaw){const v=onlineRaw[id];const ec=v&&v.ec;if(!ec)continue;const list=Array.isArray(ec)?ec:Object.values(ec);
+    if(id===myId&&evOutQ===null)evOutQ=list.filter(e=>e&&now-(+e.t||0)<EV_EC_MS).slice(-EV_EC_N);
+    list.forEach(e=>{if(!e||!e.c||now-(+e.t||0)>EV_EC_MS)return;if(evMsgs[e.c])evIngest(e.c,{n:v.name||e.n,f:id,t:+e.t,x:e.x});});}}
 function evAttach(){if(!fdb)return;const want=new Set(evChs());
   for(const ch in evLis){if(!want.has(ch)){try{fdb.ref("evt/chat/"+ch).off("child_added",evLis[ch]);}catch(e){}delete evLis[ch];delete evMsgs[ch];}}
-  want.forEach(ch=>{if(evLis[ch])return;evMsgs[ch]=[];const cb=s=>{const m=s.val();if(!m)return;const a=evMsgs[ch];if(m.f===myId){const k=a.findIndex(z=>z.l&&z.t===m.t);if(k>=0)a.splice(k,1);}a.push({n:String(m.n||"?").slice(0,12),f:m.f,t:m.t,x:String(m.x||"").slice(0,80)});if(m.f&&m.f!==myId&&Date.now()-(m.t||0)<6000&&m.x!=="👋")fishBubble(m.f,m.x);if(a.length>80)a.shift();if(!document.body.classList.contains("evChat")||!evPaneOn(ch))evUnread[ch]=1;evPanelDirty=1;};evLis[ch]=cb;fdb.ref("evt/chat/"+ch).limitToLast(50).on("child_added",cb,()=>{if(!evLis.errT||Date.now()-evLis.errT>20000){evLis.errT=Date.now();evSysMsg("⚠ 채팅을 읽을 수 없어요 (서버 규칙 확인 필요)");}});});
+  want.forEach(ch=>{if(evLis[ch])return;evMsgs[ch]=[];const cb=s=>{const m=s.val();if(m)evIngest(ch,m);};evLis[ch]=cb;fdb.ref("evt/chat/"+ch).limitToLast(50).on("child_added",cb,()=>{});});try{evOnlineChat();}catch(e){}
   evPanelDirty=1;}
 const evLc=ch=>ch==="all"?"#ffffff":["#fca5a5","#93c5fd","#86efac"][+ch.slice(1)-1];
 function evRender(){const P=$("evChat");if(!P||!document.body.classList.contains("evChat"))return;const chs=evChs();if(!chs.includes(evTo)&&evTo!=="ann")evTo="all";
@@ -3741,7 +3753,10 @@ function evSend(){const inp=$("evIn"),v=inp.value.trim().slice(0,80);if(!v||!fdb
   if(to==="ann"){fdb.ref("evt/state/ann").set({text:v,t:Date.now()}).catch(()=>evSysMsg("공지 저장 실패"));return;}
   const t=Date.now();fishBubble(myId,v);
   if(evMsgs[to]){evMsgs[to].push({n:myName(),f:myId,t,x:v,l:1});evPanelDirty=1;}
-  try{fdb.ref("evt/chat/"+to).push({n:myName(),f:myId,x:v,t}).catch(()=>{if(evMsgs[to]){const k=evMsgs[to].findIndex(z=>z.l&&z.t===t);if(k>=0)evMsgs[to].splice(k,1);}evSysMsg("⚠ 전송 실패 (서버 규칙 확인 필요)");});}catch(e){evSysMsg("⚠ 전송 실패");}}
+  const fail=()=>{if(evMsgs[to]){const k=evMsgs[to].findIndex(z=>z.l&&z.t===t);if(k>=0)evMsgs[to].splice(k,1);}evSysMsg("⚠ 전송 실패 (인터넷 연결 확인)");evPanelDirty=1;};
+  try{const now=Date.now();evOutQ=(evOutQ||[]).filter(e=>e&&now-(+e.t||0)<EV_EC_MS);evOutQ.push({c:to,x:v,t,n:myName()});evOutQ=evOutQ.slice(-EV_EC_N);evSeen[myId+"|"+t+"|"+to]=1;
+    fdb.ref("online/"+myId).update({ec:evOutQ,t:Date.now()}).then(()=>{const z=(evMsgs[to]||[]).find(z=>z.l&&z.t===t);if(z){delete z.l;evPanelDirty=1;}}).catch(fail);}catch(e){fail();}
+  try{fdb.ref("evt/chat/"+to).push({n:myName(),f:myId,x:v,t}).catch(()=>{});}catch(e){}}
 function evSysMsg(x){if(!evMsgs.all)evMsgs.all=[];evMsgs.all.push({n:"시스템",f:"",t:Date.now(),x});evPanelDirty=1;}
 /* ---- 팀 나누기 (운영자) ---- */
 function evPeople(){const a=[];for(const id in fOthers){const o=fOthers[id];if(o&&(o.fa|0)===1&&o.fs!=="away"&&id!==myId)a.push({id,n:o.name||"?"});}if(!isOwner&&me&&myId)a.push({id:myId,n:myName()});return a;}
@@ -6016,7 +6031,7 @@ function askSetPin(){const bg=modal(`<div style="font-size:15.5px;font-weight:90
   canWrite=true;if(isOwner)$("navAdmin").style.display="";
   firebase.initializeApp(firebaseConfig);fdb=firebase.database();
   fdb.ref(".info/connected").on("value",s=>{fbConnected=!!s.val();if(fbConnected){lastPres="";pushPresence();}updOnline();});
-  fdb.ref("online").on("value",s=>{onlineRaw=s.val()||{};applyOnline();const now=Date.now();for(const k in onlineMap){if(!onlineMap[k]||now-(onlineMap[k].t||0)>180000)delete onlineMap[k];}updOnline();fishSyncOthers();});
+  fdb.ref("online").on("value",s=>{onlineRaw=s.val()||{};applyOnline();try{evOnlineChat();}catch(e){}const now=Date.now();for(const k in onlineMap){if(!onlineMap[k]||now-(onlineMap[k].t||0)>180000)delete onlineMap[k];}updOnline();fishSyncOthers();});
   setInterval(()=>{pushPresence.t=0;pushPresence();},60000);
   fdb.ref("market/ckpt").limitToLast(16).on("value",s=>{const had=Object.keys(CKPTS).length;CKPTS=s.val()||{};if(!had&&Object.keys(CKPTS).length){rebuild();renderAll();}});
   fdb.ref(".info/serverTimeOffset").on("value",s=>{const o=s.val()||0;if(Math.abs(o-SRV_OFF)>300){SRV_OFF=o;srvOff=o;}});
