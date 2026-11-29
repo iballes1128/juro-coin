@@ -272,7 +272,7 @@ body.evIn #evRot.on{display:flex}
 <link rel="manifest" href="event.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="주로월드3"><link rel="apple-touch-icon" href="event-192.png"><style>#evGate{display:none}#evGate.on{display:flex;position:fixed;inset:0;z-index:85;background:#120d24;align-items:center;justify-content:center;color:#fff}.evg{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:16px;max-width:92vw}.evg b{font-size:22px}.evgs{font-size:13px;color:#cbd5e1;line-height:1.6}.evg button{padding:13px 22px;border-radius:14px;background:#f59e0b;color:#111;font-weight:900;font-size:15px}.evg button.sk{background:rgba(255,255,255,.12);color:#fff;font-size:13px;padding:10px 18px}#evFsBtn{display:none;position:absolute;right:calc(56px + env(safe-area-inset-right));top:8px;width:40px;height:40px;border-radius:12px;background:rgba(10,14,20,.72);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:18px;align-items:center;justify-content:center;z-index:4}</style>
 <style>#evFade,#evGoBtn,#evExBtn,#evDestBar{display:none}body.evIn #evDestBar{position:absolute;left:50%;top:122px;transform:translateX(-50%);z-index:9;gap:6px}body.evIn #evDestBar button{padding:8px 12px;border-radius:999px;background:rgba(20,24,30,.85);color:#fff;font-weight:900;font-size:13px;border:2px solid rgba(255,255,255,.55)}body.evIn #evFade{display:flex;position:absolute;inset:0;z-index:30;background:#000;opacity:0;pointer-events:none;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:22px;transition:opacity .35s}body.evIn #evFade.on{opacity:1}body.evIn #evExBtn{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;padding:11px 20px;border-radius:999px;background:rgba(20,24,30,.85);color:#fff;font-weight:900;font-size:14px;border:2px solid rgba(255,255,255,.6)}body.evIn #evGoBtn{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:9;padding:12px 20px;border-radius:999px;background:#2563eb;color:#fff;font-weight:900;font-size:15px;border:2px solid #fff;box-shadow:0 4px 18px rgba(0,0,0,.6)}</style>
 <script>try{if("serviceWorker" in navigator){navigator.serviceWorker.register("event-sw.js",{updateViaCache:"none"}).then(function(g){try{g.update();}catch(e){}document.addEventListener("visibilitychange",function(){if(!document.hidden)try{g.update();}catch(e){}});}).catch(function(){});}}catch(e){}</script>
-<script>const EVT_BUILD="1795940834";
+<script>const EVT_BUILD="1795941272";
 /* 새 버전 확인: event-ver.txt가 더 크고, 서버에서 받은 event.html도 실제로 새 것일 때만 알림.
    새로고침했는데도 옛 화면이 오면(서버 반영 지연) 버튼을 반복해서 띄우지 않고 조용히 몇 번 더 다시 받아요. */
 (function(){const B=+EVT_BUILD;const SS={g(k){try{return sessionStorage.getItem(k)||"";}catch(e){return"";}},s(k,v){try{sessionStorage.setItem(k,v);}catch(e){}},d(k){try{sessionStorage.removeItem(k);}catch(e){}}};
@@ -3730,7 +3730,7 @@ function evIngest(ch,m){const a=evMsgs[ch];if(!a||!m||!m.x)return;const t=+m.t||
   if(f&&f!==myId&&Date.now()-t<6000&&m.x!=="👋")fishBubble(f,m.x);
   if(!document.body.classList.contains("evChat")||!evPaneOn(ch))evUnread[ch]=1;evPanelDirty=1;}
 function evOnlineChat(){if(typeof onlineRaw!=="object"||!onlineRaw)return;const now=Date.now();
-  for(const id in onlineRaw){const v=onlineRaw[id];const ec=v&&v.ec;if(!ec)continue;const list=Array.isArray(ec)?ec:Object.values(ec);
+  for(const id in onlineRaw){const v=onlineRaw[id];let ec=v&&v.ec;if(!ec)continue;if(typeof ec==="string"){try{ec=JSON.parse(ec);}catch(e){continue;}}if(!ec||typeof ec!=="object")continue;const list=Array.isArray(ec)?ec:Object.values(ec);
     if(id===myId&&evOutQ===null)evOutQ=list.filter(e=>e&&now-(+e.t||0)<EV_EC_MS).slice(-EV_EC_N);
     list.forEach(e=>{if(!e||!e.c||now-(+e.t||0)>EV_EC_MS)return;if(evMsgs[e.c])evIngest(e.c,{n:v.name||e.n,f:id,t:+e.t,x:e.x});});}}
 function evAttach(){if(!fdb)return;const want=new Set(evChs());
@@ -3752,10 +3752,11 @@ function evRender(){const P=$("evChat");if(!P||!document.body.classList.contains
 function evSend(){const inp=$("evIn"),v=inp.value.trim().slice(0,80);if(!v||!fdb)return;const to=$("evTo").value;inp.value="";evTo=to;
   if(to==="ann"){fdb.ref("evt/state/ann").set({text:v,t:Date.now()}).catch(()=>evSysMsg("공지 저장 실패"));return;}
   const t=Date.now();fishBubble(myId,v);
+  try{evAttach();}catch(e){}if(!evMsgs[to])evMsgs[to]=[];
   if(evMsgs[to]){evMsgs[to].push({n:myName(),f:myId,t,x:v,l:1});evPanelDirty=1;}
   const fail=()=>{if(evMsgs[to]){const k=evMsgs[to].findIndex(z=>z.l&&z.t===t);if(k>=0)evMsgs[to].splice(k,1);}evSysMsg("⚠ 전송 실패 (인터넷 연결 확인)");evPanelDirty=1;};
   try{const now=Date.now();evOutQ=(evOutQ||[]).filter(e=>e&&now-(+e.t||0)<EV_EC_MS);evOutQ.push({c:to,x:v,t,n:myName()});evOutQ=evOutQ.slice(-EV_EC_N);evSeen[myId+"|"+t+"|"+to]=1;
-    fdb.ref("online/"+myId).update({ec:evOutQ,t:Date.now()}).then(()=>{const z=(evMsgs[to]||[]).find(z=>z.l&&z.t===t);if(z){delete z.l;evPanelDirty=1;}}).catch(fail);}catch(e){fail();}
+    fdb.ref("online/"+myId).update({ec:JSON.stringify(evOutQ),t:Date.now()}).then(()=>{const z=(evMsgs[to]||[]).find(z=>z.l&&z.t===t);if(z){delete z.l;evPanelDirty=1;}}).catch(fail);}catch(e){fail();}
   try{fdb.ref("evt/chat/"+to).push({n:myName(),f:myId,x:v,t}).catch(()=>{});}catch(e){}}
 function evSysMsg(x){if(!evMsgs.all)evMsgs.all=[];evMsgs.all.push({n:"시스템",f:"",t:Date.now(),x});evPanelDirty=1;}
 /* ---- 팀 나누기 (운영자) ---- */
@@ -3819,6 +3820,7 @@ function evAct2(){/* 상호작용 키 2 — 나중에 사용 (지금은 비어 �
 function evTeamPop(){const t=evMyTeam();if(t===evLastTeam)return;evLastTeam=t;if(!t||!evIn)return;const P=$("evTP");if(!P)return;P.textContent="🎉 당신은 "+EV_TN[t-1]+"!";P.style.background=EV_TC[t-1];P.style.color=EV_TX[t-1];P.classList.add("on");setTimeout(()=>P.classList.remove("on"),3800);}
 {let arm=0;const w0=setInterval(()=>{const T=$("evToggle");if(!T)return;clearInterval(w0);T.onclick=()=>{if(Date.now()-arm>3000){arm=Date.now();T.textContent=evOn?"한 번 더 누르면 이벤트가 꺼져요":"한 번 더 누르면 이벤트가 켜져요";return;}arm=0;evSet(!evOn);};evUi();},300);}
 {const w=setInterval(()=>{if(!fdb)return;clearInterval(w);fdb.ref("evt/state").on("value",s=>{const v=s.val()||{},was=evOn;evOn=true;const tm=v.teams;evTeams=tm&&tm.n?{n:tm.n|0,m:tm.m||{}}:{n:0,m:{}};evAnn=v.ann||null;evBuild();try{evUpd();}catch(e){}try{evAttach();}catch(e){}evUi();evTeamPop();if(evOn&&!was&&!evIn)toast0("🏆 주로월드3 이벤트가 시작됐어요! '이벤트 입장'을 눌러 주세요");if(!evOn&&was&&fArea===1&&fishActive())fishArea(0,performance.now());});},500);}
+setInterval(()=>{try{if(fdb)evAttach();}catch(e){}},1500);
 setInterval(()=>{try{evUi();evTeamPop();if(typeof EVO!=="undefined"&&EVO){ctlAddSz();evCtlLoad();}}catch(e){}},700);
 
 setInterval(()=>{try{if(fCv&&fishActive()&&me&&me._loaded&&fArea!==1)fishArea(1,performance.now());}catch(e){}},400);
