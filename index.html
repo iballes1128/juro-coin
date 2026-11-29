@@ -316,6 +316,12 @@ body.evIn #evRot.on{display:flex}
       <div class="lbl">가격 직접 지정</div>
       <div class="l"><input id="admPrice" inputmode="numeric" placeholder="가격(원)"><button class="a" id="admSet">설정</button></div>
     </div>
+    <div class="card"><h3>💾 계정 백업</h3>
+      <div style="font-size:11px;color:var(--sub);margin-bottom:8px;line-height:1.5">접속한 사람 계정은 자동으로 백업돼요. 아래 버튼으로 지금 모든 계정을 한 번에 저장하고 파일로도 받을 수 있어요. 삭제한 계정도 여기서 되살려요.</div>
+      <button class="a" style="width:100%" id="admBkAll">📦 지금 전체 계정 백업 (서버 저장 + 파일 받기)</button>
+      <button class="a" style="width:100%;margin-top:6px" id="admBkRs">♻️ 백업에서 계정 되살리기</button>
+      <div id="admBkL" style="max-height:260px;overflow:auto;margin-top:8px;font-size:12px"></div>
+    </div>
     <div class="card"><h3>👥 플레이어 관리</h3>
       <div style="font-size:11px;color:var(--sub);margin-bottom:8px;line-height:1.5">같은 이름이 여러 개면 <b style="color:#ffb020">중복</b>으로 표시돼요. 삭제하면 그 사람 기록이 사라지고, 그 기기에서는 닉네임부터 다시 시작해요.</div>
       <div id="admPlayers"></div>
@@ -693,12 +699,29 @@ async function bkProbe(){if(BK_PATH||!fdb||!myId)return BK_PATH;for(const p of B
 /* 운영자가 계정을 정리하기 직전의 상태를 백업 칸에 남겨요 (복원 목록에 '삭제됨'으로 나와요) */
 async function bkSnap(id){const p=await bkProbe();const pl=id===myId?me:players[id];if(!p||!pl)return;const now=Date.now(),d=JSON.stringify(pl),nm=String(pl.name||"").slice(0,10),cs=pl.cash|0,vv=pl.ver|0;
   await fdb.ref(p+"/"+id).transaction(cur=>{const n={n:nm,t:now,c:cs,v:vv,d,del:now};if(cur&&cur.d){if(cur.d!==d){n.d0=cur.d;n.t0=cur.t;}else if(cur.d0){n.d0=cur.d0;n.t0=cur.t0;}}return n;});}
+async function bkAllNow(dl){const p=await bkProbe();let n=0;const ids=Object.keys(players||{}).filter(id=>players[id]&&players[id].name);
+  if(p){for(const id of ids){try{const pl=(id===myId&&me&&me._loaded)?me:players[id],d=JSON.stringify(pl),now=Date.now(),nm=String(pl.name||"").slice(0,10),cs=pl.cash|0,vv=pl.ver|0;
+    await fdb.ref(p+"/"+id).transaction(cur=>{const o={n:nm,t:now,c:cs,v:vv,d};if(cur&&cur.d){if(cur.d!==d){o.d0=cur.d;o.t0=cur.t;}else if(cur.d0){o.d0=cur.d0;o.t0=cur.t0;}}return o;});n++;}catch(e){}}}
+  if(dl){try{const o={};ids.forEach(id=>{o[id]=players[id];});const b=new Blob([JSON.stringify({t:Date.now(),players:o})],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="juro-players-"+new Date().toISOString().slice(0,16).replace(/[:T]/g,"-")+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);}catch(e){}}
+  return {n:n,total:ids.length,srv:!!p};}
 async function bkPush(){const p=await bkProbe();if(!p||!me||!me._loaded)return;const d=bkMeStr();if(!d)return;const now=Date.now(),nm=String(me.name||"").slice(0,10),cs=me.cash|0,vv=me.ver|0;
   fdb.ref(p+"/"+myId).transaction(cur=>{const n={n:nm,t:now,c:cs,v:vv,d};if(cur&&cur.d){if(now-(cur.t||0)>=21600000){n.d0=cur.d;n.t0=cur.t;}else if(cur.d0){n.d0=cur.d0;n.t0=cur.t0;}}return n;}).catch(()=>{});}
 function bkAfterSave(){try{if(!me||!me._loaded||window.EV_GUEST||localMode)return;const now=Date.now();
   if(now-bkLocT>20000){bkLocT=now;try{localStorage.setItem("jc_mebak_"+myId,JSON.stringify({t:now,d:bkMeStr()}));}catch(e){}}
   const sig=(me.cash|0)+"|"+(me.ver|0);if(now-bkT<(sig===bkSig?1800000:120000))return;bkT=now;bkSig=sig;bkPush();}catch(e){}}
 setInterval(()=>{try{bkAfterSave();}catch(e){}},300000);
+(function(){const g=id=>document.getElementById(id);const ba=g("admBkAll"),br=g("admBkRs");if(!ba||!br)return;
+  ba.onclick=async()=>{ba.disabled=true;toast("백업 중…");try{const r=await bkAllNow(true);toast("📦 "+r.total+"개 계정 백업 완료"+(r.srv?" (서버 "+r.n+"개 저장 + 파일 받음)":" (서버 칸 없음, 파일만 받음)"));}catch(e){toast("백업 실패");}ba.disabled=false;};
+  br.onclick=async()=>{const L=g("admBkL");L.textContent="불러오는 중…";const p=await bkProbe();if(!p){L.textContent="서버에 백업 칸이 없어요 (기기 백업만 쓰여요)";return;}
+    let v={};try{v=(await fdb.ref(p).once("value")).val()||{};}catch(e){L.textContent="백업을 불러오지 못했어요";return;}
+    const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/60000));return m<60?m+"분 전":m<1440?Math.round(m/60)+"시간 전":Math.round(m/1440)+"일 전";},e2=x=>String(x||"").replace(/[&<>"]/g,"");
+    const rows=Object.entries(v).filter(([id,x])=>x&&x.d).map(([id,x])=>({id,n:x.n||"?",t:x.t||0,c:x.c|0,d:x.d,d0:x.d0,t0:x.t0||0,gone:id!==myId&&!players[id],del:x.del||0})).sort((a,b)=>(b.gone-a.gone)||(b.t-a.t));
+    L.innerHTML=rows.length?rows.map(r=>`<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07);display:flex;gap:6px;align-items:center"><span style="flex:1;min-width:0"><b>${e2(r.n)}</b> <span style="color:var(--sub);font-size:11px">현금 ${formatMoneyReadable(r.c)} · ${ago(r.t)}</span>${r.gone?' <span style="color:#ff6b81;font-size:11px;font-weight:800">⚠ 광장에 없음</span>':""}${r.del?' <span style="color:#ffb020;font-size:11px;font-weight:800">🗑 정리됨</span>':""}</span><button class="a" data-id="${r.id}" data-w="d" style="flex:none;width:auto;padding:5px 10px">복원</button>${r.d0?`<button class="a" data-id="${r.id}" data-w="d0" style="flex:none;width:auto;padding:5px 8px">${ago(r.t0)}</button>`:""}</div>`).join(""):"아직 백업이 없어요";
+    const arm={};L.onclick=async e=>{const b=e.target.closest("button[data-id]");if(!b)return;const r=rows.find(x=>x.id===b.dataset.id);if(!r)return;const k=r.id+b.dataset.w;
+      if(!(arm[k]&&Date.now()-arm[k]<4000)){arm[k]=Date.now();const o=b.textContent;b.textContent="한 번 더";setTimeout(()=>{if(b.isConnected&&b.textContent==="한 번 더")b.textContent=o;},4000);return;}
+      delete arm[k];try{await fdb.ref("players/"+r.id).set(JSON.parse(r[b.dataset.w]));await fdb.ref("market/kicked/"+r.id).remove().catch(()=>{});toast("♻️ "+r.n+" 계정을 복원했어요");b.textContent="복원됨";}catch(x){toast("복원 실패");}};};
+})();
+
 async function bkRestore(){try{const raw=localStorage.getItem("jc_mebak_"+myId);if(!raw||!fdb)return false;const b=JSON.parse(raw);if(!b||!b.d)return false;
   const k=await fdb.ref("market/kicked/"+myId).once("value");if(k.val()){try{localStorage.removeItem("jc_mebak_"+myId);}catch(e){}return false;}
   const o=JSON.parse(b.d);if(!o||!o.name)return false;me=JSON.parse(JSON.stringify(o));me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;await saveMe();try{pushPresence();}catch(e){}try{renderAll();}catch(e){}toast("♻️ 서버에서 사라진 계정을 이 기기의 백업으로 되살렸어요");return true;}catch(e){return false;}}
