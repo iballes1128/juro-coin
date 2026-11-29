@@ -717,6 +717,19 @@ function bkAfterSave(){try{if(!me||!me._loaded||window.EV_GUEST||localMode)retur
   if(now-bkLocT>20000){bkLocT=now;try{localStorage.setItem("jc_mebak_"+myId,JSON.stringify({t:now,d:bkMeStr()}));}catch(e){}}
   const sig=(me.cash|0)+"|"+(me.ver|0);if(now-bkT<(sig===bkSig?600000:30000))return;bkT=now;bkSig=sig;bkPush();}catch(e){}}
 setInterval(()=>{try{bkAfterSave();}catch(e){}},45000);
+/* 난구 계정 복구: '난구'로 가입(또는 접속)하면 한 번만 현금 1조 5천억과 세금 순위 차액이 자동으로 들어가요 */
+let rcBusy=false;
+async function rcAuto(){try{if(rcBusy||!fdb||localMode||!me||!me._loaded||window.EV_GUEST)return;if(String(me.name||"").trim()!=="난구"||me.rc)return;if(Object.keys(players||{}).length<3)return;
+  rcBusy=true;const tot=(await fdb.ref("market/tax/total").once("value")).val(),pre=(await fdb.ref("market/taxPre").once("value")).val()||{};
+  if(tot==null||!(tot>0)){rcBusy=false;return;}
+  const all={...players,[myId]:me};let sum=0;for(const id in all){const p=all[id];sum+=((id===myId?0:(p&&p.taxPaid))||0)+(pre[id]||0);}
+  const diff=Math.max(0,Math.round(tot-sum));
+  if(me.rc){rcBusy=false;return;}
+  me.rc=Date.now();me.cash=(me.cash||0)+1500000000000;me.taxPaid=(me.taxPaid||0)+diff;try{saveMe();}catch(e){}
+  try{(typeof toast0==="function"?toast0:toast)("🛟 복구 지급 완료! 현금 1조 5천억이 들어왔어요");}catch(e){}
+}catch(e){rcBusy=false;}}
+setInterval(()=>{rcAuto();},4000);
+
 (function(){const g=id=>document.getElementById(id);const go=g("admRcGo"),ca=g("admRcCalc");if(!go||!ca)return;let arm=0;
   function rcDiff(){const all={...players,...(me&&myId?{[myId]:me}:{})};let sum=0;for(const id in all){const p=all[id];sum+=((p&&p.taxPaid)||0)+((taxPre&&taxPre[id])||0);}const tot=taxAll&&taxAll.total;if(tot==null)return null;return {tot,sum,diff:Math.max(0,Math.round(tot-sum))};}
   function show(){const d=rcDiff(),id=g("admUser").value,p=id&&(id===myId?me:players[id]);if(!d){g("admRcInfo").textContent="세금 총합을 아직 못 불러왔어요. 잠시 뒤 다시 눌러 주세요";return null;}
