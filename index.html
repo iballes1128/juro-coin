@@ -1132,18 +1132,19 @@ function ltAnnounce(r,res){try{if(!res||res.v||res.solo)return;const dl=Math.max
     fdb.ref("market/lottoHof").push({r,rk,nm:w.n,amt,cn:wc,t:Date.now()+dl}).catch(()=>{});}}catch(e){}}
 function ltHofHtml(){const L=(ltHof||[]).filter(h=>h.t<=Date.now()+500);return `<div class="card"><h3>🎟️ 로또 명예의 전당 (1·2등)</h3>${L.length?L.slice().reverse().map(h=>{const d=new Date(h.t);return `<div class="rk"><div class="w"><b>${h.sc?"🎫 즉석 ":""}${h.rk===1?"🥇 1등":"🥈 2등"} · ${esc(anonC(h.cn,String(h.nm||"?")).slice(0,10))}</b><small>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}</small></div><b style="color:var(--acc)">${formatMoneyReadable(h.amt||0)}</b></div>`;}).join(""):'<div style="color:var(--sub);font-size:12px">아직 당첨자가 없어요</div>'}</div>`;}
 /* 내 당첨금 받기 */
-async function ltClaimTick(){if(!fdb||!me||!me._loaded||!me.lt)return;const R=ltRound(bankNow());
-  for(const k of Object.keys(me.lt)){const r=+String(k).slice(1);if(r>=R||!ltResShown(r))continue;const L=(me.lt[k]&&me.lt[k].t)||[];if(!L.length){delete me.lt[k];continue;}
-    try{const res=(await fdb.ref("market/lotto/res/"+r).once("value")).val();if(!res){if(R-r>48){delete me.lt[k];saveMe();}continue;}
-      const pr=ltPrize(res,L);
-      const cr=await fdb.ref("market/lotto/cl/"+r+"/"+myId).transaction(c=>{if(c)return;return 1;});const got=!!(cr&&cr.committed);
+async function ltClaimTick(){if(!fdb||!me||!me._loaded||!me.lt||typeof me.lt!=="object")return;const R=ltRound(bankNow());let stp="시작";
+  for(const k of Object.keys(me.lt)){const r=+String(k).slice(1);if(r>=R||!ltResShown(r))continue;const L=ltTL(me.lt[k]).map(x=>Array.isArray(x)?ltStr(x):String(x));if(!L.length){delete me.lt[k];continue;}
+    try{stp="결과 읽기";const res=(await fdb.ref("market/lotto/res/"+r).once("value")).val();if(!res){if(R-r>48){delete me.lt[k];saveMe();}continue;}
+      if(!res.v&&!Array.isArray(res.n)){if(res.n&&typeof res.n==="object")res.n=Object.values(res.n);else continue;}
+      stp="등수 계산";const pr=ltPrize(res,L);
+      stp="수령 표시";const cr=await fdb.ref("market/lotto/cl/"+r+"/"+myId).transaction(c=>{if(c)return;return 1;});const got=!!(cr&&cr.committed);
       if(!got){delete me.lt[k];saveMe();continue;}
       if(pr.amt>0){me.cash+=pr.amt;}if(!pr.v){if(pr.amt>0)stAdd("ltWin",pr.amt);if(pr.rk&&pr.rk[1])stAdd("ltR1",pr.rk[1]);if(pr.rk&&pr.rk[2])stAdd("ltR2",pr.rk[2]);}
       me.lth=(me.lth||[]).concat([{r,t:L.join(","),n:res.n||null,b:res.b||null,amt:pr.amt,v:res.v?1:0}]).slice(-24);delete me.lt[k];saveMe();renderHeader();
       if(pr.amt>0)fdb.ref("market/lotto/st").transaction(c=>{c=c||{};c.rsv=Math.max(0,(c.rsv||0)-pr.amt);c.paid=(c.paid||0)+pr.amt;return c;});
       const q=pr.rk||{},parts=[1,2,3,4].filter(x=>q[x]).map(x=>`${x}등 ${q[x]}장`);
       toast(pr.v?`🎟️ 세금 재원이 부족해 추첨이 취소됐어요 · ${formatMoneyReadable(pr.amt)} 환불`:pr.amt>0?`🎟️ 로또 당첨! ${parts.join(" · ")} → +${formatMoneyReadable(pr.amt)}`:`🎟️ 로또 결과: 아쉽게 꽝이에요`);
-      if($("ltMod")&&$("ltMod").style.display==="flex")ltRender();}catch(e){ltDbg="당첨금 확인 오류: "+String((e&&e.code)||(e&&e.message)||e).slice(0,60);}}}
+      if(ltDbg.indexOf("당첨금 확인")===0)ltDbg="";if($("ltMod")&&$("ltMod").style.display==="flex")ltRender();}catch(e){ltDbg="당첨금 확인 오류("+stp+"): "+String((e&&e.code)||(e&&e.message)||e).slice(0,60);}}}
 
 /* ===== 🎫 즉석복권: 한 장씩 사서 긁어요 · 12시간마다(오전 10시·오후 10시) 새 회차(판)로 초기화 ===== */
 var ltTab="lt",scCur=null,scPool={a:null,b:null},scWR=-1,scRefs=[],scMsg="",scBusy=0,scInit0=0;
