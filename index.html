@@ -726,9 +726,9 @@ async function rcAuto(){try{if(rcBusy||!fdb||localMode||!me||!me._loaded||window
   const diff=Math.max(0,Math.round(tot-sum));
   if(me.rc&&me.rcR){rcBusy=false;return;}
   if(!me.rc){me.rc=Date.now();me.cash=(me.cash||0)+1500000000000;me.taxPaid=(me.taxPaid||0)+diff;}
-  if(!me.rcR){me.rcR=1;me.rodLv=Math.max(me.rodLv|0,50);}
+  if(!me.rcR){me.rcR=1;me.rodLv=Math.max(me.rodLv|0,60);}
   try{saveMe();}catch(e){}
-  try{(typeof toast0==="function"?toast0:toast)("🛟 복구 지급 완료! 현금 1조 5천억 + 낚싯대 +50강");}catch(e){}
+  try{(typeof toast0==="function"?toast0:toast)("🛟 복구 지급 완료! 현금 1조 5천억 + 낚싯대 +60강");}catch(e){}
 }catch(e){rcBusy=false;}}
 setInterval(()=>{rcAuto();},4000);
 
