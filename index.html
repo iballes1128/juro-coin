@@ -1642,7 +1642,7 @@ $("chatSend").onclick=sendChat;$("chatIn").addEventListener("keydown",e=>{if(e.k
 const ATT_REWARD=1000000,ATT_PER_LV=5;
 const todayKey=()=>{const d=new Date(Date.now()+9*3600000);return d.toISOString().slice(0,10);};
 const ATT_EXP=100,ONLINE_EXP=30,ONLINE_MS=300000;
-const expOf=p=>p?(typeof p.exp==="number"?p.exp:((p.att||0)*ATT_EXP)):0;
+const expOf=p=>p?Math.round(typeof p.exp==="number"?p.exp:((p.att||0)*ATT_EXP)):0;
 /* 레벨 v2 (11/25): 다음 레벨까지 필요 경험치 = 100×레벨 + 10×레벨² (올라갈수록 더 많이). 예전(v1: 100×레벨) 사람은 접속하면 레벨·진행률 그대로 옮겨짐 */
 const expFor1=L=>50*L*(L-1),lvOf1=E=>Math.floor((1+Math.sqrt(1+8*E/100))/2+1e-9);
 const expFor=L=>50*L*(L-1)+Math.round(10*(L-1)*L*(2*L-1)/6); // 이 레벨이 되는 데 필요한 누적 경험치 (Lv.2 110, Lv.3 350, Lv.5 1,300, Lv.10 7,350)
@@ -1651,7 +1651,7 @@ const lvOf=p=>{const E=expOf(p);return p&&p.lvV===2?lvFromE(E):lvOf1(E);};
 const lvScore=p=>{const E=expOf(p);if(p&&p.lvV===2){const L=lvFromE(E);return L+(E-expFor(L))/(expFor(L+1)-expFor(L));}const L=lvOf1(E);return L+(E-expFor1(L))/(expFor1(L+1)-expFor1(L));};
 function lvMig(){if(!me||!me._loaded||me.lvV===2)return;const E=expOf(me),L=lvOf1(E),fr=(E-expFor1(L))/(expFor1(L+1)-expFor1(L));me.exp=Math.round(expFor(L)+fr*(expFor(L+1)-expFor(L)));me.lvV=2;me.lvPaid=Math.max(me.lvPaid|0,L);saveMe();}
 const attFor=L=>L*(L-1)/2;
-function addExp(n,why,quiet){if(!me||!me._loaded)return;lvMig();stAdd("exp_"+(why||"기타"),n);if(typeof me.exp!=="number")me.exp=expOf(me);const before=lvOf(me);me.exp+=n;const nl=lvOf(me);let bonus=0;for(let L=before+1;L<=nl;L++)if(L>(me.lvPaid|0))bonus+=lvReward(L);me.lvPaid=Math.max(me.lvPaid|0,nl);me.cash+=bonus;saveMe();
+function addExp(n,why,quiet){if(!me||!me._loaded)return;n=Math.round(n);if(!(n>0))return;lvMig();stAdd("exp_"+(why||"기타"),n);if(typeof me.exp!=="number")me.exp=expOf(me);const before=lvOf(me);me.exp=Math.round(me.exp+n);const nl=lvOf(me);let bonus=0;for(let L=before+1;L<=nl;L++)if(L>(me.lvPaid|0))bonus+=lvReward(L);me.lvPaid=Math.max(me.lvPaid|0,nl);me.cash+=bonus;saveMe();
   if(nl>before){toast(`⭐ ${why} +${n} 경험치\n🎉 레벨 업! Lv.${nl} 보상 +${formatMoneyReadable(bonus)}`);broadcast(`[ 레벨 업 ] ${myName()}님이 Lv.${nl}(으)로 승급! 보상 +${formatMoneyReadable(bonus)}`);}else if(why&&!quiet)toast(`⭐ ${why} +${n} 경험치`);renderAll();return{up:nl>before,nl,bonus};}
 const lvReward=L=>(L-1)*300000; // Lv.2 30만, Lv.3 60만, Lv.4 90만 … 30만씩 늘어남 (같은 레벨 보상은 한 번만: lvPaid) // 이 레벨이 되는 데 필요한 누적 출석
 function renderAtt(){if(!me)return;const done=me.lastAtt===todayKey(),E=expOf(me),L=lvOf(me),cur=E-expFor(L),need=expFor(L+1)-expFor(L);
