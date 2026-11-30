@@ -115,15 +115,19 @@ function judge(v,la,spray){const h=simHit(v,la,spray),L=h.landed,path=h.path;let
   const r={path,landed:L,v,la,spray},dist=Math.round(Math.hypot(L.x,L.y)),kmh=Math.round(v*3.6)+"km/h";
   if(!(fy>0&&Math.abs(fx)<=fy+.01)){Object.assign(r,{kind:"foul",txt:"파울",bases:0,sub:kmh,dur:Math.min(L.t+.9,3.4)});return r;}
   if(h.hr){Object.assign(r,{kind:"hr",txt:"홈런!!",bases:4,sub:dist+"m · "+kmh,dur:Math.min(path[path.length-1][0],4.2)+.5});return r;}
-  const fa=fieldSim(path,FPOS,L.t);r.fa=fa;const nm=FNAME[fa.i];
+  let fa=fieldSim(path,FPOS,L.t);r.fa=fa;
+  if(fa.i===0&&!fa.caught&&v>20&&rnd(0,1)<Math.min(.8,(v-20)/14)){fa=fieldSim(path,FPOS.map((f,i)=>i===0?[999,999]:f),L.t);r.fa=fa;r.legs=true;}
+  const nm=FNAME[fa.i];
   if(fa.caught){Object.assign(r,{kind:"out",txt:la>=30?"플라이 아웃":la>=10?"라인드라이브 아웃":"직선타 아웃",bases:0,sub:nm+"가 잡았어요 · "+kmh,dur:fa.t+1.2});return r;}
   const p=fa.p,tf=fa.t,B=[[BASE,BASE],[0,2*BASE],[-BASE,BASE]],thr=to=>Math.hypot(p[0]-to[0],p[1]-to[1])/26+.7,TB=k=>3.9*k;
   const dB=Math.hypot(p[0]-B[0][0],p[1]-B[0][1]),tU=tf+.3+dB/6.6;
   if(fa.i===2&&dB<17&&tU<TB(1)){Object.assign(r,{kind:"out",txt:"땅볼 아웃",bases:0,sub:nm+" 직접 1루 터치 · "+kmh,unas:{t0:tf+.1,t1:tU},callT:tU,dur:tU+.9});return r;}
-  if(tf+thr(B[0])<TB(1)){Object.assign(r,{kind:"out",txt:"땅볼 아웃",bases:0,sub:nm+" → 1루 송구 · "+kmh,thr:{to:B[0],t0:tf+.45,t1:tf+thr(B[0])},rcv:rcvFor(0,fa.i),dur:tf+thr(B[0])+.8});return r;}
-  const far=Math.hypot(p[0],p[1]);let b=1;for(let k=2;k<=3;k++){if(TB(k)+.4-(k===2?(far>55?1.6:far>38?.8:0):0)<tf+thr(B[k-1]))b=k;else break;}
+  const m1=TB(1)-(tf+thr(B[0])),infSafe=m1>0&&m1<.9&&rnd(0,1)<1-m1/.9;
+  if(m1>0&&!infSafe){Object.assign(r,{kind:"out",txt:"땅볼 아웃",bases:0,sub:(r.legs?"투수를 스치고 ":"")+nm+" → 1루 송구 · "+kmh,thr:{to:B[0],t0:tf+.45,t1:tf+thr(B[0])},rcv:rcvFor(0,fa.i),dur:tf+thr(B[0])+.8});return r;}
+  const far=Math.hypot(p[0],p[1]);let b=1;if(!infSafe)for(let k=2;k<=3;k++){if(TB(k)+.4-(k===2?(far>55?1.6:far>38?.8:0):0)<tf+thr(B[k-1]))b=k;else break;}
   Object.assign(r,{kind:"hit",txt:["","안타","2루타","3루타"][b],bases:b,sub:dist+"m · "+kmh,thr:{to:B[b-1],t0:tf+.45,t1:tf+thr(B[b-1])},rcv:rcvFor(b-1,fa.i),dur:tf+thr(B[b-1])+.8});
-  if(b===1&&fa.i>=6){r.thr={to:B[1],t0:tf+.5,t1:tf+thr(B[1])};r.rcv=rcvFor(1,fa.i);r.callT=Math.max(tf+.4,3.9);r.dur=Math.max(r.dur,4.7);}
+  if(infSafe){r.txt="내야 안타";r.thr.t1=Math.max(r.thr.t1,3.9+.08+rnd(0,.15));r.thr.t0=Math.min(r.thr.t0,r.thr.t1-.6);r.dur=Math.max(r.dur,r.thr.t1+.8);}
+  if(b===1&&fa.i>=6){r.thr=null;r.rcv=undefined;r.dur=Math.max(tf+1.2,4.7);}
   return r;}
 /* ===== 배트 모양 판정 =====
    배트 = 두께가 변하는 막대(손잡이→배럴). 커서(빨간 점) = 스윗스팟(s=.76), 손잡이는 왼쪽 .65m 뒤.
@@ -182,8 +186,11 @@ function planRunners(r){const b=G.bases,mv=[],B=[[BASE,BASE],[0,2*BASE],[-BASE,B
       if(tDP<tb-.2){r.dp=true;r.txt="병살타!";r.sub=(r.sub?r.sub+" · ":"")+"병살";r.tag={t:t2,txt:"2루 포스 아웃!"};r.thr={to:B[1],t0:tf+.45,t1:t2};r.rcv=rcvFor(1,fa0(r));r.thr2={to:B[0],t0:t2+.25,t1:tDP};r.rcv2=rcvFor(0,fa0(r));r.tag2={t:tDP,txt:"1루 아웃! 병살!"};r.dur=tDP+.8;
         if(b[2])mv.push({f:3,t:4});if(b[1])mv.push({f:2,t:3});mv.push({f:1,t:2,out:true});}
       else{mv.push({f:1,t:2});if(b[1]){mv.push({f:2,t:3});if(b[2])mv.push({f:3,t:4});}}}
-    else if(r.thr){if(b[0]){mv.push({f:1,t:2});if(b[1]){mv.push({f:2,t:3});if(b[2])mv.push({f:3,t:4});}}}
+    else if(r.thr||r.unas){if(b[0]){mv.push({f:1,t:2});if(b[1]){mv.push({f:2,t:3});if(b[2])mv.push({f:3,t:4});}}}
     else if(r.fa&&r.fa.caught&&r.la>=25&&b[2]&&Math.hypot(r.landed.x,r.landed.y)>55)mv.push({f:3,t:4});}
+  if(r.kind==="out"&&(r.thr||r.unas)&&!r.dp&&!r.sac&&r.fa&&r.fa.p&&G.O<2){const p=r.fa.p,tBh=r.fa.t+Math.hypot(p[0],p[1])/26+.8;
+    if(b[2]&&!mv.some(m=>m.f===3)&&3.5<tBh)mv.push({f:3,t:4});
+    if(b[1]&&!b[0]&&!mv.some(m=>m.f===2)&&p[0]>2&&(!b[2]||mv.some(m=>m.f===3)))mv.push({f:2,t:3});}
   if(r.kind!=="hr"&&mv.length){let mx=0;mv.forEach(m=>{mx=Math.max(mx,.15+(m.t-m.f)*3.9);});r.dur=Math.max(r.dur||0,mx+.3);}
   return mv;}
 function applyPlay(r){const pre=G.bases,mv=r.mv||(r.mv=planRunners(r)),nb=[0,0,0];let runs=0,xo=0,O=G.O+(r.kind==="out"?1:0),dead=false;
