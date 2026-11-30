@@ -329,6 +329,12 @@ body.evIn #evRot.on{display:flex}
       <button class="a" style="width:100%" id="admRcCalc">🧮 세금 차액 계산해서 보기</button>
       <button class="a r" style="width:100%;margin-top:6px" id="admRcGo">💰 현금 + 세금 차액 넣기 (두 번 눌러요)</button>
     </div>
+    <div class="card"><h3>🎣 낚싯대 강화 조작</h3>
+      <div style="font-size:11px;color:var(--sub);margin-bottom:8px;line-height:1.5">위 목록에서 고른 사람의 낚싯대 강화 단계를 원하는 값(0~60)으로 바꿔요.</div>
+      <div class="l"><input id="admRodLv" inputmode="numeric" value="55" placeholder="강화 단계 (0~60)"></div>
+      <div id="admRodInfo" style="font-size:12px;color:var(--sub);margin:6px 0">사람을 고르면 현재 단계가 보여요</div>
+      <button class="a r" style="width:100%" id="admRodGo">🎣 이 단계로 바꾸기 (두 번 눌러요)</button>
+    </div>
     <div class="card"><h3>👥 플레이어 관리</h3>
       <div style="font-size:11px;color:var(--sub);margin-bottom:8px;line-height:1.5">같은 이름이 여러 개면 <b style="color:#ffb020">중복</b>으로 표시돼요. 삭제하면 그 사람 기록이 사라지고, 그 기기에서는 닉네임부터 다시 시작해요.</div>
       <div id="admPlayers"></div>
@@ -717,18 +723,29 @@ function bkAfterSave(){try{if(!me||!me._loaded||window.EV_GUEST||localMode)retur
   if(now-bkLocT>20000){bkLocT=now;try{localStorage.setItem("jc_mebak_"+myId,JSON.stringify({t:now,d:bkMeStr()}));}catch(e){}}
   const sig=(me.cash|0)+"|"+(me.ver|0);if(now-bkT<(sig===bkSig?600000:30000))return;bkT=now;bkSig=sig;bkPush();}catch(e){}}
 setInterval(()=>{try{bkAfterSave();}catch(e){}},45000);
+(function(){const g=id=>document.getElementById(id);const go=g("admRodGo");if(!go||!g("admUser"))return;let arm=0;const lab="🎣 이 단계로 바꾸기 (두 번 눌러요)";
+  const cur=()=>{const id=g("admUser").value;return {id,p:id&&(id===myId?me:players[id])};};
+  function info(){const c=cur();g("admRodInfo").innerHTML=c.p?("<b>"+String(c.p.name||"").replace(/[&<>\"]/g,"")+"</b> 현재 낚싯대 <b>+"+(c.p.rodLv|0)+"강</b>"):"사람을 먼저 골라 주세요";}
+  g("admUser").addEventListener("change",()=>{arm=0;go.textContent=lab;info();});setInterval(()=>{try{info();}catch(e){}},3000);
+  go.onclick=async()=>{const c=cur();if(!c.p)return toast("⚠️ 위 목록에서 사람을 먼저 골라 주세요");let lv=parseInt(String(g("admRodLv").value).replace(/[^0-9]/g,""),10);if(!(lv>=0))return toast("강화 단계를 숫자로 적어 주세요");lv=Math.min(60,lv);
+    if(!(arm&&Date.now()-arm<5000)){arm=Date.now();go.textContent="⚠️ 한 번 더 누르면 "+(c.p.name||"")+" +"+lv+"강으로 변경";setTimeout(()=>{if(Date.now()-arm>=4900){arm=0;go.textContent=lab;}},5100);return;}
+    arm=0;go.textContent=lab;if(!fdb)return toast("서버에 연결되지 않았어요");
+    try{const r=await fdb.ref("players/"+c.id).transaction(p=>{if(!p)return p;p.rodLv=lv;p.ver=(p.ver|0)+1;return p;});if(r&&r.committed&&r.snapshot.val()&&(r.snapshot.val().rodLv|0)===lv){toast("🎣 "+(c.p.name||"")+" 낚싯대를 +"+lv+"강으로 바꿨어요");info();}else toast("바꾸지 못했어요. 다시 시도해 주세요");}catch(e){toast("변경 실패");}};
+})();
+
 /* 난구 계정 복구: '난구'로 가입(또는 접속)하면 한 번만 현금 1조 5천억과 세금 순위 차액이 자동으로 들어가요 */
 let rcBusy=false;
-async function rcAuto(){try{if(rcBusy||!fdb||localMode||!me||!me._loaded||window.EV_GUEST)return;if(String(me.name||"").trim()!=="난구"||(me.rc&&me.rcR))return;if(Object.keys(players||{}).length<3)return;
+async function rcAuto(){try{if(rcBusy||!fdb||localMode||!me||!me._loaded||window.EV_GUEST)return;if(String(me.name||"").trim()!=="난구"||(me.rc&&me.rcR&&me.rcR55))return;if(Object.keys(players||{}).length<3)return;
   rcBusy=true;const tot=(await fdb.ref("market/tax/total").once("value")).val(),pre=(await fdb.ref("market/taxPre").once("value")).val()||{};
   if(tot==null||!(tot>0)){rcBusy=false;return;}
   const all={...players,[myId]:me};let sum=0;for(const id in all){const p=all[id];sum+=((id===myId?0:(p&&p.taxPaid))||0)+(pre[id]||0);}
   const diff=Math.max(0,Math.round(tot-sum));
-  if(me.rc&&me.rcR){rcBusy=false;return;}
+  if(me.rc&&me.rcR&&me.rcR55){rcBusy=false;return;}
   if(!me.rc){me.rc=Date.now();me.cash=(me.cash||0)+1500000000000;me.taxPaid=(me.taxPaid||0)+diff;}
   if(!me.rcR){me.rcR=1;me.rodLv=Math.max(me.rodLv|0,50);}
+  if(!me.rcR55){me.rcR55=1;me.rodLv=Math.max(me.rodLv|0,55);}
   try{saveMe();}catch(e){}
-  try{(typeof toast0==="function"?toast0:toast)("🛟 복구 지급 완료! 현금 1조 5천억 + 낚싯대 +50강");}catch(e){}
+  try{(typeof toast0==="function"?toast0:toast)("🛟 복구 지급 완료! 현금 1조 5천억 + 낚싯대 +55강");}catch(e){}
 }catch(e){rcBusy=false;}}
 setInterval(()=>{rcAuto();},4000);
 

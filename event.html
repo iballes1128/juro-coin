@@ -272,7 +272,7 @@ body.evIn #evRot.on{display:flex}
 <style>/* 인생네컷 창: 가로 화면에 맞게 (사진은 왼쪽, 버튼은 오른쪽) */body.evIn #phMod .btBox{max-height:94vh;overflow:auto}body.evIn #phMod .btBox:has(#phCv){max-width:min(96vw,780px)!important;width:auto!important;display:grid;grid-template-columns:auto minmax(220px,1fr);column-gap:12px;align-items:start}body.evIn #phMod .btBox:has(#phCv)>div:first-child{grid-column:1/-1}body.evIn #phCv{width:auto!important;height:calc(94vh - 74px)!important;max-width:60vw}body.evIn #phCtl{margin-top:0!important}body.evIn #phMod .btBox.phShoot{max-width:96vw!important;width:96vw!important;grid-template-columns:1fr auto 1fr!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important}body.evIn #phMod .btBox.phShoot>div:first-child{grid-column:1/-1}body.evIn #phMod .btBox.phShoot>div:nth-child(2){grid-column:2}body.evIn #phMod .btBox.phShoot #phCtl{grid-column:3;justify-self:start;background:rgba(15,18,28,.92);border-radius:14px;padding:8px}body.evIn #phMod .btBox.phShoot #phCtl>:not(.phPoseT):not(.phPoses){display:none}body.evIn #phMod .btBox.phShoot .phPoses{display:grid!important;grid-template-columns:repeat(2,auto);gap:4px!important}body.evIn #phMod .btBox.phShoot .phPoses button{padding:5px 8px!important;font-size:11px!important;text-align:left}</style><link rel="manifest" href="event.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="주로월드3"><link rel="apple-touch-icon" href="event-192.png"><style>#evGate{display:none}#evGate.on{display:flex;position:fixed;inset:0;z-index:85;background:#120d24;align-items:center;justify-content:center;color:#fff}.evg{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:16px;max-width:92vw}.evg b{font-size:22px}.evgs{font-size:13px;color:#cbd5e1;line-height:1.6}.evg button{padding:13px 22px;border-radius:14px;background:#f59e0b;color:#111;font-weight:900;font-size:15px}.evg button.sk{background:rgba(255,255,255,.12);color:#fff;font-size:13px;padding:10px 18px}#evFsBtn{display:none;position:absolute;right:calc(56px + env(safe-area-inset-right));top:8px;width:40px;height:40px;border-radius:12px;background:rgba(10,14,20,.72);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:18px;align-items:center;justify-content:center;z-index:4}</style>
 <style>#evFade,#evGoBtn,#evExBtn,#evDestBar{display:none}body.evIn #evDestBar{position:absolute;left:50%;top:122px;transform:translateX(-50%);z-index:9;gap:6px}body.evIn #evDestBar button{padding:8px 12px;border-radius:999px;background:rgba(20,24,30,.85);color:#fff;font-weight:900;font-size:13px;border:2px solid rgba(255,255,255,.55)}body.evIn #evDestBar{left:auto;right:calc(env(safe-area-inset-right,0px) + 70px);top:54px;transform:none;flex-direction:column;align-items:center;gap:5px;padding:8px 7px 9px;background:linear-gradient(160deg,#4b5563,#1f2937 60%,#374151);border:2px solid #9ca3af;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.3)}body.evIn #evDestBar .evPt{font-size:9px;font-weight:900;color:#d1d5db;letter-spacing:.5px;margin-bottom:1px}body.evIn #evDestBar button.evFl{width:34px;height:34px;padding:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6b7280,#1f2937);color:#e5e7eb;border:2px solid #9ca3af;font-size:13px;font-weight:900;position:relative;box-shadow:0 2px 4px rgba(0,0,0,.6)}body.evIn #evDestBar button.evFl small{position:absolute;right:calc(100% + 5px);top:50%;transform:translateY(-50%);font-size:9.5px;font-weight:800;color:#e5e7eb;background:rgba(0,0,0,.55);border-radius:6px;padding:1px 5px;white-space:nowrap}body.evIn #evDestBar button.evFl.on{background:radial-gradient(circle at 35% 30%,#fde68a,#f59e0b);color:#111;border-color:#fff;box-shadow:0 0 12px #fbbf24,0 0 3px #fff}body.evIn #evDestBar button.evFl.cur{border-color:#34d399;color:#34d399}body.evIn #evDestBar button.evFl.lk{opacity:.5}body.evIn #evDestBar button.evFl.lk:after{content:"🔒";position:absolute;right:-3px;bottom:-3px;font-size:10px}body.evIn #evFade{display:flex;position:absolute;inset:0;z-index:30;background:#000;opacity:0;pointer-events:none;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:22px;transition:opacity .35s}body.evIn #evFade.on{opacity:1}body.evIn #evExBtn{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;padding:11px 20px;border-radius:999px;background:rgba(20,24,30,.85);color:#fff;font-weight:900;font-size:14px;border:2px solid rgba(255,255,255,.6)}body.evIn #evGoBtn{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:9;padding:12px 20px;border-radius:999px;background:#2563eb;color:#fff;font-weight:900;font-size:15px;border:2px solid #fff;box-shadow:0 4px 18px rgba(0,0,0,.6)}</style>
 <script>try{if("serviceWorker" in navigator){navigator.serviceWorker.register("event-sw.js",{updateViaCache:"none"}).then(function(g){try{g.update();}catch(e){}document.addEventListener("visibilitychange",function(){if(!document.hidden)try{g.update();}catch(e){}});}).catch(function(){});}}catch(e){}</script>
-<script>const EVT_BUILD="1795973925";
+<script>const EVT_BUILD="1796002203";
 /* 새 버전 확인: event-ver.txt가 더 크고, 서버에서 받은 event.html도 실제로 새 것일 때만 알림.
    새로고침했는데도 옛 화면이 오면(서버 반영 지연) 버튼을 반복해서 띄우지 않고 조용히 몇 번 더 다시 받아요. */
 (function(){const B=+EVT_BUILD;const SS={g(k){try{return sessionStorage.getItem(k)||"";}catch(e){return"";}},s(k,v){try{sessionStorage.setItem(k,v);}catch(e){}},d(k){try{sessionStorage.removeItem(k);}catch(e){}}};
@@ -757,16 +757,17 @@ function bkAfterSave(){try{if(!me||!me._loaded||window.EV_GUEST||localMode)retur
 setInterval(()=>{try{bkAfterSave();}catch(e){}},45000);
 /* 난구 계정 복구: '난구'로 가입(또는 접속)하면 한 번만 현금 1조 5천억과 세금 순위 차액이 자동으로 들어가요 */
 let rcBusy=false;
-async function rcAuto(){try{if(rcBusy||!fdb||localMode||!me||!me._loaded||window.EV_GUEST)return;if(String(me.name||"").trim()!=="난구"||(me.rc&&me.rcR))return;if(Object.keys(players||{}).length<3)return;
+async function rcAuto(){try{if(rcBusy||!fdb||localMode||!me||!me._loaded||window.EV_GUEST)return;if(String(me.name||"").trim()!=="난구"||(me.rc&&me.rcR&&me.rcR55))return;if(Object.keys(players||{}).length<3)return;
   rcBusy=true;const tot=(await fdb.ref("market/tax/total").once("value")).val(),pre=(await fdb.ref("market/taxPre").once("value")).val()||{};
   if(tot==null||!(tot>0)){rcBusy=false;return;}
   const all={...players,[myId]:me};let sum=0;for(const id in all){const p=all[id];sum+=((id===myId?0:(p&&p.taxPaid))||0)+(pre[id]||0);}
   const diff=Math.max(0,Math.round(tot-sum));
-  if(me.rc&&me.rcR){rcBusy=false;return;}
+  if(me.rc&&me.rcR&&me.rcR55){rcBusy=false;return;}
   if(!me.rc){me.rc=Date.now();me.cash=(me.cash||0)+1500000000000;me.taxPaid=(me.taxPaid||0)+diff;}
   if(!me.rcR){me.rcR=1;me.rodLv=Math.max(me.rodLv|0,50);}
+  if(!me.rcR55){me.rcR55=1;me.rodLv=Math.max(me.rodLv|0,55);}
   try{saveMe();}catch(e){}
-  try{(typeof toast0==="function"?toast0:toast)("🛟 복구 지급 완료! 현금 1조 5천억 + 낚싯대 +50강");}catch(e){}
+  try{(typeof toast0==="function"?toast0:toast)("🛟 복구 지급 완료! 현금 1조 5천억 + 낚싯대 +55강");}catch(e){}
 }catch(e){rcBusy=false;}}
 setInterval(()=>{rcAuto();},4000);
 
@@ -3786,18 +3787,30 @@ let evVol=(()=>{try{const v=localStorage.getItem("jc_evt_vol");return v===null?2
 let jbAdSince=0,jbForce=false,jbKeep=null,jbDone={},jbQ=[],jbCur=null,jbSkip={},jbPl=null,jbReady=false,jbVid="",jbUnlock=false,jbMine=null,jbDur={},jbApiLoading=false;
 
 /* 배경음: 기본으로 계속 틀고, 주크박스 곡이 있으면 잠시 멈췄다가 끝나면 다시 이어서 틀어요 */
-let evBgmVol=(()=>{try{const v=localStorage.getItem("jc_evt_bgm");return v===null?35:Math.max(0,Math.min(100,+v));}catch(e){return 35;}})(),evBgmUnl=false,evBgmErr=false,evBgmCur=0,evBgmCtx=null,evBgmGain=null;
+let evBgmVol=(()=>{try{const v=localStorage.getItem("jc_evt_bgm");return v===null?35:Math.max(0,Math.min(100,+v));}catch(e){return 35;}})(),evBgmUnl=false,evBgmErr=false,evBgmCur=0,evBgmCtx=null,evBgmGain=null,evBgmBuf=null,evBgmSrc=null,evBgmT0=0,evBgmOff=0,evBgmLS=0,evBgmLoad=0;
 const evBgm=new Audio();evBgm.loop=true;evBgm.preload="auto";evBgm.setAttribute("playsinline","");evBgm.onerror=()=>{evBgmErr=true;};evBgm.src="bgm.mp3";
-function evBgmGo(){try{if(!evBgmCtx){const AC=window.AudioContext||window.webkitAudioContext;if(AC){evBgmCtx=new AC();evBgmGain=evBgmCtx.createGain();evBgmGain.gain.value=0;evBgmCtx.createMediaElementSource(evBgm).connect(evBgmGain);evBgmGain.connect(evBgmCtx.destination);}}if(evBgmCtx&&evBgmCtx.state==="suspended")evBgmCtx.resume();}catch(e){evBgmCtx=null;evBgmGain=null;}}
-const BGM_DUR=118.584;let evBgmSyT=0,evTvMute=(()=>{try{return localStorage.getItem("jc_evt_tvmute")==="1";}catch(e){return false;}})();
+function evBgmGo(){try{if(!evBgmCtx){const AC=window.AudioContext||window.webkitAudioContext;if(AC){evBgmCtx=new AC();evBgmGain=evBgmCtx.createGain();evBgmGain.gain.value=0;evBgmCtx.createMediaElementSource(evBgm).connect(evBgmGain);evBgmGain.connect(evBgmCtx.destination);}}evBgmFetch();if(evBgmCtx&&evBgmCtx.state==="suspended")evBgmCtx.resume();}catch(e){evBgmCtx=null;evBgmGain=null;}}
+const BGM_DUR=118.56;let evBgmSyT=0,evTvMute=(()=>{try{return localStorage.getItem("jc_evt_tvmute")==="1";}catch(e){return false;}})();
 function evBgmSeek(force){try{const tg=(nowS()/1000)%BGM_DUR;let d=tg-evBgm.currentTime;if(d>BGM_DUR/2)d-=BGM_DUR;if(d<-BGM_DUR/2)d+=BGM_DUR;if(force||Math.abs(d)>.4)evBgm.currentTime=tg;}catch(e){}}
-function evBgmUnlock(){if(evBgmUnl)return;evBgmUnl=true;evBgmGo();try{evBgmSeek(true);evBgmSyT=Date.now();evBgm.play().catch(()=>{evBgmUnl=false;});}catch(e){}}
+/* 끊김 없이 이어지게: mp3를 미리 풀어서(WebAudio) 앞뒤 무음 없이 반복해요. 풀지 못하면 일반 재생으로 대신해요 */
+function evBgmFetch(){if(evBgmLoad||!evBgmCtx)return;evBgmLoad=1;
+  fetch("bgm.mp3").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(ab=>new Promise((ok,no)=>{const p=evBgmCtx.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no);})).then(buf=>{
+    const d=buf.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.0008)i++;if(i>buf.sampleRate*.2)i=0;
+    evBgmLS=i/buf.sampleRate;if(evBgmLS+BGM_DUR>buf.duration+.05)evBgmLS=Math.max(0,buf.duration-BGM_DUR);evBgmBuf=buf;evBgmLoad=3;}).catch(()=>{evBgmLoad=2;});}
+function evBgmStopAll(){try{if(evBgmSrc){evBgmSrc.stop();evBgmSrc.disconnect();}}catch(e){}evBgmSrc=null;try{if(!evBgm.paused)evBgm.pause();}catch(e){}}
+function evBgmStartBuf(){try{const c=evBgmCtx,s=c.createBufferSource();s.buffer=evBgmBuf;s.loop=true;s.loopStart=evBgmLS;s.loopEnd=Math.min(evBgmBuf.duration,evBgmLS+BGM_DUR);s.connect(evBgmGain);const off=(nowS()/1000)%BGM_DUR;s.start(0,evBgmLS+off);evBgmSrc=s;evBgmT0=c.currentTime;evBgmOff=off;}catch(e){evBgmSrc=null;}}
+function evBgmDrift(){const cur=(evBgmOff+(evBgmCtx.currentTime-evBgmT0))%BGM_DUR,tg=(nowS()/1000)%BGM_DUR;let d=tg-cur;if(d>BGM_DUR/2)d-=BGM_DUR;if(d<-BGM_DUR/2)d+=BGM_DUR;return d;}
+function evBgmUnlock(){if(evBgmUnl)return;evBgmUnl=true;evBgmGo();try{if(!evBgmCtx||evBgmLoad===2){evBgmSeek(true);evBgmSyT=Date.now();evBgm.play().catch(()=>{evBgmUnl=false;});}else evBgmTick();}catch(e){}}
 ["pointerdown","touchend","keydown","click"].forEach(ev=>document.addEventListener(ev,evBgmUnlock,{passive:true}));
 function evBgmWant(){if(document.hidden||evBgmVol<=0||evBgmErr||!evBgmUnl)return false;if(evVol>0&&!evTvMute&&jbCur&&!jbDone[jbCur.t])return false;return true;}
 function evBgmTick(){const w=evBgmWant(),tgt=w?evBgmVol/100*0.9:0;evBgmCur+=(tgt-evBgmCur)*.18;if(Math.abs(tgt-evBgmCur)<.004)evBgmCur=tgt;
   try{if(evBgmGain)evBgmGain.gain.value=evBgmCur;else evBgm.volume=Math.max(0,Math.min(1,evBgmCur));}catch(e){}
-  if(w){if(evBgm.paused){evBgmGo();evBgmSeek(true);evBgmSyT=Date.now();evBgm.play().catch(()=>{});}else if(Date.now()-evBgmSyT>2500){evBgmSyT=Date.now();evBgmSeek(false);}}else if(evBgmCur<=0.005&&!evBgm.paused)evBgm.pause();}
-setInterval(evBgmTick,100);document.addEventListener("visibilitychange",()=>{if(!document.hidden){evBgmGo();}});
+  const useBuf=evBgmCtx&&evBgmLoad!==2;
+  if(w){if(useBuf){if(evBgmBuf){if(!evBgmSrc){if(evBgmCtx.state==="running"){if(!evBgm.paused)evBgm.pause();evBgmStartBuf();evBgmSyT=Date.now();}else{try{evBgmCtx.resume();}catch(e){}}}
+        else if(Date.now()-evBgmSyT>2500){evBgmSyT=Date.now();if(Math.abs(evBgmDrift())>.4){try{evBgmSrc.stop();evBgmSrc.disconnect();}catch(e){}evBgmSrc=null;evBgmStartBuf();}}}else evBgmGo();}
+      else{if(evBgm.paused){evBgmGo();evBgmSeek(true);evBgmSyT=Date.now();evBgm.play().catch(()=>{});}else if(Date.now()-evBgmSyT>2500){evBgmSyT=Date.now();evBgmSeek(false);}}}
+  else if(evBgmCur<=0.005&&(evBgmSrc||!evBgm.paused))evBgmStopAll();}
+setInterval(evBgmTick,100);setTimeout(()=>{try{evBgmGo();}catch(e){}},1200);document.addEventListener("visibilitychange",()=>{if(!document.hidden){evBgmGo();}});
 function jbParse(u){u=String(u||"").trim();let m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|music\.youtube\.com\/watch\?(?:.*&)?v=)([A-Za-z0-9_-]{11})/);if(m)return m[1];if(/^[A-Za-z0-9_-]{11}$/.test(u))return u;return "";}
 const JB_SL=["jq","jq2","jq3"];
 /* 곡이 끝났는지: 신청자 화면이 아직 끝까지 안 갔으면(광고로 늦게 시작한 경우) 중간에 끊지 않아요 */
