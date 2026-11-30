@@ -188,11 +188,11 @@ function aiPitch(){const inz=Math.random()<.62,tx=inz?rnd(-.18,.18):(Math.random
 function aiBat(){const P=pitch,pos=P.Tg,inz=Math.abs(pos[0])<ZH.x+.05&&pos[2]>ZH.lo-.05&&pos[2]<ZH.hi+.05;
   if(Math.random()<(inz?.82:.22)){const tc=P.t0+P.T+rnd(-.1,.1)*(P.type===1?1.4:1)*(inz?1:1.5);return{tc,x:pos[0]+rnd(-.2,.2),z:pos[2]+rnd(-.1,.1)};}return null;}
 /* ===== 업데이트 ===== */
-function update(dt){tm+=dt;wob+=dt;
+function update(dt){tm+=dt;wob+=dt;if(PV&&phase!=="ready")pvCd();
   if(flash>0)flash=Math.max(0,flash-dt*3);if(shake>0)shake=Math.max(0,shake-dt*4);bar+=((phase==="hit"?1:0)-bar)*Math.min(1,dt*6);
   for(const q of fw){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=140*dt;q.l-=dt*.8;}fw=fw.filter(q=>q.l>0);
   if(phase==="ready"){
-    if(PV){if(role==="bat"){const d=PV.p[PV.n];if(d&&PV.started!==PV.n)pvStartPitch(d);}else{$("go").textContent=pvRdy()?"투구!":"대기…";if(tm>25&&pvRdy())doAction();}return;}
+    if(PV){if(role==="bat"){const d=PV.p[PV.n];if(d&&PV.started!==PV.n)pvStartPitch(d);}else{if(PV.rt==null||PV.rtn!==PV.n){if(pvRdy()){PV.rt=tm;PV.rtn=PV.n;}}$("go").textContent=pvRdy()?"투구!":"대기…";if(pvRdy()&&PV.rt!=null&&tm-PV.rt>=PVLIM)doAction();}pvCd();return;}
     if(role==="bat"&&tm>1.4)aiPitch();return;}
   if(phase==="wind"){if(PV)wt=(srv()-PV.cur.at)/1000;else wt+=dt;if(wt>=.75){startPitch({x:pw.x,z:pw.z},pw.type);if(PV){pitch.t0=tm-(wt-.75);pitch.sT0=PV.cur.at+750;}phase="pitch";snd("whoosh2");}return;}
   if(phase==="pitch"){const P=pitch,u=(tm-P.t0)/P.T;
@@ -416,6 +416,9 @@ const ROOT="evt/ball/rooms",inFrame=window.parent!==window;let fdb=null,srvOff=0
 const srv=()=>Date.now()+srvOff,tmAt=ms=>tm+(ms-srv())/1000,TS=()=>firebase.database.ServerValue.TIMESTAMP;
 function seedR(a){let t=(a>>>0)||1;RNG=()=>{t=(t+0x6D2B79F5)>>>0;let x=t;x=Math.imul(x^(x>>>15),x|1);x^=x+Math.imul(x^(x>>>7),x|61);return((x^(x>>>14))>>>0)/4294967296;};}
 const pvRdy=()=>{const r=PV&&PV.rdy[PV.n];return !!(r&&r[0]&&r[1]);};
+const PVLIM=10;
+function pvCd(){let e=document.getElementById("cd");if(!e){e=document.createElement("div");e.id="cd";e.style.cssText="position:absolute;left:50%;top:calc(var(--u)*11);transform:translateX(-50%);padding:calc(var(--u)*.8) calc(var(--u)*3);border-radius:20px;background:rgba(8,12,30,.78);color:#fde047;font-weight:800;font-size:calc(var(--u)*3.2);z-index:6;display:none;white-space:nowrap";$("g").appendChild(e);}
+  if(!PV||phase!=="ready"||!pvRdy()){e.style.display="none";return;}if(PV.rt==null||PV.rtn!==PV.n){PV.rt=tm;PV.rtn=PV.n;}const r=Math.max(0,Math.ceil(PVLIM-(tm-PV.rt)));e.style.display="block";e.textContent=role==="bat"?"⏱ 투수가 던질 때까지 "+r+"초":"⏱ "+r+"초 안에 던지세요";}
 function pvStartPitch(d){PV.started=PV.n;PV.cur=d;pw={x:d.x,z:d.z,type:d.ty};wt=-.5;phase="wind";swing=null;}
 function pvSendS(d){PV.s[PV.n]=d;try{fdb.ref(PV.path+"/s/"+PV.n).set(d);}catch(e){}}
 function pvSendSwing(){const d={k:bunting?"b":"t"};pvSendS(d);return d;}
