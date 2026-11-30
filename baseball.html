@@ -192,7 +192,7 @@ function update(dt){tm+=dt;wob+=dt;if(PV&&phase!=="ready")pvCd();
   if(flash>0)flash=Math.max(0,flash-dt*3);if(shake>0)shake=Math.max(0,shake-dt*4);bar+=((phase==="hit"?1:0)-bar)*Math.min(1,dt*6);
   for(const q of fw){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=140*dt;q.l-=dt*.8;}fw=fw.filter(q=>q.l>0);
   if(phase==="ready"){
-    if(PV){if(role==="bat"){const d=PV.p[PV.n];if(d&&PV.started!==PV.n)pvStartPitch(d);}else{if(PV.rt==null||PV.rtn!==PV.n){if(pvRdy()){PV.rt=tm;PV.rtn=PV.n;}}$("go").textContent=pvRdy()?"투구!":"대기…";if(pvRdy()&&PV.rt!=null&&tm-PV.rt>=PVLIM)doAction();}pvCd();return;}
+    if(PV){if(role==="bat"){const d=PV.p[PV.n];if(d&&PV.started!==PV.n)pvStartPitch(d);}else{if(PV.rt==null||PV.rtn!==PV.n){if(pvRdy()){PV.rt=tm;PV.rtn=PV.n;}}$("go").textContent=pvRdy()?"투구!":"대기…";if(pvRdy()&&PV.rt!=null&&tm-PV.rt>=PVLIM)doAction(true);}pvCd();return;}
     if(role==="bat"&&tm>1.4)aiPitch();return;}
   if(phase==="wind"){if(PV)wt=(srv()-PV.cur.at)/1000;else wt+=dt;if(wt>=.75){startPitch({x:pw.x,z:pw.z},pw.type);if(PV){pitch.t0=tm-(wt-.75);pitch.sT0=PV.cur.at+750;}phase="pitch";snd("whoosh2");}return;}
   if(phase==="pitch"){const P=pitch,u=(tm-P.t0)/P.T;
@@ -214,8 +214,8 @@ function update(dt){tm+=dt;wob+=dt;if(PV&&phase!=="ready")pvCd();
 }
 function aimWob(){const a=TYPES[ptype].ctl;return[(Math.sin(wob*5.3)+.55*Math.sin(wob*12.1+1))*a,(Math.cos(wob*4.1)+.55*Math.sin(wob*9.7+2))*a*.8];}
 const gs=()=>(Math.random()+Math.random()+Math.random()-1.5)*.9;
-function doAction(){if(phase!=="ready"&&phase!=="pitch")return;
-  if(role==="pit"&&phase==="ready"){const w2=aimWob(),tx=padX()+w2[0]+gs()*.03,tz=padZ()+w2[1]+gs()*.03;if(PV){if(!pvRdy())return;const d={x:Math.round(tx*1000)/1000,z:Math.round(tz*1000)/1000,ty:ptype,at:srv()+450};PV.p[PV.n]=d;try{fdb.ref(PV.path+"/p/"+PV.n).set(d);}catch(e){}pvStartPitch(d);return;}startPitch({x:tx,z:tz},ptype);pitch.ai=true;pitch.aiSw=aiBat();phase="pitch";}
+function doAction(auto){if(phase!=="ready"&&phase!=="pitch")return;
+  if(role==="pit"&&phase==="ready"){const w2=aimWob(),tx=auto?0:padX()+w2[0]+gs()*.03,tz=auto?.75:padZ()+w2[1]+gs()*.03;if(PV){if(!pvRdy())return;const d={x:Math.round(tx*1000)/1000,z:Math.round(tz*1000)/1000,ty:ptype,at:srv()+450};PV.p[PV.n]=d;try{fdb.ref(PV.path+"/p/"+PV.n).set(d);}catch(e){}pvStartPitch(d);return;}startPitch({x:tx,z:tz},ptype);pitch.ai=true;pitch.aiSw=aiBat();phase="pitch";}
   else if(role==="bat"&&phase==="pitch"&&!swing){if(bunting){bunting=false;$("bunt").classList.remove("on");$("bunt").textContent="번트";}const P=pitch,u=pitchPos(1),err=tm+.12-(P.t0+P.T);swing={t0:tm,tc:tm+.12,x:u[0]+gs()*.05+u[0]*.25+err*1.1,z:u[2]-(u[2]-.75)*.22+gs()*.05};if(PV){swing.tcS=srv()+120;pvSendS({k:"s",tcS:swing.tcS,x:Math.round(swing.x*1000)/1000,z:Math.round(swing.z*1000)/1000});}snd("whoosh");}}
 function doBunt(){if(role==="bat"&&(phase==="ready"||phase==="wind"||phase==="pitch")&&!swing){bunting=!bunting;$("bunt").classList.toggle("on",bunting);$("bunt").textContent=bunting?"번트 중":"번트";}}
 const padX=()=>(role==="pit"?-1:1)*aim.x*.6,padZ=()=>.05+(aim.z+1)/2*1.4; // 패드(-1..1) → 미터
@@ -460,5 +460,5 @@ $("mt").onclick=()=>{mute=!mute;$("mt").textContent=mute?"🔇":"🔊";au();};
 lbRender();if(fdb){fdb.ref(ROOT).orderByChild("ts").limitToLast(20).on("value",sn=>{LBrooms=sn.val()||{};if(LBs==="menu")lbRender();},()=>{LBerr="방 목록을 불러올 수 없어요 (서버 권한)";if(LBs==="menu")lbRender();});}setInterval(()=>{if(LBs==="menu"&&phase==="menu")lbRender();},3000);
 let last=performance.now();function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;try{if(phase!=="menu"&&phase!=="end"){keyMove(dt);const sl=slowT>0?.3:1;slowT=Math.max(0,slowT-dt);update(dt*sl);}draw();}catch(e){window.__err=e;}}
 requestAnimationFrame(loop);layout();
-function __b_G(){return G;}window.__b={get PV(){return PV},get MY(){return MY},lbMake,lbJoin,pvLeave,get LBs(){return LBs},seedR,get G(){return G},get phase(){return phase},get pitch(){return pitch},update,doAction,aim,get role(){return role},start,judge,batContact,swing:()=>swing,cam,get tm(){return tm}};
+function __b_G(){return G;}window.__b={get PV(){return PV},get MY(){return MY},lbMake,lbJoin,pvLeave,get LBs(){return LBs},seedR,get G(){return G},get phase(){return phase},get pitch(){return pitch},update,doAction,applyPlay,aim,get role(){return role},start,judge,batContact,swing:()=>swing,cam,get tm(){return tm}};
 </script></body></html>
