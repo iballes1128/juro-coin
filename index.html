@@ -323,14 +323,16 @@ body.evIn #evRot.on{display:flex}
       <div id="admBkL" style="max-height:260px;overflow:auto;margin-top:8px;font-size:12px"></div>
     </div>
     <div class="card"><h3>🛟 복구 지급 (다시 가입한 계정)</h3>
-      <div style="font-size:11px;color:var(--sub);margin-bottom:8px;line-height:1.5">위 목록에서 고른 사람에게 <b>현금</b>을 넣고, <b>걷힌 세금 총합에서 모든 사람이 낸 세금을 뺀 차액</b>을 그 사람이 낸 세금으로 넣어요. 한 계정에 한 번만 돼요.</div>
+      <div style="font-size:11px;color:var(--sub);margin-bottom:8px;line-height:1.5">아래 목록에서 고른 사람에게 <b>현금</b>을 넣고, <b>걷힌 세금 총합에서 모든 사람이 낸 세금을 뺀 차액</b>을 그 사람이 낸 세금으로 넣어요. 한 계정에 한 번만 돼요.</div>
+      <select id="admRcUser" style="width:100%;margin-bottom:6px"></select>
       <div class="l"><input id="admRcCash" inputmode="numeric" value="1500000000000" placeholder="넣을 현금(원)"></div>
       <div id="admRcInfo" style="font-size:12px;color:var(--sub);margin:6px 0;line-height:1.6">사람을 고르고 계산 버튼을 눌러요</div>
       <button class="a" style="width:100%" id="admRcCalc">🧮 세금 차액 계산해서 보기</button>
       <button class="a r" style="width:100%;margin-top:6px" id="admRcGo">💰 현금 + 세금 차액 넣기 (두 번 눌러요)</button>
     </div>
     <div class="card"><h3>🎣 낚싯대 강화 조작</h3>
-      <div style="font-size:11px;color:var(--sub);margin-bottom:8px;line-height:1.5">위 목록에서 고른 사람의 낚싯대 강화 단계를 원하는 값(0~60)으로 바꿔요.</div>
+      <div style="font-size:11px;color:var(--sub);margin-bottom:8px;line-height:1.5">아래 목록에서 고른 사람의 낚싯대 강화 단계를 원하는 값(0~60)으로 바꿔요.</div>
+      <select id="admRodUser" style="width:100%;margin-bottom:6px"></select>
       <div class="l"><input id="admRodLv" inputmode="numeric" value="55" placeholder="강화 단계 (0~60)"></div>
       <div id="admRodInfo" style="font-size:12px;color:var(--sub);margin:6px 0">사람을 고르면 현재 단계가 보여요</div>
       <button class="a r" style="width:100%" id="admRodGo">🎣 이 단계로 바꾸기 (두 번 눌러요)</button>
@@ -723,11 +725,14 @@ function bkAfterSave(){try{if(!me||!me._loaded||window.EV_GUEST||localMode)retur
   if(now-bkLocT>20000){bkLocT=now;try{localStorage.setItem("jc_mebak_"+myId,JSON.stringify({t:now,d:bkMeStr()}));}catch(e){}}
   const sig=(me.cash|0)+"|"+(me.ver|0);if(now-bkT<(sig===bkSig?600000:30000))return;bkT=now;bkSig=sig;bkPush();}catch(e){}}
 setInterval(()=>{try{bkAfterSave();}catch(e){}},45000);
-(function(){const g=id=>document.getElementById(id);const go=g("admRodGo");if(!go||!g("admUser"))return;let arm=0;const lab="🎣 이 단계로 바꾸기 (두 번 눌러요)";
-  const cur=()=>{const id=g("admUser").value;return {id,p:id&&(id===myId?me:players[id])};};
+(function(){function fill(id){const u=document.getElementById(id);if(!u||document.activeElement===u)return;const all={...players};if(myId&&me)all[myId]=me;const ents=Object.entries(all).filter(([,p])=>p&&p.name).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),"ko")),sig=ents.map(([i,p])=>i+":"+p.name).join("|");if(u.dataset.sig===sig)return;const v=u.value;u.dataset.sig=sig;u.innerHTML='<option value="">— 사람 고르기 —</option>'+ents.map(([i,p])=>'<option value="'+i+'">'+String(p.name).replace(/[&<>"]/g,"")+'</option>').join("");if(v&&all[v])u.value=v;}
+  setInterval(()=>{try{fill("admRodUser");fill("admRcUser");}catch(e){}},1500);})();
+
+(function(){const g=id=>document.getElementById(id);const go=g("admRodGo");if(!go||!g("admRodUser"))return;let arm=0;const lab="🎣 이 단계로 바꾸기 (두 번 눌러요)";
+  const cur=()=>{const id=g("admRodUser").value;return {id,p:id&&(id===myId?me:players[id])};};
   function info(){const c=cur();g("admRodInfo").innerHTML=c.p?("<b>"+String(c.p.name||"").replace(/[&<>\"]/g,"")+"</b> 현재 낚싯대 <b>+"+(c.p.rodLv|0)+"강</b>"):"사람을 먼저 골라 주세요";}
-  g("admUser").addEventListener("change",()=>{arm=0;go.textContent=lab;info();});setInterval(()=>{try{info();}catch(e){}},3000);
-  go.onclick=async()=>{const c=cur();if(!c.p)return toast("⚠️ 위 목록에서 사람을 먼저 골라 주세요");let lv=parseInt(String(g("admRodLv").value).replace(/[^0-9]/g,""),10);if(!(lv>=0))return toast("강화 단계를 숫자로 적어 주세요");lv=Math.min(60,lv);
+  g("admRodUser").addEventListener("change",()=>{arm=0;go.textContent=lab;info();});setInterval(()=>{try{info();}catch(e){}},3000);
+  go.onclick=async()=>{const c=cur();if(!c.p)return toast("⚠️ 목록에서 사람을 먼저 골라 주세요");let lv=parseInt(String(g("admRodLv").value).replace(/[^0-9]/g,""),10);if(!(lv>=0))return toast("강화 단계를 숫자로 적어 주세요");lv=Math.min(60,lv);
     if(!(arm&&Date.now()-arm<5000)){arm=Date.now();go.textContent="⚠️ 한 번 더 누르면 "+(c.p.name||"")+" +"+lv+"강으로 변경";setTimeout(()=>{if(Date.now()-arm>=4900){arm=0;go.textContent=lab;}},5100);return;}
     arm=0;go.textContent=lab;if(!fdb)return toast("서버에 연결되지 않았어요");
     try{const r=await fdb.ref("players/"+c.id).transaction(p=>{if(!p)return p;p.rodLv=lv;p.ver=(p.ver|0)+1;return p;});if(r&&r.committed&&r.snapshot.val()&&(r.snapshot.val().rodLv|0)===lv){toast("🎣 "+(c.p.name||"")+" 낚싯대를 +"+lv+"강으로 바꿨어요");info();}else toast("바꾸지 못했어요. 다시 시도해 주세요");}catch(e){toast("변경 실패");}};
@@ -749,12 +754,12 @@ async function rcAuto(){try{if(rcBusy||!fdb||localMode||!me||!me._loaded||window
 }catch(e){rcBusy=false;}}
 setInterval(()=>{rcAuto();},4000);
 
-(function(){const g=id=>document.getElementById(id);const go=g("admRcGo"),ca=g("admRcCalc");if(!go||!ca)return;let arm=0;
+(function(){const g=id=>document.getElementById(id);const go=g("admRcGo"),ca=g("admRcCalc");if(!go||!ca||!g("admRcUser"))return;let arm=0;
   function rcDiff(){const all={...players,...(me&&myId?{[myId]:me}:{})};let sum=0;for(const id in all){const p=all[id];sum+=((p&&p.taxPaid)||0)+((taxPre&&taxPre[id])||0);}const tot=taxAll&&taxAll.total;if(tot==null)return null;return {tot,sum,diff:Math.max(0,Math.round(tot-sum))};}
-  function show(){const d=rcDiff(),id=g("admUser").value,p=id&&(id===myId?me:players[id]);if(!d){g("admRcInfo").textContent="세금 총합을 아직 못 불러왔어요. 잠시 뒤 다시 눌러 주세요";return null;}
+  function show(){const d=rcDiff(),id=g("admRcUser").value,p=id&&(id===myId?me:players[id]);if(!d){g("admRcInfo").textContent="세금 총합을 아직 못 불러왔어요. 잠시 뒤 다시 눌러 주세요";return null;}
     g("admRcInfo").innerHTML="걷힌 세금 총합 <b>"+formatMoneyReadable(d.tot)+"</b><br>지금 있는 사람들이 낸 합 <b>"+formatMoneyReadable(d.sum)+"</b><br>차액(이 사람이 낸 세금) <b style='color:var(--acc)'>"+formatMoneyReadable(d.diff)+"</b><br>받는 사람: <b>"+(p?String(p.name||"").replace(/[&<>"]/g,""):"(선택 안 함)")+"</b>"+(p&&p.rc?" · <span style='color:#ff6b81'>이미 복구 지급을 받았어요</span>":"");return d;}
-  ca.onclick=()=>{show();};g("admUser").addEventListener("change",()=>{arm=0;go.textContent="💰 현금 + 세금 차액 넣기 (두 번 눌러요)";});
-  go.onclick=async()=>{const d=show();if(!d)return;const id=g("admUser").value,p=id&&players[id];if(!id||!p)return toast("⚠️ 위 목록에서 받을 사람을 먼저 골라 주세요");if(p.rc)return toast("이미 복구 지급을 받은 계정이에요");
+  ca.onclick=()=>{show();};g("admRcUser").addEventListener("change",()=>{arm=0;go.textContent="💰 현금 + 세금 차액 넣기 (두 번 눌러요)";});
+  go.onclick=async()=>{const d=show();if(!d)return;const id=g("admRcUser").value,p=id&&(id===myId?me:players[id]);if(!id||!p)return toast("⚠️ 목록에서 받을 사람을 먼저 골라 주세요");if(p.rc)return toast("이미 복구 지급을 받은 계정이에요");
     const cash=parseInt((g("admRcCash").value||"").replace(/[^0-9]/g,""),10)||0;if(!fdb)return toast("서버에 연결되지 않았어요");
     if(!(arm&&Date.now()-arm<5000)){arm=Date.now();go.textContent="⚠️ 한 번 더 누르면 "+(p.name||"")+"에게 현금 "+formatMoneyReadable(cash)+" + 세금 "+formatMoneyReadable(d.diff);setTimeout(()=>{if(Date.now()-arm>=4900){arm=0;go.textContent="💰 현금 + 세금 차액 넣기 (두 번 눌러요)";}},5100);return;}
     arm=0;go.textContent="💰 현금 + 세금 차액 넣기 (두 번 눌러요)";
