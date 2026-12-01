@@ -293,7 +293,7 @@ function update(dt){tm+=dt;wob+=dt;btnUpd();if(PV&&phase!=="ready")pvCd();
     if(r.tag&&!hitp.tagC&&hitp.t>=r.tag.t){hitp.tagC=1;say(r.tag.txt,"",1100);}if(r.tag2&&!hitp.tagC2&&hitp.t>=r.tag2.t){hitp.tagC2=1;say(r.tag2.txt,"",1300);}
     if(r.kind==="hr"&&hitp.t>.9&&!hitp.fw){hitp.fw=1;for(let b=0;b<3;b++){const bx=rv(150,650),by=rv(40,150),col=["#fde047","#f472b6","#60a5fa"][b];for(let i=0;i<46;i++){const an=Math.random()*Math.PI*2,sp=rv(30,140);fw.push({x:bx,y:by,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp,l:1,c:col});}}}
     if(hitp.t>hitp.dur){phase="res";const o=afterPlate();resT=0;say(o.txt,o.sub,1700);pitch.end=o;}return;}
-  if(phase==="res"){resT+=dt;const sp=pitch&&pitch.sp;if(sp&&!sp.said&&resT>=sp.callT){sp.said=true;snd(sp.ok?"tick":"pop");say(sp.ok?"도루 성공!":"도루 실패 · 아웃!",(sp.lead+2)+"루 · 주자 "+sp.R.toFixed(2)+"초 / 송구 "+sp.D.toFixed(2)+"초",1700);}if(resT>(sp?sp.end:1.9)){if(PV&&G.half===1&&G.inn>=PV.maxI&&G.score[1]>G.score[0]){G.over=true;phase="end";gameEnd(G.score[MY]>G.score[1-MY]?"🏆 끝내기 승리!":"😢 끝내기 패배");return;}if(G.O>=3){endHalf();if(!G.over)nextBall();}else{nextBall();}}return;}
+  if(phase==="res"){resT+=dt;const sp=pitch&&pitch.sp;if(sp&&!sp.said&&resT>=sp.callT){sp.said=true;snd(sp.ok?"tick":"pop");say(sp.ok?"도루 성공!":"도루 실패 아웃!","",1700);}if(resT>(sp?sp.end:1.9)){if(PV&&G.half===1&&G.inn>=PV.maxI&&G.score[1]>G.score[0]){G.over=true;phase="end";gameEnd(G.score[MY]>G.score[1-MY]?"🏆 끝내기 승리!":"😢 끝내기 패배");return;}if(G.O>=3){endHalf();if(!G.over)nextBall();}else{nextBall();}}return;}
 }
 function aimWob(){const a=TYPES[ptype].ctl;return[(Math.sin(wob*5.3)+.55*Math.sin(wob*12.1+1))*a,(Math.cos(wob*4.1)+.55*Math.sin(wob*9.7+2))*a*.8];}
 const gs=()=>(Math.random()+Math.random()+Math.random()-1.5)*.9;
@@ -422,6 +422,7 @@ function draw(){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,VW,VH);c.save();
  {const hp2=hitp&&(phase==="hit"||phase==="res")&&pitch&&pitch.res==="hit"&&hitp.r.mv&&hitp.r.pre,sp0=(!hp2&&spOK())?SPL:null,bs=hp2?hitp.r.pre:(sp0?sp0.pre:G.bases),BBp=[[BASE-.7,BASE],[-.7,2*BASE],[-BASE-.7,BASE]];
   for(let b=0;b<3;b++)if(bs[b]){let pos=BBp[b],pz={crouch:.2,hL:[-10,-6],hR:[10,-6]};const mvd=hp2?hitp.r.mv.find(m=>m.f===b+1):null;
    if(mvd){const tot=(mvd.t-(b+1))*27.43,h0=(hitp.r.sb&&hitp.r.sb.includes(b))?hitp.r.d0:0,dd=Math.min(h0+Math.max(0,hitp.t-.15)*7.03,tot);if(dd>0){pos=diamondAt(b+1,dd);pz={lean:.2,stride:dd<tot?Math.sin(tm*16)*9:0,hL:[-10,-6],hR:[10,-8]};}if((mvd.t>=4||mvd.out)&&dd>=tot)continue;}
+   else if(hp2&&hitp.r.sb&&hitp.r.sb.includes(b)){const r=hitp.r,v=7.03,tc=r.kind==="out"&&r.fa&&r.fa.caught?Math.min(1.4,Math.max(.5,r.fa.t)):.5,t=hitp.t,d=Math.max(0,Math.min(24,r.d0+v*Math.min(t,tc))-v*Math.max(0,t-tc));if(d>0.2){pos=diamondAt(b+1,d);pz={lean:.2,stride:Math.sin(tm*16)*9,hL:[-10,-6],hR:[10,-8]};}}
    else if(sp0&&sp0.m.includes(b)){const ta=taNow(),d=spDist(sp0,ta);if(d>0){pos=diamondAt(b+1,d);const q0=diamondAt(b+1,0),q1=diamondAt(b+1,27.43),a0=pr(q0[0],q0[1],0),a1=pr(q1[0],q1[1],0),sd=a0&&a1&&a1[0]<a0[0]?-1:1,sl=clamp01((d-(27.43-3.6))/1.4),arrived=d>=27.43,stand=sp0.ok&&arrived&&phase==="res"&&ta>sp0.tArr+.7;
      if(stand)pz={crouch:.1,hL:[-10,-6],hR:[10,-6]};else if(sl>0)pz={slide:sl,sd,hL:[-4,-24],hR:[6,-22]};else pz={lean:.2,stride:Math.sin(tm*16)*9,hL:[-10,-6],hR:[10,-8]};}}
    add(pos[0],pos[1],()=>human(pos[0],pos[1],1,Object.assign({pose:pz},bc)));}}
