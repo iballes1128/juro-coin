@@ -147,11 +147,11 @@ function batT(s){s=Math.max(0,Math.min(1,s));for(let i=1;i<BATW.length;i++)if(s<
 function batPoly(sx,sz,ang){const L=.86,hx=sx-.65,ca=Math.cos(ang),sa=Math.sin(ang),top=[],bot=[];for(const w of BATW){const d=w[0]*L,px=hx+ca*d,pz=sz+sa*d;top.push([px-sa*w[1],0,pz+ca*w[1]]);bot.push([px+sa*w[1],0,pz-ca*w[1]]);}return top.concat(bot.reverse());}
 function batContact(bx,bz,err,sx,sz,kmh,pbx,pbz,ty){if(pbx===undefined){pbx=0;pbz=.75;}const L=.86,s=(bx-(sx-.65))/L,dz=bz-sz,hh=batT(s)+.035;
   const far=Math.hypot(Math.max(0,Math.abs(pbx)-ZH.x),Math.max(0,ZH.lo-pbz,pbz-ZH.hi));
-  let why="";if(s<-.04||s>1.04||Math.abs(dz)>hh)why="pos";else if(Math.abs(err)>.12)why="time";else if(rnd(0,1)<Math.max(0,Math.min(1,(far-.05)/.2)))why="far";else if(Math.abs(err)>.04&&((ty===1&&rnd(0,1)<.07)||(ty===2&&rnd(0,1)<.04)))why="pos";
+  let why="";if(s<-.04||s>1.04||Math.abs(dz)>hh)why="pos";else if(Math.abs(err)>.12)why="time";else if(rnd(0,1)<Math.max(0,Math.min(1,(far-.05)/.2)))why="far";else if(Math.abs(err)>.04&&((ty===1&&rnd(0,1)<.03)||(ty===2&&rnd(0,1)<.02)))why="pos";
   if(why)return{why,miss:true,near:Math.abs(err)<.075&&far<.1&&s>-.2&&s<1.2&&Math.abs(dz)<hh+.07&&rnd(0,1)<.5};
-  const qs=Math.max(0,1-Math.abs(s-.76)/.5),qt=Math.max(0,1-Math.abs(err)/.12),qz=1-Math.abs(dz)/hh*.4,q=Math.min(1,(qs*.3+qt*.55+qz*.15)*(ty===0?1.03:ty===1?.97:ty===2?.98:1));
-  let v=14+Math.pow(q,1.6)*23+(kmh-130)*.08+rnd(-1.5,1.5)+(ty===0?.4:0);if(s<.3)v*=.72;v*=1-clamp01((Math.abs(err)-.03)/.07)*.4;
-  const dzn=dz/hh,la=(ty===1?-4:0)+11-dzn*34+(rnd(-1,1)+rnd(-1,1)+rnd(-1,1))*12+Math.abs(err)/.12*rnd(-22,22),spray=err/.12*52+rnd(-3,3)+(ty===2?rnd(-9,9):0)+(Math.abs(err)>.05?rnd(-1,1)*Math.abs(err)*160:0);if(far>.05){v*=1-clamp01(far/.4)*.35;}
+  const qs=Math.max(0,1-Math.abs(s-.76)/.5),qt=Math.max(0,1-Math.abs(err)/.12),qz=1-Math.abs(dz)/hh*.4,q=Math.min(1,(qs*.3+qt*.55+qz*.15)*(ty===0?1.02:ty===1?.99:ty===2?.99:1));
+  let v=14+Math.pow(q,1.6)*23+(kmh-130)*.08+rnd(-1.5,1.5)+(ty===0?.2:0);if(s<.3)v*=.72;v*=1-clamp01((Math.abs(err)-.03)/.07)*.4;
+  const dzn=dz/hh,la=(ty===1?-1.5:0)+11-dzn*34+(rnd(-1,1)+rnd(-1,1)+rnd(-1,1))*12+Math.abs(err)/.12*rnd(-22,22),spray=err/.12*52+rnd(-3,3)+(ty===2?rnd(-4,4):0)+(Math.abs(err)>.05?rnd(-1,1)*Math.abs(err)*160:0);if(far>.05){v*=1-clamp01(far/.4)*.35;}
   return{v,la,spray,q,qs,dzn,s};}
 function resolvePlate(sw){const P=pitch,pos=pitchPos(1);P.plate=pos;const inZone=Math.abs(pos[0])<ZH.x+.04&&pos[2]>ZH.lo-.04&&pos[2]<ZH.hi+.04;P.inZone=inZone;
   if(!sw){P.res=inZone?"strike":"ball";return;}
@@ -168,7 +168,7 @@ const rnd=(a,b)=>a+RNG()*(b-a),rv=(a,b)=>a+Math.random()*(b-a);
 /* ===== 진행 ===== */
 function stealMoving(){const b=G.bases,m=[];for(let k=1;k>=0;k--){if(b[k]&&(k===1?!b[2]:(!b[1]||m.includes(1))))m.push(k);}return m;}
 function curSteal(){if(PV){const x=PV.stl[PV.n];if(!x)return false;return x.at<=(PV.cur?PV.cur.at+750:Infinity);}return STL;}
-const SADJ=[[.0410,.0966,.1921],[-.0011,.0554,.1576]];
+const SADJ=[[.0186,.0966,.2145],[-.0238,.0555,.1761]];
 function getSP(){if(!curSteal())return null;const k=PV?PV.n:soloN;if(SPL&&SPL.k===k)return SPL;const m=stealMoving();if(!m.length)return null;
   const T=pitch&&pitch.T?pitch.T:TYPES[(pw&&pw.type)||0].T,lead=m[0],rg=PV?mk(PV.seed+PV.n*53+11):Math.random,r=(a,b)=>a+rg()*(b-a);
   const lc=lead===0?r(2.6,3.8):r(3.4,4.6),v=r(6.8,7.5),jump=r(0,.25),R=(27.4-lc)/v-.85+jump+SADJ[lead===0?0:1][T<.62?0:T<.75?1:2],dist=lead===0?38.8:30,arm=r(31,38),tr=r(.6,.9),tBall=tr+dist/arm,tTag=tBall+.2,D=T+tTag,ok=R<D,tArr=R-T,callT=Math.max(tArr,tTag)+.12,cov=lead===0?(rg()<.5?3:4):5;
