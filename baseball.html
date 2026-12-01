@@ -268,7 +268,7 @@ function endHalf(){pkTot=0;STL=false;G.B=G.S=G.O=0;G.bases=[0,0,0];if(!PV&&SOLO)
 const GSEEN={bat:0,pit:0};let gdT=0;
 function nextBall(){if(!GSEEN[role]){GSEEN[role]=1;phase="guide";showGuide(role,nextBall2);return;}nextBall2();}
 function showGuide(rl,cb){let e=document.getElementById("gd");if(!e){e=document.createElement("div");e.id="gd";e.style.cssText="position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(4,8,24,.55);align-items:flex-start;padding-top:calc(var(--u)*2)";$("g").appendChild(e);}
-  const bat=rl==="bat",L=bat?["공이 <b>홈플레이트</b>에 닿는 순간 <b>화면을 탭</b>하면 스윙","타이밍이 정확할수록 강한 타구 · 너무 빠르거나 늦으면 헛스윙·파울","<b>번트</b> 버튼 · 주자가 있으면 <b>도루</b> 버튼 (투구 전에 누르기)","도루 눌렀을 때 투수가 견제하면 <b>견제사</b>! · 존 밖 공은 못 쳐요"]:["오른쪽 <b>투구 패드</b>를 터치해 던질 곳을 정해요 (노란 원 안 <b>무작위</b>)","구종을 고르고 <b>투구!</b> · <b>10초</b> 안에 안 던지면 가운데로 자동 투구","주자가 있으면 <b>견제</b> 버튼 (한 타석 3번까지)","상대가 <b>도루</b>를 눌렀을 때 견제하면 바로 <b>견제사</b>!"];
+  const bat=rl==="bat",L=bat?["공이 <b>스트라이크존</b>에 닿는 순간 <b>화면을 탭</b>하면 스윙","타이밍이 정확할수록 강한 타구 · 너무 빠르거나 늦으면 헛스윙·파울","<b>번트</b> 버튼 · 주자가 있으면 <b>도루</b> 버튼 (투구 전에 누르기)","도루 눌렀을 때 투수가 견제하면 <b>견제사</b>! · 존 밖 공은 못 쳐요"]:["오른쪽 <b>투구 패드</b>를 터치해 던질 곳을 정해요 (노란 원 안 <b>무작위</b>)","구종을 고르고 <b>투구!</b> · <b>10초</b> 안에 안 던지면 가운데로 자동 투구","주자가 있으면 <b>견제</b> 버튼 (한 타석 3번까지)","상대가 <b>도루</b>를 눌렀을 때 견제하면 바로 <b>견제사</b>!"];
   e.innerHTML=`<div style="background:#101a3a;border:2px solid ${bat?"#f87171":"#60a5fa"};border-radius:16px;padding:calc(var(--u)*2.6) calc(var(--u)*4);max-width:calc(var(--u)*92);color:#fff;text-align:left"><div style="font-weight:800;font-size:calc(var(--u)*4);margin-bottom:calc(var(--u)*1.6)">${bat?"🏏 타자 안내":"⚾ 투수 안내"}${PV?` <span style="font-size:calc(var(--u)*2.6);opacity:.8">· ${PV.maxI}회까지</span>`:""}</div>${L.map(t=>`<div style="font-size:calc(var(--u)*2.9);line-height:1.75;opacity:.95">· ${t}</div>`).join("")}<button id="gdOk" style="margin-top:calc(var(--u)*2);width:100%;padding:calc(var(--u)*1.6) 0;border-radius:12px;background:${bat?"#dc2626":"#2563eb"};color:#fff;font-weight:800;font-size:calc(var(--u)*3.2)">확인 · 시작</button></div>`;
   e.style.display="flex";const HL=bat?[["bunt","번트 버튼"],["stb","도루 (주자 있을 때)"]]:[["pad","① 여기 터치해서 조준"],["ptype","② 구종 선택"],["go","③ 던지기"],["pkb","견제 (주자 있을 때)"]];
   const hl=[];for(const[id,t]of HL){const x=$(id);if(x){x.classList.add("gdh");x.setAttribute("data-gd",t);hl.push(x);}}
@@ -368,7 +368,7 @@ function batPose(ts,bunt){if(bunt)return{H:[13,-16],bat:1.45,lean:.2,crouch:.45}
  return{H:[lerp(lerp(8,13,a),6,f),lerp(lerp(-22,-14,a),-18,f)],bat:ts==null?-.35+Math.sin(tm*3)*.04:-.35+2.05*a+1.05*f,lean:.16*a-.32*f,stride:10*a};}
 function stand(a0,a1,Q0,Q1,H0,H1,n,c1,c2){const g0=typeof Q0==="function"?Q0:()=>Q0,g1=typeof Q1==="function"?Q1:()=>Q1;for(let i=0;i<n;i++){const a=a0+(a1-a0)*i/n,b=a0+(a1-a0)*(i+1)/n,col=i%2?c1:c2;core([[Math.sin(a)*g0(a),Math.cos(a)*g0(a),H0],[Math.sin(b)*g0(b),Math.cos(b)*g0(b),H0],[Math.sin(b)*g1(b),Math.cos(b)*g1(b),H1],[Math.sin(a)*g1(a),Math.cos(a)*g1(a),H1]],col,col,.8);}}
 function trailDraw(pts,col){for(let i=1;i<pts.length;i++){const a=pr(pts[i-1][0],pts[i-1][1],pts[i-1][2]),b=pr(pts[i][0],pts[i][1],pts[i][2]);if(!a||!b)continue;const f=i/pts.length;c.strokeStyle="rgba("+col+","+(.55*f)+")";c.lineWidth=Math.max(1,b[2]*.2*f);c.lineCap="round";c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}}
-function drawBall(x,y,z,o){o=o||{};const r=pr(x,y,z);if(!r)return;const g=pr(x,y,0),R=Math.min(7,Math.max(1.1,.05*r[2]));
+function drawBall(x,y,z,o){o=o||{};const r=pr(x,y,z);if(!r)return;const g=pr(x,y,0),R=o.big?Math.min(12,Math.max(3.2,.06*r[2])):Math.min(7,Math.max(1.1,.05*r[2]));
  if(g){c.fillStyle="rgba(0,0,0,.34)";c.beginPath();c.ellipse(g[0],g[1],R*1.3,R*.45,0,0,7);c.fill();}
  c.save();c.translate(r[0],r[1]);
  const gr=c.createRadialGradient(-R*.4,-R*.45,R*.08,0,0,R*1.05);gr.addColorStop(0,"#fff");gr.addColorStop(.55,"#f0eee6");gr.addColorStop(1,"#a9a496");c.fillStyle=gr;c.beginPath();c.arc(0,0,R,0,7);c.fill();
@@ -489,11 +489,11 @@ function draw(){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,VW,VH);c.save();
  if(role==="bat"){const ts=swing?tm-swing.t0:null;
   if(!ranNow())human(-1.05,-.05,.78,Object.assign({back:true,helmet:1,tw:.8,num:"7",pose:batPose(ts,bunting)},bc));
   drawBatBox(ts);}
- if(phase==="pitch"||(phase==="res"&&pitch&&pitch.res!=="hit")){const P=pitch,thr=spOK()&&phase==="res"&&resT>=SPL.tr;if(P&&!thr){drawBall(P.pos[0],P.pos[1],P.pos[2],{spin:tm*40});}
+ if(phase==="pitch"||(phase==="res"&&pitch&&pitch.res!=="hit")){const P=pitch,thr=spOK()&&phase==="res"&&resT>=SPL.tr;if(P&&!thr){drawBall(P.pos[0],P.pos[1],P.pos[2],{spin:tm*40,big:1});}
   if(thr){const b=throwBall();if(b.u<1)drawBall(b.x,b.y,b.z,{spin:tm*40});else{const cf=fpos(SPL.cov),cp2=glovePt(cf[0],cf[1],fpose(SPL.cov),role!=="pit");if(cp2)ball2D(cp2[0],cp2[1],cp2[2]);}
    const ty=Math.atan2(-(b.x-cam.x),(b.y-cam.y)),dy=((ty-cam.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;cam.yaw+=dy*.07;cam.z+=((role==="bat"?3.6:3.2)-cam.z)*.03;if(role==="pit"){cam.F+=(800-cam.F)*.05;cam.hz+=(130-cam.hz)*.05;}}}
  if(phase==="hit"||(phase==="res"&&pitch&&pitch.res==="hit"))drawHit();
- if(role==="pit"&&phase==="ready"){const R0=aimR(),ax=padX(),az=padZ(),e=pr(ax,0,az);if(e){const ring=[];for(let q=0;q<=32;q++){const an=q/32*Math.PI*2,p=pr(ax+Math.cos(an)*R0,0,az+Math.sin(an)*R0);if(p)ring.push(p);}c.fillStyle="rgba(253,224,71,.16)";c.strokeStyle="rgba(253,224,71,.95)";c.lineWidth=2;c.beginPath();ring.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill();c.stroke();drawBall(ax,0,az,{});}
+ if(role==="pit"&&phase==="ready"){const R0=aimR(),ax=padX(),az=padZ(),e=pr(ax,0,az);if(e){const ring=[];for(let q=0;q<=32;q++){const an=q/32*Math.PI*2,p=pr(ax+Math.cos(an)*R0,0,az+Math.sin(an)*R0);if(p)ring.push(p);}c.fillStyle="rgba(253,224,71,.16)";c.strokeStyle="rgba(253,224,71,.95)";c.lineWidth=2;c.beginPath();ring.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill();c.stroke();drawBall(ax,0,az,{big:1});}
   c.fillStyle="#5b3a1e";c.beginPath();c.ellipse(VW/2+170,VH+10,100,72,-.25,0,7);c.fill();c.fillStyle="#8a5a2f";c.beginPath();c.ellipse(VW/2+160,VH+2,78,52,-.25,0,7);c.fill();c.fillStyle="#fff";c.beginPath();c.arc(VW/2+146,VH-34,13,0,7);c.fill();c.strokeStyle="#c8262d";c.lineWidth=1.6;c.beginPath();c.arc(VW/2+140,VH-34,10,-1,1);c.stroke();}
  if(flash>0){const q=pr(0,.3,1.0);if(q){const rg=c.createRadialGradient(q[0],q[1],0,q[0],q[1],110*flash+10);rg.addColorStop(0,"rgba(255,255,230,"+(.95*flash)+")");rg.addColorStop(1,"rgba(255,220,120,0)");c.fillStyle=rg;c.fillRect(0,0,VW,VH);}c.fillStyle="rgba(255,255,255,"+(.2*flash)+")";c.fillRect(0,0,VW,VH);}
  c.restore();
@@ -580,7 +580,7 @@ function pvSendS(d){PV.s[PV.n]=d;try{fdb.ref(PV.path+"/s/"+PV.n).set(d);}catch(e
 function pvSendSwing(){const d={k:bunting?"b":"t"};pvSendS(d);return d;}
 function lbRender(){const el=$("lbBody"),h1=$("st").querySelector("h1");let h="";
   if(LBs==="menu"){h1.textContent="⚾ 주로 야구";
-    h+=`<p>${fdb?"1:1 온라인 대전 · 3회까지 · 방장이 먼저 공격해요":"서버에 연결되지 않아 연습만 할 수 있어요"}<br>🏏 공이 홈플레이트에 닿을 때 화면을 탭해서 스윙 · 번트 버튼 · 🥎 투구 패드로 던질 곳 선택</p>`;
+    h+=`<p>${fdb?"1:1 온라인 대전 · 3회까지 · 방장이 먼저 공격해요":"서버에 연결되지 않아 연습만 할 수 있어요"}<br>🏏 공이 스트라이크존에 닿을 때 화면을 탭해서 스윙 · 번트 버튼 · 🥎 투구 패드로 던질 곳 선택</p>`;
     if(fdb){h+=`<div class="lbrow lbinn"><span class="lbt">이닝</span>${[1,3,5,7,9].map(n=>`<button class="rb sm" data-i="${n}" style="background:${n===LBinn?"#2563eb":"#475569"}">${n}회</button>`).join("")}</div><div class="lbrow"><button class="rb" id="lbMake" style="background:#2563eb">🏠 방 만들기 (${LBinn}회)</button></div><div class="lbt">대기 중인 방</div><div id="lbList">`;
       const L=Object.entries(LBrooms).filter(([k,v])=>v&&v.st==="wait"&&!v.hx&&v.h&&srv()-(v.hb||0)<20000).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
       h+=L.length?L.map(([k,v])=>`<div class="lbroom"><span>${esc(v.h.name)}의 방 · ${(v.inn|0)||3}회</span><button class="rb sm" data-r="${k}" style="background:#16a34a">입장</button></div>`).join(""):`<div class="lbe">아직 열린 방이 없어요</div>`;h+="</div>";}
