@@ -138,10 +138,10 @@ function judge(v,la,spray){const h=simHit(v,la,spray),L=h.landed,path=h.path;let
   const m1=TB(1)-(tf+thr(B[0])),infSafe=m1>0&&m1<.9&&rnd(0,1)<1-m1/.9;
   if(m1>0&&!infSafe){Object.assign(r,{kind:"out",txt:"땅볼 아웃",bases:0,sub:(r.legs?"투수를 스치고 ":"")+nm+" → 1루 송구 · "+kmh,thr:{to:B[0],t0:tf+.45,t1:tf+thr(B[0])},rcv:rcvFor(0,fa.i),dur:tf+thr(B[0])+.8});return r;}
   const far=Math.hypot(p[0],p[1]);let b=1,outRT=null;if(!infSafe)for(let k=2;k<=3;k++){const bon=k===2?(far>55?1.6:far>38?.8:0):0,rT=TB(k)+.15-bon,mg=tf+thr(B[k-1])-rT;
-    if(mg>.25)b=k;else if(mg>-.3&&rnd(0,1)<.55&&!(fa.i>=6&&k===2&&far<45)){b=k;if(mg<0)outRT=rT;break;}else break;}
+    if(mg>.25)b=k;else if(mg>-.3&&rnd(0,1)<.55&&!(fa.i>=6&&k===2&&far<45)){b=k;if(mg<0)outRT=TB(k)+.15;break;}else break;}
   Object.assign(r,{kind:"hit",txt:["","안타","2루타","3루타"][b],bases:b,sub:dist+"m · "+kmh,thr:{to:B[b-1],t0:tf+.45,t1:tf+thr(B[b-1])},rcv:rcvFor(b-1,fa.i),dur:tf+thr(B[b-1])+.8});
   if(b>=2&&!infSafe){const th=r.thr;if(outRT!==null){Object.assign(r,{kind:"out",tagOut:true,runB:b,txt:b+"루 태그 아웃",sub:["","","2루타성","3루타성"][b]+" 타구 · "+dist+"m · "+kmh,bases:b});r.tag={t:outRT-.05,txt:b+"루 태그 아웃!"};th.t1=Math.min(th.t1,outRT-.12);th.t0=Math.min(th.t0,th.t1-.6);r.dur=Math.max(r.dur,outRT+1);}
-    else{r.tag={t:th.t1+.08,txt:"세이프!"};r.dur=Math.max(r.dur,th.t1+1);}}
+    else{const RT=TB(b)+.15;if(th.t1<RT+.2){const dl=RT+.2+(((tf*997)%1)*.25)-th.t1;th.t0+=dl;th.t1+=dl;}r.tag={t:th.t1+.08,txt:"세이프!"};r.dur=Math.max(r.dur,th.t1+1);}}
   if(infSafe){r.txt="내야 안타";r.thr.t1=Math.max(r.thr.t1,3.9+.08+rnd(0,.15));r.thr.t0=Math.min(r.thr.t0,r.thr.t1-.6);r.dur=Math.max(r.dur,r.thr.t1+.8);}
   if(b===1&&fa.i>=6){r.thr={to:B[1],t0:tf+.45,t1:tf+thr(B[1])};r.rcv=rcvFor(1,fa.i);r.noCall=true;r.dur=Math.max(tf+thr(B[1])+.8,4.7);}
   return r;}
@@ -224,13 +224,14 @@ function afterPlate(){const P=pitch;let txt="",sub="";const hit=P.res==="hit"?P.
   if(bd){G.lu=G.lu||[0,0];G.lu[G.half]=(G.lu[G.half]+1)%9;pkTot=0;}
   return{txt,sub};}
 const fa0=r=>r.fa.i;
-function planRunners(r){const b=G.bases,mv=[],B=[[BASE,BASE],[0,2*BASE],[-BASE,BASE]];const sp0=curSteal()?getSP():null;r.sb=sp0&&sp0.m?sp0.m.slice():null;r.d0=sp0?spDist(sp0,Math.max(0,pitch&&pitch.T?tm-pitch.t0-pitch.T:0)):0;const hs=f=>(r.sb&&r.sb.includes(f-1))?r.d0/7.03:0;
+const LEADM=2.4;
+function planRunners(r){const b=G.bases,mv=[],B=[[BASE,BASE],[0,2*BASE],[-BASE,BASE]];const sp0=curSteal()?getSP():null;r.sb=sp0&&sp0.m?sp0.m.slice():null;r.d0=sp0?spDist(sp0,Math.max(0,pitch&&pitch.T?tm-pitch.t0-pitch.T:0)):0;const XA=1.9;const hs=f=>(r.sb&&r.sb.includes(f-1))?r.d0/7.03:0;
   if(r.kind==="hr"){for(let i=2;i>=0;i--)if(b[i])mv.push({f:i+1,t:4});}
   else if(r.kind==="hit"||r.tagOut){const fa=r.fa,occ={};let sendI=null;occ[r.bases]=1;
     for(let i=2;i>=0;i--)if(b[i]){const f=i+1,t0=Math.min(4,f+r.bases);let t=t0,out=false;
-      if(fa&&fa.p&&t0<4&&!r.bunt&&!occ[t0+1]){const nx=t0+1,to=nx===4?[0,0]:B[nx-1],tB=fa.t+Math.hypot(fa.p[0]-to[0],fa.p[1]-to[1])/26+.8,tR=.15+(nx-f)*3.9-hs(f);
-        if(tR<tB+.45){t=nx;if(tB<tR){out=true;r.tag={t:tB,txt:(nx===4?"홈":nx+"루")+"에서 태그 아웃!"};}}}
-      if(t>t0&&!sendI)sendI={nx:t,tB:fa.t+Math.hypot(fa.p[0]-(t===4?0:B[t-1][0]),fa.p[1]-(t===4?0:B[t-1][1]))/26+.8,out};
+      if(fa&&fa.p&&t0<4&&!r.bunt&&!occ[t0+1]){const nx=t0+1,to=nx===4?[0,0]:B[nx-1],tB=fa.t+Math.hypot(fa.p[0]-to[0],fa.p[1]-to[1])/26+XA,tR=.15+((nx-f)*27.43-(r.sb&&r.sb.includes(f-1)?0:LEADM))/7.03-hs(f);
+        if(tR<tB+((fa.t*997)%1*.35-.1)){t=nx;if(tB<tR){out=true;r.tag={t:tB,txt:(nx===4?"홈":nx+"루")+"에서 태그 아웃!"};}}}
+      if(t>t0&&!sendI)sendI={nx:t,tB:fa.t+Math.hypot(fa.p[0]-(t===4?0:B[t-1][0]),fa.p[1]-(t===4?0:B[t-1][1]))/26+XA,out};
       if(!out)occ[t]=1;mv.push(out?{f,t,out:true}:{f,t});}
     if(sendI&&!r.tagOut){r.thr={to:sendI.nx===4?[0,0]:B[sendI.nx-1],t0:fa.t+.45,t1:sendI.tB};r.rcv=sendI.nx===4?1:rcvFor(sendI.nx-1,fa.i);r.dur=Math.max(r.dur||0,sendI.tB+.8);}}
   else if(r.kind==="out"&&G.O<2){if(r.sac&&!(r.fa&&r.fa.caught)){for(let i=2;i>=0;i--)if(b[i])mv.push({f:i+1,t:i+2});}
@@ -243,7 +244,7 @@ function planRunners(r){const b=G.bases,mv=[],B=[[BASE,BASE],[0,2*BASE],[-BASE,B
   if(r.kind==="out"&&!r.tagOut&&(r.thr||r.unas)&&!r.dp&&!r.sac&&r.fa&&r.fa.p&&G.O<2){const p=r.fa.p,tBh=r.fa.t+Math.hypot(p[0],p[1])/26+.8;
     const tHome=tBh;if(b[2]&&!mv.some(m=>m.f===3)&&tHome>3.3)mv.push({f:3,t:4});
     if(b[1]&&!b[0]&&!mv.some(m=>m.f===2)&&(p[0]>2||tHome>5)&&(!b[2]||mv.some(m=>m.f===3)))mv.push({f:2,t:3});}
-  if(r.kind!=="hr"&&mv.length){let mx=0;mv.forEach(m=>{mx=Math.max(mx,.15+(m.t-m.f)*3.9-hs(m.f));});r.dur=Math.max(r.dur||0,mx+.3);}
+  if(r.kind!=="hr"&&mv.length){let mx=0;mv.forEach(m=>{mx=Math.max(mx,.15+(m.t-m.f)*3.9-hs(m.f)-(r.sb&&r.sb.includes(m.f-1)?0:LEADM/7.03));});r.dur=Math.max(r.dur||0,mx+.3);}
   return mv;}
 function applyPlay(r){const pre=G.bases,mv=r.mv||(r.mv=planRunners(r)),nb=[0,0,0];let runs=0,xo=0,O=G.O+(r.kind==="out"?1:0),dead=false;
   const ord=[2,1,0];if(r.dp&&G.O+2>=3)dead=true;
@@ -329,7 +330,27 @@ const clamp01=v=>Math.max(0,Math.min(1,v)),lerp=(a,b,t)=>a+(b-a)*t;
 function ik(sx,sy,tx,ty,L){let dx=tx-sx,dy=ty-sy,d=Math.hypot(dx,dy)||.01;if(d>2*L-.02){const m=(2*L-.02)/d;dx*=m;dy*=m;d=2*L-.02;}
  const h=Math.sqrt(Math.max(0,L*L-d*d/4)),mx=sx+dx/2,my=sy+dy/2,nx=-dy/d,ny=dx/d,e1=[mx+nx*h,my+ny*h],e2=[mx-nx*h,my-ny*h];
  const e=Math.abs(e1[1]-e2[1])<.8?(Math.abs(e1[0])>Math.abs(e2[0])?e1:e2):(e1[1]>e2[1]?e1:e2);return{e,h:[sx+dx,sy+dy]};}
-function human(X,Y,sc,o){const r=pr(X,Y,0);if(!r||r[0]<-200||r[0]>VW+200)return;const k=r[2]/31*sc,P0=o.pose||{},RU=P0.run===undefined?undefined:P0.run+X*.9+Y*.6,P=RU===undefined?P0:Object.assign({},P0,{hL:[-13,-11+Math.sin(RU)*7],hR:[13,-11-Math.sin(RU)*7]}),sk=o.skin||"#e8b88e",ta=P.twist||0,tc=Math.cos(ta),ts=Math.sin(ta),tw=(o.tw||1)*(.5+.5*tc);
+const RH={};
+function runHd(key,X,Y){const q=RH[key],t=performance.now();RH[key]={x:X,y:Y,t,hx:q?q.hx:0,hy:q?q.hy:0,seen:t};if(!q||t-q.t>400){RH[key].hx=0;RH[key].hy=0;return null;}const dx=X-q.x,dy=Y-q.y;if(Math.hypot(dx,dy)>.001){RH[key].hx=q.hx*.7+dx*.3/Math.max(.001,Math.hypot(dx,dy))*1;RH[key].hy=q.hy*.7+dy*.3/Math.max(.001,Math.hypot(dx,dy))*1;}else{RH[key].hx=q.hx;RH[key].hy=q.hy;}const m=Math.hypot(RH[key].hx,RH[key].hy);return m>.05?[RH[key].hx/m,RH[key].hy/m]:null;}
+function ik2(hx,hy,fx,fy,L){let dx=fx-hx,dy=fy-hy,d=Math.hypot(dx,dy);d=Math.min(d,2*L-.05);const ux=dx/(d||1),uy=dy/(d||1),h=Math.sqrt(Math.max(0,L*L-d*d/4)),mx=hx+ux*d/2,my=hy+uy*d/2;let px=uy,py=-ux;if(px>0){px=-px;py=-py;}return[mx+px*h,my+py*h];}
+function humanRun(X,Y,sc,o,ph,flip,lean){const r=pr(X,Y,0);if(!r)return;const k=r[2]/31*sc,sk=o.skin||"#e8b88e",bob=Math.abs(Math.sin(ph))*2.4,hy=-25-bob+Math.abs(Math.cos(ph))*0;
+ c.save();c.translate(r[0],r[1]);c.scale(k*(flip?-1:1),k);c.lineCap="round";c.lineJoin="round";
+ c.fillStyle="rgba(0,0,0,.34)";c.beginPath();c.ellipse(0,0,15,4.5,0,0,7);c.fill();
+ const leg=(p,col)=>{const fx=-Math.sin(p)*13,fy=-Math.max(0,Math.cos(p))*9,kn=ik2(0,hy,fx,fy,13.2);c.strokeStyle=col;c.lineWidth=6.8;c.beginPath();c.moveTo(0,hy);c.lineTo(kn[0],kn[1]);c.lineTo(fx,fy);c.stroke();c.fillStyle="#0f172a";c.beginPath();c.ellipse(fx-2,fy,5.4,2.7,0,0,7);c.fill();};
+ leg(ph+Math.PI,"#cfd5df");
+ const arm=(p,col,hand)=>{const a=p,sx=0,sy=-16,ex=sx-Math.sin(a)*8,ey=sy+Math.cos(a)*8,b=a-1.25-Math.max(0,Math.sin(a))*.4,hx=ex-Math.sin(b)*8,hy2=ey+Math.cos(b)*8;c.strokeStyle=col;c.lineWidth=5.2;c.beginPath();c.moveTo(sx,sy);c.lineTo(ex,ey);c.lineTo(hx,hy2);c.stroke();c.fillStyle=hand;c.beginPath();c.arc(hx,hy2,2.7,0,7);c.fill();};
+ leg(ph,o.pants);
+ c.save();c.translate(0,hy);c.rotate(-(lean||.25));
+ arm(Math.sin(ph)*.95,o.j2,sk);
+ const gr=c.createLinearGradient(-5,0,6,0);gr.addColorStop(0,o.j1);gr.addColorStop(1,o.j2);c.fillStyle=gr;c.beginPath();c.moveTo(-3,0);c.quadraticCurveTo(-6.5,-9,-5.5,-18);c.lineTo(5.5,-18);c.quadraticCurveTo(6.5,-9,3.2,0);c.closePath();c.fill();
+ c.fillStyle="#0f172a";c.fillRect(-3.4,-1.8,7,2.4);
+ c.fillStyle=sk;c.fillRect(-2.2,-21.5,4.4,4);c.beginPath();c.arc(-.6,-25.5,6.3,0,7);c.fill();
+ c.fillStyle="#1f2937";c.beginPath();c.arc(-4.1,-25.2,.95,0,7);c.fill();c.fillStyle=sk;c.beginPath();c.moveTo(-6.6,-24.4);c.lineTo(-9,-22.8);c.lineTo(-6.4,-22.3);c.closePath();c.fill();
+ c.fillStyle=o.cap||"#1e3a8a";c.beginPath();c.arc(.4,-26.1,6.9,Math.PI*.95,Math.PI*2.05);c.closePath();c.fill();c.beginPath();c.moveTo(-6.3,-26.6);c.lineTo(-11.5,-25);c.lineTo(-6.1,-24.2);c.closePath();c.fill();
+ arm(Math.sin(ph+Math.PI)*.95,o.j1,sk);
+ c.restore();c.restore();}
+function human(X,Y,sc,o){const r=pr(X,Y,0);if(!r||r[0]<-200||r[0]>VW+200)return;
+ if(o.pose&&o.pose.run!==undefined&&o.key){const hd=runHd(o.key,X,Y);if(hd){const q=pr(X+hd[0]*1.5,Y+hd[1]*1.5,0);if(q){const dxs=q[0]-r[0],dys=q[1]-r[1];if(Math.abs(dxs)>Math.abs(dys)*.8){return humanRun(X,Y,sc,o,o.pose.run+X*.9+Y*.6,dxs>0,o.pose.lean);}}}}const k=r[2]/31*sc,P0=o.pose||{},RU=P0.run===undefined?undefined:P0.run+X*.9+Y*.6,P=RU===undefined?P0:Object.assign({},P0,{hL:[-13,-11+Math.sin(RU)*7],hR:[13,-11-Math.sin(RU)*7]}),sk=o.skin||"#e8b88e",ta=P.twist||0,tc=Math.cos(ta),ts=Math.sin(ta),tw=(o.tw||1)*(.5+.5*tc);
  c.save();c.translate(r[0],r[1]);c.scale(k*(o.dir<0?-1:1),k);c.lineCap="round";c.lineJoin="round";
  c.fillStyle="rgba(0,0,0,.34)";c.beginPath();c.ellipse(0,0,17,5,0,0,7);c.fill();if(P.hop)c.translate(0,-P.hop);if(P.slide){c.save();c.rotate(-(P.sd||1)*P.slide*1.32);}
  const cr=P.crouch||0,bob=RU===undefined?0:Math.abs(Math.sin(RU))*2.4,hy=-27+cr*9-bob,st=P.stride||0,lift=P.lift||0;
@@ -490,7 +511,7 @@ function draw(){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,VW,VH);c.save();
  if(role==="pit"){core([[-14,-14,0],[14,-14,0],[14,-14,7],[-14,-14,7]],"rgba(180,190,220,.07)","rgba(200,210,240,.25)",1);}
  // 선수
  const fc=role==="bat"?RED:BLUE,bc=role==="bat"?BLUE:RED,it=[],add=(X,Y,fn)=>it.push({d:toCam(X,Y)[0],fn});
- for(let i=2;i<9;i++){const f=fpos(i);if(toCam(f[0],f[1])[0]<8)continue;add(f[0],f[1],()=>human(f[0],f[1],1,Object.assign({back:role==="pit",dir:role==="pit"?1:-1,pose:fpose(i)},fc)));}
+ for(let i=2;i<9;i++){const f=fpos(i);if(toCam(f[0],f[1])[0]<8)continue;add(f[0],f[1],()=>human(f[0],f[1],1,Object.assign({key:"f"+i,back:role==="pit",dir:role==="pit"?1:-1,pose:fpose(i)},fc)));}
  if(role==="bat"){const w=phase==="wind"?wt:((phase==="pitch"||phase==="hit"||phase==="res")&&pitch?.75+tm-pitch.t0:-1);const pf=fpos(0),inP=hitp&&((hitp.r.fa&&hitp.r.fa.i===0)||hitp.r.rcv===0);const pp0=inP?fpose(0):pitcherPose(w),fw0=(pp0.fwd||0)*(hitp?1-clamp01((hitp.t-.1)/(inP?.4:1.3)):(phase==="res"?1-clamp01((resT-.2)/1.0):1)),py=pf[1]-fw0;add(pf[0],py,()=>{const al=inP?0:clamp01((-(pp0.twist||0)-.45)/.3);if(al<1){c.save();c.globalAlpha=1-al*.95;human(pf[0],py,1,Object.assign({dir:-1,pose:pp0},fc));c.restore();}let sh=null;if(al>0)sh=humanSide(pf[0],py,1,Object.assign({pose:pp0},fc),al);if(!inP&&w>=0&&w<.76&&!hitp){if(al>.5&&sh)ball2D(sh.x,sh.y,sh.k);else{const gp=glovePt(pf[0],py,pp0,true,true);if(gp)ball2D(gp[0],gp[1],gp[2]);}}});}
  else{add(0,-1.1,()=>{let cp={crouch:1,hL:[-10,-14],hR:[6,-6],mitt:"L",big:1};if(spOK()&&phase==="res"){const ta=resT,k=clamp01(ta/.4),th=ta-SPL.tr;cp={crouch:1-k,hL:[-10,lerp(-14,-12,k)],hR:[lerp(6,5,k),lerp(-6,-32,k)],mitt:"L",big:k<1?1:0};if(th>0){const q=clamp01(th/.18);cp.lean=.3*q;cp.hR=[lerp(5,13,q),lerp(-32,-8,q)];}}return human(0,-1.1,1,Object.assign({dir:-1,pose:cp},fc));});
   add(0,-2.4,()=>human(0,-2.4,1,{j1:"#475569",j2:"#1e293b",pants:"#475569",cap:"#0f172a",pose:{crouch:.5,hL:[-9,-8],hR:[9,-8]}}));
@@ -499,17 +520,17 @@ function draw(){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,VW,VH);c.save();
  if(ranNow()&&hitp.r.kind!=="foul"){const rp=runnerPos(hitp.t),rr=hitp.r,tb=rr.runB||(rr.kind==="hit"?rr.bases:0);let rz={lean:.2,run:tm*11,hL:[-10,-6],hR:[10,-8]};
   if(tb>=2){const tot=tb*27.43,dd=Math.min(Math.max(0,hitp.t-.15)*7.03,tot),q0=[[0,0],[BASE,BASE],[0,2*BASE],[-BASE,BASE]][tb-1],a0=pr(q0[0],q0[1],0),a1=pr(...[[0,0],[BASE,BASE],[0,2*BASE],[-BASE,BASE],[0,0]][tb],0),sd=a0&&a1&&a1[0]<a0[0]?-1:1,sl=clamp01((dd-(tot-3.6))/1.4);
    if(dd>=tot&&hitp.t-.15-tot/7.03>.7&&rr.kind==="hit")rz={crouch:.1,hL:[-10,-6],hR:[10,-6]};else if(sl>0)rz={slide:sl,sd,hL:[-4,-24],hR:[6,-22]};}
-  add(rp[0],rp[1],()=>human(rp[0],rp[1],1,Object.assign({pose:rz},bc)));}
+  add(rp[0],rp[1],()=>human(rp[0],rp[1],1,Object.assign({key:"br",pose:rz},bc)));}
  {const hp2=hitp&&(phase==="hit"||phase==="res")&&pitch&&pitch.res==="hit"&&hitp.r.mv&&hitp.r.pre,sp0=(!hp2&&spOK())?SPL:null,bs=hp2?hitp.r.pre:(sp0?sp0.pre:G.bases),BBp=[[BASE-.7,BASE],[-.7,2*BASE],[-BASE-.7,BASE]];
-  for(let b=0;b<3;b++)if(bs[b]){let pos=BBp[b],pz={crouch:.2,hL:[-10,-6],hR:[10,-6]};const mvd=hp2?hitp.r.mv.find(m=>m.f===b+1):null;
-   if(mvd){const tot=(mvd.t-(b+1))*27.43,h0=(hitp.r.sb&&hitp.r.sb.includes(b))?hitp.r.d0:0,dd=Math.min(h0+Math.max(0,hitp.t-.15)*7.03,tot);if(dd>0){pos=diamondAt(b+1,dd);pz={lean:.2,run:dd<tot?tm*11:undefined,hL:[-10,-6],hR:[10,-8]};
+  for(let b=0;b<3;b++)if(bs[b]){let pos=diamondAt(b+1,LEADM),pz={crouch:.2,hL:[-10,-6],hR:[10,-6]};const mvd=hp2?hitp.r.mv.find(m=>m.f===b+1):null;
+   if(mvd){const tot=(mvd.t-(b+1))*27.43,h0=(hitp.r.sb&&hitp.r.sb.includes(b))?hitp.r.d0:LEADM,dd=Math.min(h0+Math.max(0,hitp.t-.15)*7.03,tot);if(dd>0){pos=diamondAt(b+1,dd);pz={lean:.2,run:dd<tot?tm*11:undefined,hL:[-10,-6],hR:[10,-8]};
      const ep=diamondAt(b+1,tot),tr=hitp.r.thr,closeP=mvd.t<4&&(mvd.out||(tr&&Math.hypot(tr.to[0]-ep[0],tr.to[1]-ep[1])<2)),ot=(h0+Math.max(0,hitp.t-.15)*7.03-tot)/7.03;
      if(closeP){const q0=diamondAt(b+1,Math.max(0,tot-27.43)),q1=ep,a0=pr(q0[0],q0[1],0),a1=pr(q1[0],q1[1],0),sd=a0&&a1&&a1[0]<a0[0]?-1:1,sl=clamp01((dd-(tot-3.6))/1.4);if(sl>0&&!(!mvd.out&&ot>.6))pz={slide:sl,sd,hL:[-4,-24],hR:[6,-22]};else if(!mvd.out&&ot>.6)pz={crouch:.1,hL:[-10,-6],hR:[10,-6]};}}if((mvd.t>=4||(mvd.out&&(h0+Math.max(0,hitp.t-.15)*7.03-tot)/7.03>.9))&&dd>=tot)continue;}
    else if(hp2&&hitp.r.sb&&hitp.r.sb.includes(b)){const r=hitp.r,v=7.03,tc=r.kind==="out"&&r.fa&&r.fa.caught?Math.min(1.4,Math.max(.5,r.fa.t)):.5,t=hitp.t,d=Math.max(0,Math.min(24,r.d0+v*Math.min(t,tc))-v*Math.max(0,t-tc));if(d>0.2){pos=diamondAt(b+1,d);pz={lean:.2,run:tm*11,hL:[-10,-6],hR:[10,-8]};}}
    else if(!hp2&&!sp0&&phase==="ready"&&curSteal()&&stealMoving().includes(b)){pos=diamondAt(b+1,3);pz={lean:.25,crouch:.3,hL:[-10,-6],hR:[10,-8]};}
    else if(sp0&&sp0.m.includes(b)){const ta=taNow(),d=spDist(sp0,ta);if(d>0){pos=diamondAt(b+1,d);const q0=diamondAt(b+1,0),q1=diamondAt(b+1,27.43),a0=pr(q0[0],q0[1],0),a1=pr(q1[0],q1[1],0),sd=a0&&a1&&a1[0]<a0[0]?-1:1,sl=clamp01((d-(27.43-3.6))/1.4),arrived=d>=27.43,stand=sp0.ok&&arrived&&phase==="res"&&ta>sp0.tArr+.7;
      if(stand)pz={crouch:.1,hL:[-10,-6],hR:[10,-6]};else if(sl>0)pz={slide:sl,sd,hL:[-4,-24],hR:[6,-22]};else pz={lean:.2,run:tm*11,hL:[-10,-6],hR:[10,-8]};}}
-   add(pos[0],pos[1],()=>human(pos[0],pos[1],1,Object.assign({pose:pz},bc)));}}
+   add(pos[0],pos[1],()=>human(pos[0],pos[1],1,Object.assign({key:"b"+b,pose:pz},bc)));}}
  it.sort((a,b)=>b.d-a.d);it.forEach(o=>o.fn());
  // 스트라이크존
  line3([[-ZH.x,0,ZH.lo],[ZH.x,0,ZH.lo],[ZH.x,0,ZH.hi],[-ZH.x,0,ZH.hi],[-ZH.x,0,ZH.lo]],"rgba(253,224,71,.85)",2);
