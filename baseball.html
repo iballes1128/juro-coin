@@ -103,7 +103,7 @@ function startPitch(target,type){const ty=TYPES[type],R=[PV?.2:(role==="pit"?.15
   pitch={t0:tm,T:ty.T,R,Tg:T,B,type,swung:false,kmh:PV?Math.round(87/ty.T)+((PV.seed+PV.n*7)%7)-3:Math.round(87/ty.T+Math.random()*6-3),trail:[],res:null,pos:[R[0],R[1],R[2]],done:false};}
 function pitchPos(u){const R=pitch.R,T=pitch.Tg,B=pitch.B,u3=u*u*u;return[R[0]+(T[0]-B[0]-R[0])*u+B[0]*u3,R[1]+(T[1]-B[1]-R[1])*u+B[1]*u3,R[2]+(T[2]-B[2]-R[2])*u+B[2]*u3-4.9*0*u];}
 /* ===== 타격 결과 ===== */
-const VK=1.25;
+const VK=1.37;
 function simHit(v0,la,spray,noExt){const v=v0*VK,rad=Math.PI/180,vh=v*Math.cos(la*rad),p={x:0,y:.3,z:1.0,vx:vh*Math.sin(spray*rad),vy:vh*Math.cos(spray*rad),vz:v*Math.sin(la*rad)},path=[],dt=.02;let t=0,landed=null,bounces=0,hr=false,hrD=0,hrT=0;
   while(t<14&&path.length<700){path.push([t,p.x,p.y,p.z]);p.vz-=(hr&&!noExt?7.6:9.8)*dt;const air=p.z>.05,dr=air?1-(hr&&!noExt?.0028:.0065)*Math.hypot(p.vx,p.vy,p.vz)*dt:1-.9*dt;p.vx*=dr;p.vy*=dr;if(air)p.vz*=dr;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;t+=dt;
     const r2=Math.hypot(p.x,p.y),FENCE=FR(Math.atan2(p.x,p.y));
@@ -113,7 +113,7 @@ function simHit(v0,la,spray,noExt){const v=v0*VK,rad=Math.PI/180,vh=v*Math.cos(l
 /* ===== 수비 시뮬레이션 =====
    각 수비수: 반응 .32초 뒤부터 달려서(속도 FSPD) 공 궤적 위의 한 점에 '그 시각 안에' 닿으면 처리.
    공이 땅에 닿기 전에 닿으면 = 직접 포구(아웃), 땅에 닿은 뒤면 = 땅볼 처리/안타 */
-const FNAME=["투수","포수","1루수","2루수","유격수","3루수","좌익수","중견수","우익수"],FSPD=[5.5,4.5,6.6,6.8,6.8,6.6,6.2,6.4,6.2];
+const FNAME=["투수","포수","1루수","2루수","유격수","3루수","좌익수","중견수","우익수"],FSPD=[5.5,4.5,6.6,6.8,6.8,6.6,6.2,6.4,6.2].map(x=>x*1.12);
 let FPOS=FIELDERS.map(f=>[f[0],f[1]]);
 function jitterF(){FPOS=FIELDERS.map((f,i)=>i<2?[f[0],f[1]]:[f[0]+rnd(-3,3),f[1]+rnd(-3,3)]);}
 function fieldSim(path,fp,landT,rc){let best=null;rc=rc||.4;
