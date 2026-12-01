@@ -168,7 +168,7 @@ const rnd=(a,b)=>a+RNG()*(b-a),rv=(a,b)=>a+Math.random()*(b-a);
 /* ===== 진행 ===== */
 function stealMoving(){const b=G.bases,m=[];for(let k=1;k>=0;k--){if(b[k]&&(k===1?!b[2]:(!b[1]||m.includes(1))))m.push(k);}return m;}
 function curSteal(){if(PV){const x=PV.stl[PV.n];if(!x)return false;return x.at<=(PV.cur?PV.cur.at+750:Infinity);}return STL;}
-const SADJ=[[-.0034,.0521,.1397],[-.0011,.0554,.1576]];
+const SADJ=[[.0410,.0966,.1921],[-.0011,.0554,.1576]];
 function getSP(){if(!curSteal())return null;const k=PV?PV.n:soloN;if(SPL&&SPL.k===k)return SPL;const m=stealMoving();if(!m.length)return null;
   const T=pitch&&pitch.T?pitch.T:TYPES[(pw&&pw.type)||0].T,lead=m[0],rg=PV?mk(PV.seed+PV.n*53+11):Math.random,r=(a,b)=>a+rg()*(b-a);
   const lc=lead===0?r(2.6,3.8):r(3.4,4.6),v=r(6.8,7.5),jump=r(0,.25),R=(27.4-lc)/v-.85+jump+SADJ[lead===0?0:1][T<.62?0:T<.75?1:2],dist=lead===0?38.8:30,arm=r(31,38),tr=r(.6,.9),tBall=tr+dist/arm,tTag=tBall+.2,D=T+tTag,ok=R<D,tArr=R-T,callT=Math.max(tArr,tTag)+.12,cov=lead===0?(rg()<.5?3:4):5;
