@@ -478,6 +478,15 @@ function drawBatBox(ts){if(!swing)return;
   const a0=1.2,k=clamp01(ts/.12),ang=ts<.12?a0*(1-k*k):-.9*clamp01((ts-.12)/.22),fade=ts<.3?1:clamp01(1-(ts-.3)/.2);if(fade<=0)return;
   for(let g=3;g>=1;g--){const ta=Math.max(0,ts-g*.018),ka=clamp01(ta/.12),aa=ta<.12?a0*(1-ka*ka):-.9*clamp01((ta-.12)/.22);core(batPoly(swing.x,swing.z,aa),"rgba(255,230,180,"+(.12*fade)+")");}
   c.globalAlpha=fade;core(batPoly(swing.x,swing.z,ang),"#d9a867","#6b4423",1.2);c.globalAlpha=1;}
+/* 포수 미트: 콜(목표)을 향해 대기 → 공을 따라 움직이다 → 잡는 순간 살짝 밀리며 공을 품는다 */
+function mittW(){const P=pitch,rest=[0,-.5,.62];
+ if(phase==="ready")return[padX()*.9,-.45,padZ()];
+ if(phase==="wind"&&pw)return[pw.x,-.45,pw.z];
+ if(phase==="pitch"&&P){const u=clamp01((tm-P.t0)/P.T),tg=P.Tg,q=clamp01((u-.4)/.55),e=q*q*(3-2*q),b=P.pos||tg;return[lerp(tg[0],b[0],e),-.45-.1*e*e,lerp(tg[2],b[2],e)];}
+ if(phase==="res"&&P&&P.res!=="hit"){const t=resT,tg=P.plate||P.Tg,gv=Math.sin(Math.min(1,t/.2)*Math.PI),rl=clamp01((t-.9)/.6),e=rl*rl*(3-2*rl);
+  return[lerp(tg[0]*.9,rest[0],e),lerp(-.45-.1-.06*gv,rest[1],e),lerp(tg[2]-.04*gv,rest[2],e)];}
+ return rest;}
+function mittHand(w,cr,ln){const r=pr(0,-1.1,0),q=pr(w[0],w[1],w[2]);if(!r||!q)return[-10,-14];const k=r[2]/31,hy=-27+cr*9,th=ln+cr*.28,lx=-(q[0]-r[0])/k,ly=(q[1]-r[1])/k-hy,cs=Math.cos(th),sn=Math.sin(th);return[lx*cs+ly*sn,-lx*sn+ly*cs];}
 function draw(){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,VW,VH);c.save();
  if(shake>0)c.translate((Math.random()-.5)*shake*10,(Math.random()-.5)*shake*8);
  let g=c.createLinearGradient(0,0,0,cam.hz);g.addColorStop(0,"#060b22");g.addColorStop(.5,"#1b2c68");g.addColorStop(1,"#e59a72");c.fillStyle=g;c.fillRect(-14,-14,VW+28,cam.hz+16);
@@ -513,7 +522,7 @@ function draw(){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,VW,VH);c.save();
  const fc=role==="bat"?RED:BLUE,bc=role==="bat"?BLUE:RED,it=[],add=(X,Y,fn)=>it.push({d:toCam(X,Y)[0],fn});
  for(let i=2;i<9;i++){const f=fpos(i);if(toCam(f[0],f[1])[0]<8)continue;add(f[0],f[1],()=>human(f[0],f[1],1,Object.assign({key:"f"+i,back:role==="pit",dir:role==="pit"?1:-1,pose:fpose(i)},fc)));}
  if(role==="bat"){const w=phase==="wind"?wt:((phase==="pitch"||phase==="hit"||phase==="res")&&pitch?.75+tm-pitch.t0:-1);const pf=fpos(0),inP=hitp&&((hitp.r.fa&&hitp.r.fa.i===0)||hitp.r.rcv===0);const pp0=inP?fpose(0):pitcherPose(w),fw0=(pp0.fwd||0)*(hitp?1-clamp01((hitp.t-.1)/(inP?.4:1.3)):(phase==="res"?1-clamp01((resT-.2)/1.0):1)),py=pf[1]-fw0;add(pf[0],py,()=>{const al=inP?0:clamp01((-(pp0.twist||0)-.45)/.3);if(al<1){c.save();c.globalAlpha=1-al*.95;human(pf[0],py,1,Object.assign({dir:-1,pose:pp0},fc));c.restore();}let sh=null;if(al>0)sh=humanSide(pf[0],py,1,Object.assign({pose:pp0},fc),al);if(!inP&&w>=0&&w<.76&&!hitp){if(al>.5&&sh)ball2D(sh.x,sh.y,sh.k);else{const gp=glovePt(pf[0],py,pp0,true,true);if(gp)ball2D(gp[0],gp[1],gp[2]);}}});}
- else{add(0,-1.1,()=>{let cp={crouch:1,hL:[-10,-14],hR:[6,-6],mitt:"L",big:1};if(spOK()&&phase==="res"){const ta=resT,k=clamp01(ta/.4),th=ta-SPL.tr;cp={crouch:1-k,hL:[-10,lerp(-14,-12,k)],hR:[lerp(6,5,k),lerp(-6,-32,k)],mitt:"L",big:k<1?1:0};if(th>0){const q=clamp01(th/.18);cp.lean=.3*q;cp.hR=[lerp(5,13,q),lerp(-32,-8,q)];}}return human(0,-1.1,1,Object.assign({dir:-1,pose:cp},fc));});
+ else{add(0,-1.1,()=>{const mw=mittW(),mh=mittHand(mw,1,0),act=phase==="ready"||phase==="wind"||phase==="pitch"||(phase==="res"&&pitch&&pitch.res!=="hit");let cp={crouch:1,hL:act?mh:[-10,-14],hR:act?[mh[0]*.35+5,mh[1]*.6-1]:[6,-6],mitt:"L",big:1};if(act&&phase!=="ready")cp.lean=clamp(mh[0]*.006,-.12,.12);if(spOK()&&phase==="res"){const ta=resT,k=clamp01(ta/.4),th=ta-SPL.tr;cp={crouch:1-k,hL:[-10,lerp(-14,-12,k)],hR:[lerp(6,5,k),lerp(-6,-32,k)],mitt:"L",big:k<1?1:0};if(th>0){const q=clamp01(th/.18);cp.lean=.3*q;cp.hR=[lerp(5,13,q),lerp(-32,-8,q)];}}return human(0,-1.1,1,Object.assign({dir:-1,pose:cp},fc));});
   add(0,-2.4,()=>human(0,-2.4,1,{j1:"#475569",j2:"#1e293b",pants:"#475569",cap:"#0f172a",pose:{crouch:.5,hL:[-9,-8],hR:[9,-8]}}));
   const sw=pitch&&pitch.aiSw,ts=sw&&phase!=="ready"?tm-(sw.tc-.12):null;
   if(!ranNow())add(-.95,0,()=>human(-.95,0,1,Object.assign({dir:-1,helmet:1,tw:.9,pose:batPose(ts!=null&&ts>=0?ts:null,pitch&&pitch.aiBunt)},bc)));}
@@ -538,7 +547,7 @@ function draw(){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,VW,VH);c.save();
  if(role==="bat"){const ts=swing?tm-swing.t0:null;
   if(!ranNow())human(-1.05,-.05,.78,Object.assign({back:true,helmet:1,tw:.8,num:"7",pose:batPose(ts,bunting)},bc));
   drawBatBox(ts);}
- if(phase==="pitch"||(phase==="res"&&pitch&&pitch.res!=="hit")){const P=pitch,thr=spOK()&&phase==="res"&&resT>=SPL.tr;if(P&&!thr){drawBall(P.pos[0],P.pos[1],P.pos[2],{spin:tm*40,big:1});}
+ if(phase==="pitch"||(phase==="res"&&pitch&&pitch.res!=="hit")){const P=pitch,thr=spOK()&&phase==="res"&&resT>=SPL.tr;if(P&&!thr){if(phase==='res'&&role==='pit'&&resT<1.1){const mw=mittW();drawBall(mw[0],mw[1]+.1,mw[2],{spin:0,big:1});}else if(!(phase==='res'&&role==='pit'))drawBall(P.pos[0],P.pos[1],P.pos[2],{spin:tm*40,big:1});}
   if(thr){const b=throwBall();if(b.u<1)drawBall(b.x,b.y,b.z,{spin:tm*40});else{const cf=fpos(SPL.cov),cp2=glovePt(cf[0],cf[1],fpose(SPL.cov),role!=="pit");if(cp2)ball2D(cp2[0],cp2[1],cp2[2]);}
    const ty=Math.atan2(-(b.x-cam.x),(b.y-cam.y)),dy=((ty-cam.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;cam.yaw+=dy*.07;cam.z+=((role==="bat"?3.6:3.2)-cam.z)*.03;if(role==="pit"){cam.F+=(800-cam.F)*.05;cam.hz+=(130-cam.hz)*.05;}}}
  if(phase==="hit"||(phase==="res"&&pitch&&pitch.res==="hit"))drawHit();
