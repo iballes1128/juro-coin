@@ -170,7 +170,7 @@ function stealMoving(){const b=G.bases,m=[];for(let k=1;k>=0;k--){if(b[k]&&(k===
 function curSteal(){if(PV){const x=PV.stl[PV.n];if(!x)return false;return x.at<=(PV.cur?PV.cur.at+750:Infinity);}return STL;}
 function getSP(){if(!curSteal())return null;const k=PV?PV.n:soloN;if(SPL&&SPL.k===k)return SPL;const m=stealMoving();if(!m.length)return null;
   const T=pitch&&pitch.T?pitch.T:TYPES[(pw&&pw.type)||0].T,lead=m[0],rg=PV?mk(PV.seed+PV.n*53+11):Math.random,r=(a,b)=>a+rg()*(b-a);
-  const lc=lead===0?r(2.6,3.8):r(3.4,4.6),v=r(6.8,7.5),jump=r(0,.25),R=(27.4-lc)/v-.85+jump+(T-.58)*.55,dist=lead===0?38.8:30,arm=r(31,38),tr=r(.6,.9),tBall=tr+dist/arm,tTag=tBall+.2,D=T+tTag,ok=R<D,tArr=R-T,callT=Math.max(tArr,tTag)+.12,cov=lead===0?(rg()<.5?3:4):5;
+  const lc=lead===0?r(2.6,3.8):r(3.4,4.6),v=r(6.8,7.5),jump=r(0,.25),R=(27.4-lc)/v-.85+jump+(T-.58)*(lead===0?.58:.65),dist=lead===0?38.8:30,arm=r(31,38),tr=r(.6,.9),tBall=tr+dist/arm,tTag=tBall+.2,D=T+tTag,ok=R<D,tArr=R-T,callT=Math.max(tArr,tTag)+.12,cov=lead===0?(rg()<.5?3:4):5;
   SPL={k,m,lead,T,R,D,ok,tr,tBall,tTag,tArr,callT,lc,end:Math.max(1.9,callT+1.3),vs:(27.43-lc)/(R+.75),cov,pre:G.bases.slice(),said:false};return SPL;}
 const spOK=()=>SPL&&SPL.k===(PV?PV.n:soloN)&&((phase==="wind"||phase==="pitch")||(phase==="res"&&pitch&&pitch.res!=="hit"));
 const taNow=()=>phase==="wind"?(wt-.75)-SPL.T:(phase==="pitch"&&pitch?tm-pitch.t0-pitch.T:resT);
