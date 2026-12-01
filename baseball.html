@@ -358,6 +358,32 @@ function human(X,Y,sc,o){const r=pr(X,Y,0);if(!r||r[0]<-200||r[0]>VW+200)return;
  if(o.helmet){c.fillStyle="rgba(255,255,255,.35)";c.beginPath();c.ellipse(-2.5,-30.5,2.6,1.2,-.5,0,7);c.fill();c.fillStyle=o.cap;c.beginPath();c.moveTo(1.5,-26.4);c.lineTo(8,-26.4);c.lineTo(7.5,-21.4);c.lineTo(3.2,-21.4);c.closePath();c.fill();}
  else if(!o.back){c.fillStyle=o.cap;c.fillRect(-7.6,-27,15.2,2);}
  c.restore();if(P.slide)c.restore();c.restore();}
+/* 옆모습(프로필) 스프라이트: 투구 중 상체가 옆을 볼 때 사용. 화면 왼쪽(3루 쪽)을 향함 */
+function humanSide(X,Y,sc,o,alpha){const r=pr(X,Y,0);if(!r)return null;const k=r[2]/31*sc,P=o.pose||{},sk=o.skin||"#e8b88e",lift=P.lift||0,cr=P.crouch||0,hy=-27+cr*9,st=P.stride||0,T=Math.min(1,Math.max(0,P.tl==null?1:P.tl));
+ c.save();c.globalAlpha=alpha;c.translate(r[0],r[1]);c.scale(k,k);c.lineCap="round";c.lineJoin="round";
+ c.fillStyle="rgba(0,0,0,.34)";c.beginPath();c.ellipse(0,0,15,4.5,0,0,7);c.fill();if(P.hop)c.translate(0,-P.hop);
+ const leg=(hx,hy2,kx,ky,fx,fy,col)=>{c.strokeStyle=col;c.lineWidth=6.8;c.beginPath();c.moveTo(hx,hy2);c.lineTo(kx,ky);c.lineTo(fx,fy);c.stroke();c.fillStyle="#0f172a";c.beginPath();c.ellipse(fx-1.5,fy,5.2,2.7,0,0,7);c.fill();};
+ // 뒷다리(축발, 안쪽=멀리)
+ leg(2,hy,3,hy*.5,3+st*.3,0,"#cfd5df");
+ // 앞다리(들어올린 다리): lift 0~1 → 무릎이 앞·위로
+ const kx=-5-lift*9-st*.5,ky=hy+8-lift*8,fx=-5-lift*3-st*1.6,fy=Math.min(0,ky+13-lift*2+(st>6?st*.6:0));
+ leg(-2,hy,kx,ky,fx,st>6?0:fy,o.pants);
+ c.save();c.translate(0,hy);c.rotate(-(P.lean||0)*.9-.05);
+ // 멀리 있는 팔(던지는 팔): 어깨 뒤쪽
+ const tHand=[8+T*3,-30+T*2],tElb=[7,-17-T*2];
+ c.strokeStyle=o.j2;c.lineWidth=5.2;c.beginPath();c.moveTo(1,-16);c.lineTo(tElb[0],tElb[1]);c.lineTo(tHand[0],tHand[1]);c.stroke();c.fillStyle=sk;c.beginPath();c.arc(tHand[0],tHand[1],2.6,0,7);c.fill();
+ // 몸통(옆)
+ const gr=c.createLinearGradient(-5,0,6,0);gr.addColorStop(0,o.j1);gr.addColorStop(1,o.j2);c.fillStyle=gr;c.beginPath();c.moveTo(-3,0);c.quadraticCurveTo(-6.5,-9,-5.5,-18);c.lineTo(5.5,-18);c.quadraticCurveTo(6.5,-9,3.2,0);c.closePath();c.fill();
+ c.fillStyle="#0f172a";c.fillRect(-3.4,-1.8,7,2.4);
+ // 목/머리(옆얼굴, 왼쪽을 봄)
+ c.fillStyle=sk;c.fillRect(-2.2,-21.5,4.4,4);c.beginPath();c.arc(-.6,-25.5,6.3,0,7);c.fill();
+ c.fillStyle="#1f2937";c.beginPath();c.arc(-4.1,-25.2,.95,0,7);c.fill();c.fillStyle=sk;c.beginPath();c.moveTo(-6.6,-24.4);c.lineTo(-9,-22.8);c.lineTo(-6.4,-22.3);c.closePath();c.fill();
+ c.fillStyle="rgba(150,70,60,.7)";c.fillRect(-5.8,-21.6,2.2,.8);
+ c.fillStyle=o.cap;c.beginPath();c.arc(.4,-26.1,6.9,Math.PI*.95,Math.PI*2.05);c.closePath();c.fill();c.beginPath();c.moveTo(-6.3,-26.6);c.lineTo(-11.5,-25);c.lineTo(-6.1,-24.2);c.closePath();c.fill();
+ // 가까운 팔(글러브 팔): 가슴 앞으로
+ const gH=[-9-T*2,-17-T*2.5];c.strokeStyle=o.j1;c.lineWidth=5.6;c.beginPath();c.moveTo(-2,-16.5);c.lineTo(-7,-12);c.lineTo(gH[0],gH[1]);c.stroke();
+ c.fillStyle="#5b3a1e";c.beginPath();c.arc(gH[0]-1,gH[1],5.4,0,7);c.fill();c.fillStyle="#8a5a2f";c.beginPath();c.arc(gH[0]-2,gH[1]-1,3.3,0,7);c.fill();
+ const ca=Math.cos(-(P.lean||0)*.9-.05),sa=Math.sin(-(P.lean||0)*.9-.05);c.restore();c.restore();return{x:r[0]+(tHand[0]*ca-tHand[1]*sa)*k,y:r[1]+(hy-(P.hop||0)+tHand[0]*sa+tHand[1]*ca)*k,k:r[2]/31};}
 function pitcherPose(w){const P={mitt:"L"},sm=x=>x*x*(3-2*x),L=lerp;
  if(w<0){P.lean=Math.sin(tm*2)*.03;P.hL=[-2.5,-10];P.hR=[2.5,-10];P.fwd=0;return P;}
  if(w<.3){const k=sm(w/.3);P.lean=-.04*k;P.crouch=.12*k;P.twist=-.2*k;P.hL=[-3,L(-10,-17,k)];P.hR=[3,L(-10,-17,k)];P.fwd=0;return P;}
@@ -464,7 +490,7 @@ function draw(){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,VW,VH);c.save();
  // 선수
  const fc=role==="bat"?RED:BLUE,bc=role==="bat"?BLUE:RED,it=[],add=(X,Y,fn)=>it.push({d:toCam(X,Y)[0],fn});
  for(let i=2;i<9;i++){const f=fpos(i);if(toCam(f[0],f[1])[0]<8)continue;add(f[0],f[1],()=>human(f[0],f[1],1,Object.assign({back:role==="pit",dir:role==="pit"?1:-1,pose:fpose(i)},fc)));}
- if(role==="bat"){const w=phase==="wind"?wt:((phase==="pitch"||phase==="hit"||phase==="res")&&pitch?.75+tm-pitch.t0:-1);const pf=fpos(0),inP=hitp&&((hitp.r.fa&&hitp.r.fa.i===0)||hitp.r.rcv===0);const pp0=inP?fpose(0):pitcherPose(w),fw0=(pp0.fwd||0)*(hitp?1-clamp01((hitp.t-.1)/(inP?.4:1.3)):(phase==="res"?1-clamp01((resT-.2)/1.0):1)),py=pf[1]-fw0;add(pf[0],py,()=>{human(pf[0],py,1,Object.assign({dir:-1,pose:pp0},fc));if(!inP&&w>=0&&w<.76&&!hitp){const gp=glovePt(pf[0],py,pp0,true,true);if(gp)ball2D(gp[0],gp[1],gp[2]);}});}
+ if(role==="bat"){const w=phase==="wind"?wt:((phase==="pitch"||phase==="hit"||phase==="res")&&pitch?.75+tm-pitch.t0:-1);const pf=fpos(0),inP=hitp&&((hitp.r.fa&&hitp.r.fa.i===0)||hitp.r.rcv===0);const pp0=inP?fpose(0):pitcherPose(w),fw0=(pp0.fwd||0)*(hitp?1-clamp01((hitp.t-.1)/(inP?.4:1.3)):(phase==="res"?1-clamp01((resT-.2)/1.0):1)),py=pf[1]-fw0;add(pf[0],py,()=>{const al=inP?0:clamp01((-(pp0.twist||0)-.45)/.3);if(al<1){c.save();c.globalAlpha=1-al*.95;human(pf[0],py,1,Object.assign({dir:-1,pose:pp0},fc));c.restore();}let sh=null;if(al>0)sh=humanSide(pf[0],py,1,Object.assign({pose:pp0},fc),al);if(!inP&&w>=0&&w<.76&&!hitp){if(al>.5&&sh)ball2D(sh.x,sh.y,sh.k);else{const gp=glovePt(pf[0],py,pp0,true,true);if(gp)ball2D(gp[0],gp[1],gp[2]);}}});}
  else{add(0,-1.1,()=>{let cp={crouch:1,hL:[-10,-14],hR:[6,-6],mitt:"L",big:1};if(spOK()&&phase==="res"){const ta=resT,k=clamp01(ta/.4),th=ta-SPL.tr;cp={crouch:1-k,hL:[-10,lerp(-14,-12,k)],hR:[lerp(6,5,k),lerp(-6,-32,k)],mitt:"L",big:k<1?1:0};if(th>0){const q=clamp01(th/.18);cp.lean=.3*q;cp.hR=[lerp(5,13,q),lerp(-32,-8,q)];}}return human(0,-1.1,1,Object.assign({dir:-1,pose:cp},fc));});
   add(0,-2.4,()=>human(0,-2.4,1,{j1:"#475569",j2:"#1e293b",pants:"#475569",cap:"#0f172a",pose:{crouch:.5,hL:[-9,-8],hR:[9,-8]}}));
   const sw=pitch&&pitch.aiSw,ts=sw&&phase!=="ready"?tm-(sw.tc-.12):null;
