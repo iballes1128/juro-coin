@@ -1271,9 +1271,9 @@ async function ltClaimTick(){if(!fdb||!me||!me._loaded||!me.lt||typeof me.lt!=="
 
 /* ===== 🎫 즉석복권: 한 장씩 사서 긁어요 · 12시간마다(오전 10시·오후 10시) 새 회차(판)로 초기화 ===== */
 var ltTab="lt",scCur=null,scPool={a:null,b:null},scWR=-1,scRefs=[],scMsg="",scBusy=0,scInit0=0;
-const SC_WK=7*86400000,SC_R0=Date.UTC(2026,10,22,15,0,0),SC_DAY=10000;
-const SC_T={a:{nm:"행운의 숫자",ic:"🎟️",p:50000,N:100000,pz:[0,5e10,2e9,1e8,1e6,5e5,5e5],cnt:[0,2,10,100,6000,30000,0],ds:"당첨 숫자와 같은 숫자가 나오면 당첨!",g:"linear-gradient(160deg,#b91c1c,#7f1d1d)"},
- b:{nm:"같은 그림 찾기",ic:"🖼️",p:100000,N:100000,pz:[0,2e11,1e10,5e8,2e6,1e6,2e6],cnt:[0,1,5,100,6000,21000,0],ds:"그림 두 개가 같으면 당첨!",g:"linear-gradient(160deg,#1d4ed8,#312e81)"}};
+const SC_WK=7*86400000,SC_R0=Date.UTC(2026,10,22,15,0,0),SC_DAY=25000;
+const SC_T={a:{nm:"행운의 숫자",ic:"🎟️",p:50000,N:100000,pz:[0,3e10,3e9,3e8,1e6,5e5,5e5],cnt:[0,2,10,100,6000,30000,0],ds:"당첨 숫자와 같은 숫자가 나오면 당첨!",g:"linear-gradient(160deg,#b91c1c,#7f1d1d)"},
+ b:{nm:"같은 그림 찾기",ic:"🖼️",p:100000,N:100000,pz:[0,1e11,1e10,1e9,2e6,1e6,2e6],cnt:[0,1,5,100,6000,21000,0],ds:"그림 두 개가 같으면 당첨!",g:"linear-gradient(160deg,#1d4ed8,#312e81)"}};
 const SC_PIC=["🍎","🍋","🍇","🍒","⭐","🔔","🍀","💎","🎈","🐟","🌙","🎁"];
 const scW=()=>Math.max(0,Math.floor((bankNow()-SC_R0)/SC_WK)),scLeft=()=>SC_R0+(scW()+1)*SC_WK-bankNow();
 const scPct=p=>{const v=p*100;return(v>=1?v.toFixed(0):v>=.1?v.toFixed(1):v.toFixed(3))+"%";};
