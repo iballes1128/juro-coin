@@ -2345,7 +2345,7 @@ const rodBonus=L=>.012*Math.pow(Math.min(60,L)/50,1.5);
 const enhCost=L=>Math.round(100000*Math.pow(1.14,Math.min(L,50))*(L>50?Math.pow(1.3,L-50):1)/10000)*10000;/* 51강부터는 한 단계마다 ×1.3 더 */
 const enhBase=L=>L<=50?Math.max(5,90-L*1.9):Math.max(2,5-(L-50)*.3);/* 50강까지 5% 바닥, 51강부터 0.3%p씩 내려가 60강 2% */
 const ENH_DROP_LV=25,enhDropP=L=>L<ENH_DROP_LV?0:L<=50?Math.min(.5,.25+(L-ENH_DROP_LV)*.01):Math.min(.6,.5+(L-50)*.01);/* 하락 확률: +25에서 25%, 한 단계마다 +1.0%p (+49에서 49%) */
-const ENH_ITEMS={n:{nm:"일반 강화권",ic:"🔨",price:500000,t:"up"},a:{nm:"고급 강화권",ic:"⚒️",price:2000000,t:"up"},rn:{nm:"일반 복구권",ic:"🩹",price:1000000,t:"rc"},ra:{nm:"고급 복구권",ic:"💊",price:3000000,t:"rc"},sn:{nm:"최고급 강화권",ic:"🏆",price:0,t:"up",ns:1},sr:{nm:"최고급 복구권",ic:"🧿",price:0,t:"rc",ns:1}};/* ns=상점에서 안 팔고 룰렛(전설)에서만 나옴 */
+const ENH_ITEMS={n:{nm:"일반 강화권",ic:"🔨",price:500000,t:"up"},a:{nm:"고급 강화권",ic:"⚒️",price:2000000,t:"up"},rn:{nm:"일반 복구권",ic:"🩹",price:1000000,t:"rc"},ra:{nm:"고급 복구권",ic:"💊",price:3000000,t:"rc"},sn:{nm:"최고급 강화권",ic:"🏆",price:1000000000000,t:"up",nd:1},sr:{nm:"최고급 복구권",ic:"🧿",price:2000000000000,t:"rc",nd:1}};/* 최고급 강화권 1조 · 복구권 2조: 상점에서도 팔고 룰렛(전설)에서도 나와요 */
 const eiBoost=(k,L)=>{const b=Math.round((3-2*Math.min(L,49)/49)*10)/10;return k==="n"?b:k==="a"?Math.round(b*20)/10:k==="sn"?Math.round(b*50)/10:0;};/* 강화권 1장당 올라가는 성공 확률(%p) */
 const eiRecov=(k,L)=>k==="rn"?(L<35?6:L<45?5:L<55?4:3):k==="ra"?(L<35?15:L<45?12:L<55?10:8):k==="sr"?40:0;/* 복구권 1장당 '하락을 막을' 확률(%p) */
 const eiHave=k=>((me&&me.enhI&&me.enhI[k])|0);let enhUse={n:0,a:0,rn:0,ra:0,sn:0,sr:0};const enhSlotItems=()=>[...Array(enhUse.sn).fill("sn"),...Array(enhUse.a).fill("a"),...Array(enhUse.n).fill("n")],enhRecItems=()=>[...Array(enhUse.sr).fill("sr"),...Array(enhUse.ra).fill("ra"),...Array(enhUse.rn).fill("rn")];
@@ -4351,8 +4351,8 @@ PRIZES.forEach((p,i)=>{p.n=i+1;p.val=p.v||p.eq||0;});
 /* 같은 등급 안에서는 가치가 낮을수록 잘 나오고 높을수록 귀함 (무게 = (가치/10만)^-0.4) */
 PRIZES.forEach(p=>{p.w=Math.pow(Math.max(p.val,50000)/1e5,-.4);});
 const POOL=PRIZES;
-/* 룰렛 한 판은 25칸: 일반 14 · 희귀 8 · 전설 3. 등급 확률 일반 80 · 희귀 18.5 · 전설 1.5%, 같은 등급 안에서는 w(가치가 낮을수록 큼)에 비례 */
-const TP=[.80,.185,.015];
+/* 룰렛 한 판은 25칸: 일반 14 · 희귀 8 · 전설 3. 등급 확률 일반 75 · 희귀 23 · 전설 2%, 같은 등급 안에서는 w(가치가 낮을수록 큼)에 비례 */
+const TP=[.75,.23,.02];
 function slotProbs(box){const tw=[0,0,0];box.forEach(i=>{tw[PRIZES[i].t]+=PRIZES[i].w;});return box.map(i=>{const q=PRIZES[i];return tw[q.t]?TP[q.t]*q.w/tw[q.t]:0;});}
 /* 당첨된 칸에 들어올 새 상품: 같은 등급, 지금 판에 없는 것 (현금 칸은 다른 금액의 현금) */
 function refill(box,pos,rng){rng=rng||Math.random;const old=PRIZES[box[pos]],cur=new Set(box),pk=a=>a[Math.floor(rng()*a.length)],all=PRIZES.map((q,i)=>i);
@@ -5072,7 +5072,7 @@ function dealPool(){const P=[];
   CH_ORDER.forEach(v=>{if(SKIN_PRICE[v]>0)P.push({key:"ch|"+v,nm:CHARS[v][0]+" 스킨",ic:"🧑",cons:0});});
   ["aura","wing","plate"].forEach(k=>COS[k].list.forEach(x=>{if(!x[3]&&x[2]>0)P.push({key:"cos|"+k+"|"+x[0],nm:x[1],ic:COS[k].i,cons:0});}));
   GEAR.bait.list.forEach(x=>{if(x[2]>0)P.push({key:"gear|bait|"+x[0],nm:x[1]+" "+x[4]+"개 묶음",ic:"🪱",cons:1});});
-  Object.keys(ENH_ITEMS).forEach(k=>{if(!ENH_ITEMS[k].ns)P.push({key:"misc|"+k,nm:ENH_ITEMS[k].nm,ic:ENH_ITEMS[k].ic,cons:1});});
+  Object.keys(ENH_ITEMS).forEach(k=>{if(!ENH_ITEMS[k].nd)P.push({key:"misc|"+k,nm:ENH_ITEMS[k].nm,ic:ENH_ITEMS[k].ic,cons:1});});
   return P;}
 function dealNow(){const s=dealSlot();if(_dc.s!==s){const P=dealPool(),n=P.length;const g=x=>Math.floor(dealRnd(x)*n),pp=g(s-1)===g(s-2)?(g(s-1)+1)%n:g(s-1);let i=g(s);if(i===g(s-1))i=(i+1)%n;if(i===pp)i=(i+1)%n;_dc={s,d:Object.assign({s},P[i])};}return _dc.d;}
 function dealIs(key){return dealNow().key===key;}
