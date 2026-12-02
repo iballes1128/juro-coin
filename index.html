@@ -1200,7 +1200,7 @@ function openPg(p,sub){if(p==="shop"&&(sub==="aura"||sub==="wing"||sub==="plate"
   $("pgTitle").textContent=G.t;$("pgMod").style.display="flex";try{dealBar();}catch(e){}$("pgBody").scrollTop=0;if(sec==="dex"){fTab="dex";}if(sec!=="dex")fDexOf=null;renderAll();renderShop();renderCharPick();renderGear();renderCos();renderEnh();renderAch();renderFishInfo();renderBank();renderBag();try{rwBadge();}catch(e){}if(p==="admin")renderAccLog();if(p==="notice"){const sn=ntcSeen(),u=ntcList().find(n=>n.id>sn);ntcOpen=u?u.id:null;ntcF="all";renderNotice();}}
 /* 📢 공지: 운영자가 말할 때만 아래 목록에 추가해요 (최신 글이 맨 위) */
 const NOTICES=[{id:"20261202c",kind:"이벤트",date:()=>updOpenNow()?(updEarly()?"2026.12.03 01:00":"2026.12.03 10:00"):"2026.12.02 23:40",title:()=>updOpenNow()?"🎁 업데이트 기념 이벤트":updEarly()?"🎁 업데이트 기념 이벤트 (새벽 1시 시작)":"🎁 업데이트 기념 이벤트 (오전 10시 시작)",sum:()=>updOpenNow()?"퀘스트를 끝내고 고급 알을 받아 가세요.":"업데이트와 같은 시각에 시작해요.",cd:()=>updOpenNow()?0:2,html:()=>updOpenNow()?`<div id="evBox">${evPanel()}</div>`:"",
- lines:()=>updOpenNow()?['<span style="word-break:keep-all">퀘스트 5개를 모두 끝내면 ✨ 고급 알을 하나 드려요</span>','<span style="word-break:keep-all">고급 알은 일반 알보다 좋은 펫이 나올 확률이 높아요.<br>부화까지 3시간 걸려요</span>']:['<span style="word-break:keep-all">대규모 업데이트와 같은 시각에 기념 이벤트가 열려요</span>','<span style="word-break:keep-all">6명이 빨리 열어줘를 누르면 이벤트도 같이 앞당겨져요</span>']},{id:"20261203a",kind:"업데이트",from:()=>updAt(),date:()=>updEarly()?"2026.12.03 01:00":"2026.12.03 10:00",title:"🐾 펫 마을이 열렸어요!",sum:"알을 키워서 나만의 펫을 소환해요.",lines:['<span style="word-break:keep-all">다리 건너편에 펫 마을이 생겼어요.<br>펫샵과 우리 12칸이 있어요</span>','<span style="word-break:keep-all">펫샵에서 일반 알을 사고(1억), 빈 우리에 맡기면(100억)<br>1시간 뒤에 펫이 태어나요</span>','<span style="word-break:keep-all">우리는 한 사람당 2개까지 쓸 수 있어요.<br>태어난 펫은 12시간 안에 데려가야 해요</span>','<span style="word-break:keep-all">펫은 일반, 희귀, 전설 50종이에요.<br>소환하면 졸졸 따라오고 남들 눈에도 보여요</span>','<span style="word-break:keep-all">펫마다 능력이 랜덤으로 하나씩 붙어요.<br>낚시, 강화, 돈 등 여러 가지예요</span>','<span style="word-break:keep-all">같은 펫, 같은 별 3마리를 합치면 진화해요.<br>3성이 되면 모습이 바뀌고 능력이 하나 더 생겨요</span>','<span style="word-break:keep-all">능력 재설정과 펫 목록도 펫샵에서 볼 수 있어요</span>','<span style="word-break:keep-all">알이 부화하면 우리에서 알이 깨지며 펫이 튀어나와요.<br>근처에 있는 사람들도 같이 볼 수 있어요</span>'],img:"notice-pet.png",more:[{h:"🔧 그 밖에 바뀐 점",lines:['<span style="word-break:keep-all">업적이 튜토리얼, 플레이, 성장, 기타로 나뉘었어요.<br>플레이는 낚시, 코인, 어시장 등으로 한 번 더 나뉘어요</span>','<span style="word-break:keep-all">펫 업적이 생겼어요.<br>부화, 진화, 3성, 희귀, 전설, 종류 모으기가 있어요</span>','<span style="word-break:keep-all">송금 업적은 기타로 옮겼어요</span>','<span style="word-break:keep-all">순위 낚시에서 도감, 횟수, 수익, 강화를 골라 봐요.<br>명예도 대어와 로또로 나눠 볼 수 있어요</span>','<span style="word-break:keep-all">상점의 미끼가 낚시로 바뀌었어요.<br>미끼와 자동낚시를 여기서 살 수 있어요</span>','<span style="word-break:keep-all">칭호가 종류별로 나뉘어 보여요</span>','<span style="word-break:keep-all">가방이 아이템과 펫으로 나뉘었어요.<br>아이템은 낚시, 강화, 기타로 정리됐어요</span>']}]},{id:"20261202b",kind:"업데이트",until:()=>updAt(),date:"2026.12.02 22:30",title:()=>updEarly()?"🎉 새벽 1시, 대규모 업데이트!":"🎉 내일 오전 10시, 대규모 업데이트!",sum:"다리 건너편이 처음으로 열려요.",cd:1,
+ lines:()=>updOpenNow()?['<span style="word-break:keep-all">퀘스트 5개를 모두 끝내면 ✨ 고급 알을 하나 드려요</span>','<span style="word-break:keep-all">고급 알은 일반 알보다 좋은 펫이 나올 확률이 높아요.<br>부화까지 3시간 걸려요</span>']:['<span style="word-break:keep-all">대규모 업데이트와 같은 시각에 기념 이벤트가 열려요</span>','<span style="word-break:keep-all">6명이 빨리 열어줘를 누르면 이벤트도 같이 앞당겨져요</span>']},{id:"20261203a",kind:"업데이트",from:()=>updAt(),date:()=>updEarly()?"2026.12.03 01:00":"2026.12.03 10:00",title:"🐾 펫 마을이 열렸어요!",sum:"알을 키워서 나만의 펫을 소환해요.",lines:['<span style="word-break:keep-all">다리 건너편에 펫 마을이 생겼어요.<br>펫샵과 우리 20칸이 있어요</span>','<span style="word-break:keep-all">펫샵에서 일반 알을 사고(1억), 빈 우리에 맡기면(100억)<br>1시간 뒤에 펫이 태어나요</span>','<span style="word-break:keep-all">우리는 한 사람당 2개까지 쓸 수 있어요.<br>태어난 펫은 12시간 안에 데려가야 해요</span>','<span style="word-break:keep-all">펫은 일반, 희귀, 전설 50종이에요.<br>소환하면 졸졸 따라오고 남들 눈에도 보여요</span>','<span style="word-break:keep-all">펫마다 능력이 랜덤으로 하나씩 붙어요.<br>낚시, 강화, 돈 등 여러 가지예요</span>','<span style="word-break:keep-all">같은 펫, 같은 별 3마리를 합치면 진화해요.<br>3성이 되면 모습이 바뀌고 능력이 하나 더 생겨요</span>','<span style="word-break:keep-all">능력 재설정과 펫 목록도 펫샵에서 볼 수 있어요</span>','<span style="word-break:keep-all">알이 부화하면 우리에서 알이 깨지며 펫이 튀어나와요.<br>근처에 있는 사람들도 같이 볼 수 있어요</span>'],img:"notice-pet.png",more:[{h:"🔧 그 밖에 바뀐 점",lines:['<span style="word-break:keep-all">업적이 튜토리얼, 플레이, 성장, 기타로 나뉘었어요.<br>플레이는 낚시, 코인, 어시장 등으로 한 번 더 나뉘어요</span>','<span style="word-break:keep-all">펫 업적이 생겼어요.<br>부화, 진화, 3성, 희귀, 전설, 종류 모으기가 있어요</span>','<span style="word-break:keep-all">송금 업적은 기타로 옮겼어요</span>','<span style="word-break:keep-all">순위 낚시에서 도감, 횟수, 수익, 강화를 골라 봐요.<br>명예도 대어와 로또로 나눠 볼 수 있어요</span>','<span style="word-break:keep-all">상점의 미끼가 낚시로 바뀌었어요.<br>미끼와 자동낚시를 여기서 살 수 있어요</span>','<span style="word-break:keep-all">칭호가 종류별로 나뉘어 보여요</span>','<span style="word-break:keep-all">가방이 아이템과 펫으로 나뉘었어요.<br>아이템은 낚시, 강화, 기타로 정리됐어요</span>']}]},{id:"20261202b",kind:"업데이트",until:()=>updAt(),date:"2026.12.02 22:30",title:()=>updEarly()?"🎉 새벽 1시, 대규모 업데이트!":"🎉 내일 오전 10시, 대규모 업데이트!",sum:"다리 건너편이 처음으로 열려요.",cd:1,
  lines:()=>[`<span style="word-break:keep-all">12월 3일 (목) ${updEarly()?"새벽 1시":"오전 10시"}에 대규모 업데이트가 있어요</span>`,'<span style="word-break:keep-all">광장 위쪽 다리 너머, 지금까지 막혀 있던 곳이<br>모두에게 열려요</span>',`<span style="word-break:keep-all">무엇이 생겼는지는 ${updEarly()?"1시":"10시"}에 직접 확인해 보세요!</span>`],img:()=>updEarly()?"notice-teaser1.png":"notice-teaser.png"},{id:"20261202a",kind:"업데이트",date:"2026.12.02 17:30",title:"상점에 최고급 강화권·복구권 추가",sum:"상점에서 살 수 있어요.",lines:["최고급 강화권 100억, 최고급 복구권 300억","하루 각각 5장까지 구매 가능"],img:"notice-shop.png"}];
 const UPD_LATE=Date.parse("2026-12-03T10:00:00+09:00"),UPD_EARLY=Date.parse("2026-12-03T01:00:00+09:00"),UPD_VEND=Date.parse("2026-12-03T00:50:00+09:00"),UPD_NEED=6;
 let updVotes={};
@@ -6852,7 +6852,7 @@ const PET_LIST=[["chick","병아리",0,"🐥"],["ham","햄찌",0,"🐹"],["mouse
  ["uni","유니콘",2,"🦄"],["phx","불사조",2,"🔥"],["whale","하늘고래",2,"🐋"],["wtiger","백호",2,"🐅"],["qdragon","청룡",2,"🐉"],["mrab","달토끼",2,"🌙"]];
 const PET_BY={};PET_LIST.forEach(p=>PET_BY[p[0]]=p);
 const PET_RN=["일반","희귀","전설"],PET_RC=["#9ca3af","#60a5fa","#f472b6"];
-const PET_EGG_PRICE=1e8,PET_PEN_PRICE=1e10,PET_SELL=1e7,PET_PEN_N=12,PET_PEN_MINE=2,PET_HATCH=3600000,PET_KEEP=12*3600000;
+const PET_EGG_PRICE=1e8,PET_PEN_PRICE=1e10,PET_SELL=1e7,PET_PEN_N=20,PET_PEN_MINE=2,PET_HATCH=3600000,PET_KEEP=12*3600000;
 const PET_EVO=[[1e10,5e10],[1e11,5e11],[1e12,5e12]];/* 진화 비용 [일반,희귀,전설] × [2성, 3성] */
 function petEvoCost(p){const P=PET_BY[p.k];return P&&PET_EVO[P[2]]?PET_EVO[P[2]][Math.max(0,Math.min(1,p.s-1))]:0;}
 const PET_RESET=[[5e9,1e10],[2e10,5e10],[1e11,3e11]];/* [첫 번째, 두 번째] 능력 재설정 가격 */
@@ -6921,8 +6921,8 @@ function petPenListen(){if(petPenOn||!fdb)return;petPenOn=1;fdb.ref("market/petP
 let petHatchEv={};const PET_HATCH_MS=5200;
 const petHatchOn=(i,now)=>{const e=petHatchEv&&petHatchEv[i];if(!e||!e.t)return null;const a=now-e.t;return a>-800&&a<PET_HATCH_MS?e:null;};
 setInterval(()=>{try{petPenListen();}catch(e){}},1500);
-const petPenRect=i=>({x:27+(i%4)*80,y:90+Math.floor(i/4)*70,w:66,h:46});
-const PET_SHOP={x:190,y:294,w:80,h:56};
+const petPenRect=i=>({x:14+(i%5)*68,y:86+Math.floor(i/5)*60,w:56,h:40});
+const PET_SHOP={x:196,y:314,w:80,h:56};
 function petPenState(i,now){const p=petPens[i];if(!p||!p.o||!p.te)return "empty";now=now||bankNow();if(now<p.te)return "egg";if(now<p.te+PET_KEEP)return "done";return "empty";}
 function petKeepTxt(p,now){const ms=Math.max(0,p.te+PET_KEEP-now),h=Math.floor(ms/3600000);return h>=1?h+"시간":Math.max(1,Math.ceil(ms/60000))+"분";}
 function petMyPens(){let n=0;const now=bankNow();for(let i=0;i<PET_PEN_N;i++){const p=petPens[i];if(p&&p.o===myId&&petPenState(i,now)!=="empty")n++;}return n;}
@@ -6953,7 +6953,7 @@ async function petClaim(i){const m=petMe(),p=petPens[i];if(!m||!p)return;  let r
 function petShowNew(pet){const P=PET_BY[pet.k];const bg=modal(`<div style="text-align:center"><div style="font-size:13px;color:var(--sub)">알이 부화했어요!</div><div id="pnCv" style="display:flex;justify-content:center;margin:6px 0"></div><div style="font-size:20px;font-weight:900">${P[3]} ${P[1]}</div><div style="color:${PET_RC[P[2]]};font-weight:800;font-size:13px;margin:2px 0 14px">${PET_RN[P[2]]} <span style="color:#fbbf24">★</span></div><div style="font-size:11.5px;color:var(--sub);margin-bottom:12px">능력은 가방 → 펫에서 볼 수 있어요</div><button id="pnOk" style="width:100%;padding:12px 0;border-radius:11px;background:var(--acc);color:#111;font-weight:900">확인</button></div>`);bg.style.zIndex=96;
   bg.querySelector("#pnCv").append(petCv(pet.k,150,120,3.4));bg.onclick=e=>{if(e.target===bg||e.target.id==="pnOk")bg.remove();};}
 /* ---------- 펫 마을 꾸미기 ---------- */
-const PV_PATH=(()=>{const R=[];const col=[93,173,253];for(const x of col)R.push([x,78,14,216]);for(const y of[139,209])R.push([10,y,FW-20,17]);R.push([10,279,FW-20,15]);R.push([DOCK.x+4,279,DOCK.w-8,FH-RV1-279]);R.push([DOCK.x+4,342,150,16]);return R;})();
+const PV_PATH=(()=>{const R=[];for(let k=0;k<4;k++)R.push([70+k*68,74,12,240]);for(let k=0;k<3;k++)R.push([8,128+k*60,FW-16,14]);R.push([8,308,FW-16,13]);R.push([DOCK.x+4,308,DOCK.w-8,FH-RV1-308]);R.push([DOCK.x+4,358,160,13]);return R;})();
 const pvOnPath=(x,y,m)=>PV_PATH.some(r=>x>r[0]-m&&x<r[0]+r[2]+m&&y>r[1]-m&&y<r[1]+r[3]+m);
 function pvStones(c,x,y,w,h){c.fillStyle="#e6d3a6";c.beginPath();c.roundRect(x,y,w,h,4);c.fill();c.save();c.beginPath();c.roundRect(x,y,w,h,4);c.clip();
   const S=7;let row=0;for(let yy=y+1;yy<y+h;yy+=S,row++)for(let xx=x+1-(row%2?S/2:0);xx<x+w;xx+=S){const r=((xx*7+yy*13)%5)/5;c.fillStyle=r>.6?"#f6ead0":"#efe0bd";c.beginPath();c.roundRect(xx+.6,yy+.6,S-1.4,S-1.4,2.2);c.fill();}
@@ -6969,8 +6969,8 @@ function petVillageDeco(c,t){const SH=FH-RV1;
   for(let i=0;i<110;i++){const x=6+rr()*(FW-12),y=72+rr()*(SH-100),cl=FC[(rr()*FC.length)|0],s=.7+rr()*.4;if(pvOnPath(x,y,3))continue;let inPen=false;for(let k=0;k<PET_PEN_N;k++){const r=petPenRect(k);if(x>r.x-5&&x<r.x+r.w+5&&y>r.y-16&&y<r.y+r.h+5){inPen=true;break;}}if(inPen)continue;if(x>PET_SHOP.x-6&&x<PET_SHOP.x+PET_SHOP.w+6&&y>PET_SHOP.y-10&&y<PET_SHOP.y+62)continue;pvFlower(c,x,y,cl,s);}
   /* 돌길 + 발자국 */
   for(const r of PV_PATH)pvStones(c,r[0],r[1],r[2],r[3]);
-  for(let y=FH-RV1-14;y>286;y-=15)pvPaw(c,DOCK.x+DOCK.w/2+((y/15|0)%2?-6:6),y,1.7,0);
-  for(let x=DOCK.x+DOCK.w;x<PET_SHOP.x+30;x+=15)pvPaw(c,x,350+((x/15|0)%2?-3:3),1.6,Math.PI/2);
+  for(let y=FH-RV1-14;y>318;y-=15)pvPaw(c,DOCK.x+DOCK.w/2+((y/15|0)%2?-6:6),y,1.7,0);
+  for(let x=DOCK.x+DOCK.w;x<PET_SHOP.x+30;x+=15)pvPaw(c,x,364+((x/15|0)%2?-3:3),1.6,Math.PI/2);
   /* 위쪽: 울타리 덤불 + 꽃밭 */
   c.fillStyle="#7dba5e";c.fillRect(0,0,FW,16);for(let x=0;x<=FW;x+=16){c.fillStyle="#86c366";c.beginPath();c.arc(x,15,11,0,7);c.fill();c.fillStyle="#98cf76";c.beginPath();c.arc(x-3,11,6,0,7);c.fill();}
   for(let x=8;x<FW;x+=13)pvFlower(c,x,18+(x%3)*2,["#f9a8d4","#fff","#fde68a","#c4b5fd"][(x/13|0)%4],.9);
@@ -7003,11 +7003,11 @@ function pvFountain(c,x,y,t){/* 발바닥 모양 연못 */const pad=(cx,cy,rx,ry
 function pvSign(c,x,y){c.fillStyle="#7c4a21";c.fillRect(x-1.5,y-26,3,27);c.fillStyle="#d29a5c";c.beginPath();c.moveTo(x-16,y-26);c.lineTo(x+14,y-26);c.lineTo(x+19,y-21.5);c.lineTo(x+14,y-17);c.lineTo(x-16,y-17);c.fill();
   c.font="bold 6.5px 'Noto Sans KR',sans-serif";c.textAlign="center";c.fillStyle="#5b2f0e";c.fillText("펫샵 →",x+1,y-19.5);}
 function petVillageProps(people,c,t){const A=(y,f)=>people.push({y,f});
-  A(330,()=>pvDogHouse(c,34,330));A(352,()=>pvBall(c,64,352,t));A(362,()=>pvBone(c,22,362));
-  A(334,()=>pvFountain(c,318,334,t));
-  for(const[x,y,k]of[[14,304,1],[350,302,0],[286,364,1],[176,364,0]])A(y,()=>pvTree(c,x,y,k,t));
-  for(const[x,y]of[[DOCK.x,302],[DOCK.x+DOCK.w,302]])A(y,()=>pvLamp(c,x,y,t));
-  A(330,()=>pvSign(c,158,330));
+  A(352,()=>pvDogHouse(c,34,352));A(366,()=>pvBall(c,62,366,t));
+  A(352,()=>pvFountain(c,318,356,t));
+  for(const[x,y,k]of[[184,370,0],[290,372,1]])A(y,()=>pvTree(c,x,y,k,t));
+  for(const[x,y]of[[DOCK.x,336],[DOCK.x+DOCK.w,336]])A(y,()=>pvLamp(c,x,y,t));
+  A(350,()=>pvSign(c,160,350));
   /* 날리는 꽃잎 */A(9999,()=>{for(let k=0;k<9;k++){const ph=(t/9000+k*.137)%1,x=((k*97+ph*420)%(FW+40))-20,y=60+ph*(FH-RV1-80)+Math.sin(t/700+k)*8;c.save();c.translate(x,y);c.rotate(t/600+k);c.fillStyle=k%3?"#fbcfe8":"#fff";c.beginPath();c.ellipse(0,0,2.6,1.4,0,0,7);c.fill();c.restore();}});}
 
 function petHatchDraw(c,i,e,now,t){const r=petPenRect(i),cx=r.x+r.w/2,by=r.y+r.h-8,a=now-e.t,P=PET_BY[e.k];if(!P)return;const R=P[2],col=["#ffffff","#a78bfa","#fbbf24"][R];
