@@ -1169,7 +1169,7 @@ function openPg(p,sub){if(p==="shop"&&(sub==="aura"||sub==="wing"||sub==="plate"
   const sec=p==="my"?pgSub:p;["wallet","dex","equip","title","bag","shop","bank","enh","ach","rank","admin","set","notice"].forEach(x=>$("s-"+x).classList.toggle("on",x===sec));
   $("pgTitle").textContent=G.t;$("pgMod").style.display="flex";$("pgBody").scrollTop=0;if(sec==="dex"){fTab="dex";}if(sec!=="dex")fDexOf=null;renderAll();renderShop();renderCharPick();renderGear();renderCos();renderEnh();renderAch();renderFishInfo();renderBank();renderBag();try{rwBadge();}catch(e){}if(p==="admin")renderAccLog();if(p==="notice")renderNotice();}
 /* 📢 공지: 운영자가 말할 때만 아래 목록에 추가해요 (최신 글이 맨 위) */
-const NOTICES=[{id:"20261202a",kind:"업데이트",date:"12.02",title:"상점에 최고급 강화권·복구권 추가",sum:"상점에서 살 수 있어요.",lines:["최고급 강화권 100억, 최고급 복구권 300억","하루 각각 10장까지 구매 가능"],img:"notice-shop.png",go:["shop","misc","상점 가기"]}];
+const NOTICES=[{id:"20261202a",kind:"업데이트",date:"2026.12.02 17:30",title:"상점에 최고급 강화권·복구권 추가",sum:"상점에서 살 수 있어요.",lines:["최고급 강화권 100억, 최고급 복구권 300억","하루 각각 10장까지 구매 가능"],img:"notice-shop.png",go:["shop","misc","상점 가기"]}];
 let ntcOpen=NOTICES[0]?NOTICES[0].id:null;
 function ntcSeen(){try{return localStorage.getItem("juro_ntc_seen")||"";}catch(e){return "";}}
 function ntcUnread(){const sn=ntcSeen();return NOTICES.filter(n=>n.id>sn).length;}
