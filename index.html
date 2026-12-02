@@ -6929,7 +6929,7 @@ function petPenState(i,now){const p=petPens[i];if(!p||!p.o||!p.te)return "empty"
 function petKeepTxt(p,now){const ms=Math.max(0,p.te+PET_KEEP-now),h=Math.floor(ms/3600000);return h>=1?h+"시간":Math.max(1,Math.ceil(ms/60000))+"분";}
 function petMyPens(){let n=0;const now=bankNow();for(let i=0;i<PET_PEN_N;i++){const p=petPens[i];if(p&&p.o===myId&&petPenState(i,now)!=="empty")n++;}return n;}
 function petPenAt(x,y){for(let i=0;i<PET_PEN_N;i++){const r=petPenRect(i);if(x>r.x-2&&x<r.x+r.w+2&&y>r.y+6&&y<r.y+r.h+16)return i;}return -1;}
-const petNearShop=(x,y)=>((fArea===1&&!evIn)||!fArea)&&x>PET_SHOP.x-26&&x<PET_SHOP.x+PET_SHOP.w+26&&y>PET_SHOP.y+22&&y<PET_SHOP.y+84;/* 앞뿐 아니라 옆에서도 */
+const petNearShop=(x,y)=>((fArea===1&&!evIn)||!fArea)&&x>PET_SHOP.x-26&&x<PET_SHOP.x+PET_SHOP.w+26&&y>PET_SHOP.y+4&&y<PET_SHOP.y+PET_SHOP.h+34;/* 다른 건물(nearB)과 같은 범위 */
 const petShopBlk=(x,y)=>x>PET_SHOP.x-4&&x<PET_SHOP.x+PET_SHOP.w+4&&y>PET_SHOP.y+4&&y<PET_SHOP.y+58;
 function petLeft(ms){ms=Math.max(0,ms);const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0");}
 let PET_AL=null;
