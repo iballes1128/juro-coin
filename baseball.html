@@ -234,6 +234,7 @@ function planRunners(r){const b=G.bases,mv=[],B=[[BASE,BASE],[0,2*BASE],[-BASE,B
       if(t>t0&&!sendI)sendI={nx:t,tB:fa.t+Math.hypot(fa.p[0]-(t===4?0:B[t-1][0]),fa.p[1]-(t===4?0:B[t-1][1]))/26+XA,out};
       if(!out)occ[t]=1;mv.push(out?{f,t,out:true}:{f,t});}
     if(sendI&&!r.tagOut){r.thr={to:sendI.nx===4?[0,0]:B[sendI.nx-1],t0:fa.t+.45,t1:sendI.tB};r.rcv=sendI.nx===4?1:rcvFor(sendI.nx-1,fa.i);r.dur=Math.max(r.dur||0,sendI.tB+.8);}}
+  else if(r.kind==="out"&&G.O>=2&&!r.tagOut){if(r.fa&&r.fa.caught){for(let i=2;i>=0;i--)if(b[i])mv.push({f:i+1,t:i+2});}else if(r.thr||r.unas){if(b[0]){mv.push({f:1,t:2});if(b[1]){mv.push({f:2,t:3});if(b[2])mv.push({f:3,t:4});}}}}
   else if(r.kind==="out"&&G.O<2){if(r.sac&&!(r.fa&&r.fa.caught)){for(let i=2;i>=0;i--)if(b[i])mv.push({f:i+1,t:i+2});}
     else if(r.thr&&r.fa&&r.fa.p&&b[0]){const p=r.fa.p,tf=r.fa.t,t2=tf+Math.hypot(p[0]-B[1][0],p[1]-B[1][1])/28+.35,tDP=t2+.35+2*BASE/30*1.0,tb=3.9-(r.sb&&r.sb.includes(0)?r.d0/7.03:0);
       if(tDP<tb-.2){r.dp=true;r.txt="병살타!";r.sub=(r.sub?r.sub+" · ":"")+"병살";r.tag={t:t2,txt:"2루 포스 아웃!"};r.thr={to:B[1],t0:tf+.45,t1:t2};r.rcv=rcvFor(1,fa0(r));r.thr2={to:B[0],t0:t2+.25,t1:tDP};r.rcv2=rcvFor(0,fa0(r));r.tag2={t:tDP,txt:"1루 아웃! 병살!"};r.dur=tDP+.8;
@@ -577,9 +578,9 @@ function ballAt(t){const r=hitp.r,fa=r.fa;if(!fa||t<fa.t){const q=pathAt(r.path,
   let from=fa.p,h=fa.i;for(const th of sg){if(t<th.t0)return{x:from[0],y:from[1],z:1.3,held:h};
     const dst=[th.to[0]-.6,th.to[1]];if(t<th.t1){const u=(t-th.t0)/(th.t1-th.t0);return{x:lerp(from[0],dst[0],u),y:lerp(from[1],dst[1],u),z:1.3+Math.sin(u*Math.PI)*1.5-u*.1};}from=dst;h=th===r.thr?r.rcv:r.rcv2;}
   return{x:from[0],y:from[1],z:1.2,held:h};}
-function drawHit(){const r=hitp.r,path=r.path,b=ballAt(hitp.t),hi0=r.kind!=="foul"&&(r.kind==="hr"||(r.la>=18&&Math.hypot(r.landed.x,r.landed.y)>62));
-  if(b.fly){const pts=[];for(let j=Math.max(0,b.i-16);j<=b.i;j++)pts.push([path[j][1],path[j][2],path[j][3]+.15]);pts.push([b.x,b.y,b.z+.15]);trailDraw(pts,"255,240,200");
-    c.fillStyle="rgba(255,255,255,.35)";for(let j=0;j<b.i;j+=4){const q=path[j],p=pr(q[1],q[2],q[3]);if(p)c.fillRect(p[0]-1,p[1]-1,2,2);}}
+function drawHit(){const r=hitp.r,path=r.path,b=ballAt(hitp.t),hrz=(x,y,z)=>{if(r.kind!=="hr")return z;const d=Math.hypot(x,y)-FR(Math.atan2(x,y));return d>0?z+d*.55:z;},hi0=r.kind!=="foul"&&(r.kind==="hr"||(r.la>=18&&Math.hypot(r.landed.x,r.landed.y)>62));
+  if(b.fly){const pts=[];for(let j=Math.max(0,b.i-16);j<=b.i;j++)pts.push([path[j][1],path[j][2],hrz(path[j][1],path[j][2],path[j][3])+.15]);pts.push([b.x,b.y,hrz(b.x,b.y,b.z)+.15]);trailDraw(pts,"255,240,200");
+    c.fillStyle="rgba(255,255,255,.35)";for(let j=0;j<b.i;j+=4){const q=path[j],p=pr(q[1],q[2],hrz(q[1],q[2],q[3]));if(p)c.fillRect(p[0]-1,p[1]-1,2,2);}}
   const L=r.landed;if(r.kind!=="foul"&&r.kind!=="hr"&&hitp.t>=L.t){const tt=hitp.t-L.t,rad=1.2+Math.min(tt,1.5)*2.5,ring=[];for(let q=0;q<=24;q++){const an=q/24*Math.PI*2;ring.push([L.x+Math.cos(an)*rad,L.y+Math.sin(an)*rad,0]);}line3(ring,"rgba(253,224,71,"+Math.max(0,.9-tt*.4)+")",3);}
   const ty=Math.atan2(-(b.x-cam.x),(b.y-cam.y)),dy=((ty-cam.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;cam.yaw+=dy*.05;if(!hi0)cam.z+=((role==="bat"?3.6:3.2)-cam.z)*.03;
   if(role==="pit"&&!hi0){cam.F+=(800-cam.F)*.05;cam.hz+=(130-cam.hz)*.05;}
@@ -588,7 +589,7 @@ function drawHit(){const r=hitp.r,path=r.path,b=ballAt(hitp.t),hi0=r.kind!=="fou
    else{const pp=pr(b.x,b.y,b.z+.15),hb=role==="bat"?CAMB.hz:130;if(pp&&b.fly!==false){if(pp[1]<85)cam.hz=Math.min(hb+260,cam.hz+(85-pp[1])*.14);else if(pp[1]>190)cam.hz=Math.max(hb,cam.hz-(pp[1]-190)*.05);}}}
   if(b.held!==undefined){const X=fpos(b.held),pp=glovePt(X[0],X[1],fpose(b.held),role!=="pit");if(pp)ball2D(pp[0],pp[1],pp[2]);}
   else if(r.fa&&r.fa.i!==undefined&&hitp.t>=r.fa.t-.16&&hitp.t<r.fa.t){const X=fpos(r.fa.i),pp=glovePt(X[0],X[1],fpose(r.fa.i),role!=="pit"),p3=pr(b.x,b.y,b.z+.15),w=(hitp.t-(r.fa.t-.16))/.16;if(pp&&p3)ball2D(lerp(p3[0],pp[0],w),lerp(p3[1],pp[1],w),pp[2]);else drawBall(b.x,b.y,b.z+.15,{spin:tm*30});}
-  else if(!(r.kind==="hr"&&Math.hypot(b.x,b.y)>FR(Math.atan2(b.x,b.y))+1&&b.z<3.2+Math.max(0,Math.hypot(b.x,b.y)-FR(Math.atan2(b.x,b.y))-1)*.63))drawBall(b.x,b.y,b.z+.15,{spin:tm*30});}
+  else if(!(r.kind==="hr"&&hitp.t>r.hrT+1.9))drawBall(b.x,b.y,hrz(b.x,b.y,b.z)+.15,{spin:tm*30});}
 /* ===== 사운드(합성) ===== */
 let AC=null,MG=null,mute=false;
 function au(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.9;MG.connect(AC.destination);}if(AC.state==="suspended")AC.resume();}catch(e){}return AC;}
