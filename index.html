@@ -3988,6 +3988,7 @@ function setFishBtn(){setFishAct();const b=$("fishBtn");if(!b)return;const can=f
   else if(fstate==="idle"&&nearClw(fp.x,fp.y)){b.textContent="🕹️ 오락실 들어가기";b.disabled=false;b.className="fbtn";}
   else if(fstate==="idle"&&nearPhb(fp.x,fp.y)){b.textContent="📸 인생네컷 들어가기";b.disabled=false;b.className="fbtn";}
   else if(fstate==="idle"&&nearBnk(fp.x,fp.y)){b.textContent="🏦 은행 들어가기";b.disabled=false;b.className="fbtn";}else if(fstate==="idle"&&nearOfb(fp.x,fp.y)){b.textContent="🏢 컴퍼니 들어가기";b.disabled=false;b.className="fbtn";}else if(fstate==="idle"&&nearLtb(fp.x,fp.y)){b.textContent="🎟️ 복권판매점 들어가기";b.disabled=false;b.className="fbtn";}
+  else if(fstate==="idle"&&typeof petActLabel==="function"&&(PET_AL=petActLabel())){const L=PET_AL,t=L[1]==="펫샵"?"🐾 펫샵 들어가기":L[1]==="알 맡기기"?"🥚 알 맡기기":L[1]==="알 없음"?"🥚 알이 없어요 (펫샵에서 사요)":L[1]==="데려가기"?"🐾 펫 데려가기":L[0]==="⏩"?`⏩ 부화가속권 쓰기 (남은 ${L[1]})`:`⏳ 부화까지 ${L[1]}`;b.textContent=t;b.disabled=L[2]==="off";b.className="fbtn"+(L[2]==="wait"?" wait":L[2]==="bite"?" bite":"");}
   else if(fstate==="idle"){b.textContent=can?"🎣 낚싯대 던지기":"🚶 강가로 가세요";b.disabled=!can;b.className="fbtn";}
   else if(fstate==="cast"||fstate==="wait"){b.textContent="… 입질 기다리는 중";b.disabled=false;b.className="fbtn wait";}
   else{b.textContent="❗ 지금 당겨!";b.disabled=false;b.className="fbtn bite";}}
@@ -6933,7 +6934,7 @@ let petHatchEv={};const PET_HATCH_MS=5200;
 const petHatchOn=(i,now)=>{const e=petHatchEv&&petHatchEv[i];if(!e||!e.t)return null;const a=now-e.t;return a>-800&&a<PET_HATCH_MS?e:null;};
 setInterval(()=>{try{petPenListen();}catch(e){}},1500);
 const petPenRect=i=>({x:14+(i%5)*68,y:80+Math.floor(i/5)*58,w:56,h:40});
-const PET_SHOP={x:196,y:314,w:80,h:56};
+const PET_SHOP={x:270,y:314,w:80,h:56};/* 맨 오른쪽 (낚시터와 겹치지 않게) */
 function petPenState(i,now){const p=petPens[i];if(!p||!p.o||!p.te)return "empty";now=now||bankNow();if(now<p.te)return "egg";if(now<p.te+PET_KEEP)return "done";return "empty";}
 function petKeepTxt(p,now){const ms=Math.max(0,p.te+PET_KEEP-now),h=Math.floor(ms/3600000);return h>=1?h+"시간":Math.max(1,Math.ceil(ms/60000))+"분";}
 function petMyPens(){let n=0;const now=bankNow();for(let i=0;i<PET_PEN_N;i++){const p=petPens[i];if(p&&p.o===myId&&petPenState(i,now)!=="empty")n++;}return n;}
@@ -7016,8 +7017,8 @@ function pvSign(c,x,y){c.fillStyle="#7c4a21";c.fillRect(x-1.5,y-26,3,27);c.fillS
   c.font="bold 6.5px 'Noto Sans KR',sans-serif";c.textAlign="center";c.fillStyle="#5b2f0e";c.fillText("펫샵 →",x+1,y-19.5);}
 function petVillageProps(people,c,t){const A=(y,f)=>people.push({y,f});
   A(352,()=>pvDogHouse(c,34,352));A(366,()=>pvBall(c,62,366,t));
-  A(352,()=>pvFountain(c,318,356,t));
-  for(const[x,y,k]of[[184,370,0],[290,372,1]])A(y,()=>pvTree(c,x,y,k,t));
+  A(352,()=>pvFountain(c,222,356,t));
+  for(const[x,y,k]of[[192,374,0]])A(y,()=>pvTree(c,x,y,k,t));
   for(const[x,y]of[[DOCK.x,336],[DOCK.x+DOCK.w,336]])A(y,()=>pvLamp(c,x,y,t));
   A(350,()=>pvSign(c,160,350));
   /* 날리는 꽃잎 */A(9999,()=>{for(let k=0;k<9;k++){const ph=(t/9000+k*.137)%1,x=((k*97+ph*420)%(FW+40))-20,y=60+ph*(FH-RV1-80)+Math.sin(t/700+k)*8;c.save();c.translate(x,y);c.rotate(t/600+k);c.fillStyle=k%3?"#fbcfe8":"#fff";c.beginPath();c.ellipse(0,0,2.6,1.4,0,0,7);c.fill();c.restore();}});}
