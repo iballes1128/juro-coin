@@ -1,37 +1,38 @@
 {
- "umwuc0gf45myyjy": {
-  "ac": "cape+bowtie+clownnose+antenna|c_sailor",
-  "ak": 0,
-  "au": "storm",
+ "umwvudf6y3kbzjk": {
+  "ac": "lantern+pearl+diamondtiara",
+  "ak": 2,
+  "au": "star",
   "av": 23,
   "bt": 0,
   "ch": 10,
   "cn": 1,
   "fa": 0,
   "fc": {
-   "i": 40,
-   "n": "삼치",
-   "t": 1796195848506,
-   "v": 1000
+   "i": 80,
+   "n": "보트⛵",
+   "t": 1796204967877,
+   "v": 10000
   },
-  "fd": -1,
+  "fd": 1,
   "fo": "",
-  "fs": "idle",
-  "fx": 204,
-  "fy": 127,
-  "lv": 22,
+  "fs": "away",
+  "fx": 129,
+  "fy": 476,
+  "lv": 18,
   "mo": 0,
   "mr": "",
-  "name": "츄",
-  "np": "galaxy",
+  "name": "서세",
+  "np": "diamond",
   "od": 0,
   "ox": 0,
   "oy": 0,
-  "rl": 57,
+  "pt": "",
+  "rl": 50,
   "sk": 0,
-  "t": 1796195887347,
-  "tt": "전설의 강태공",
-  "wg": "",
+  "t": 1796205332487,
+  "tt": "소비 요정",
+  "wg": "fairy",
   "wh": ""
  },
  "umx1y52cughda33": {
@@ -107,19 +108,5 @@
   "tt": "",
   "wg": "",
   "wh": ""
- },
- "umx29yi5s4hbzn0": {
-  "ac": "",
-  "ak": 0,
-  "au": "",
-  "av": 23,
-  "ch": 7,
-  "cn": 1,
-  "lv": 8,
-  "name": "난구",
-  "np": "",
-  "t": 1796195674279,
-  "tt": "",
-  "wg": ""
  }
 }
