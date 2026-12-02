@@ -2398,7 +2398,7 @@ const boatList=()=>BOAT_RK.filter(boatOwned);
 const myBoat=()=>{const L=boatList();if(!L.length)return 0;const sl=me?(me.boatSel|0):0;return sl&&L.includes(sl)?sl:L[0];};
 const SEA_EXT=230,seaTop=()=>-SEA_EXT,SEA_ISL=[[300,-190,30,1],[40,-110,24,1],[250,-80,15,0],[60,-200,12,0]];/* 🌊 위쪽 먼바다 (지금은 관리자만) */
 const BH={x:DOCK.x+DOCK.w+56,y:88},BOAT_X0=22,boatY0=()=>54+seaTop()*.87;
-const boatOK=(x,y)=>x>=BOAT_X0&&x<=FW-24&&y>=boatY0()&&y<=RIVER-8;
+const boatOK=(x,y)=>fArea?(!evIn&&boatOK1(x,y)):(x>=BOAT_X0&&x<=FW-24&&y>=boatY0()&&y<=RIVER-8);
 const boatBob=t=>Math.sin(t/650)*1.4;
 function fDrawErr(e){if(!fDrawErr.n){fDrawErr.n=1;try{console.error("광장 그리기 오류",e);}catch(_){}}}
 function boatStep(dt,t,noIn){const bv=fBV;let SP=.085,ix=0,iy=0;
@@ -2408,8 +2408,9 @@ function boatStep(dt,t,noIn){const bv=fBV;let SP=.085,ix=0,iy=0;
     else if(fp.tx!=null){const dx=fp.tx-fp.x,dy=fp.ty-fp.y,d=Math.hypot(dx,dy);if(d<5){fp.tx=null;}else{const k=Math.min(1,d/110);ix=dx/d*k;iy=dy/d*k;}}}
   {const hold=fBoostHold||fKeys.Shift,want=hold&&(ix||iy)&&fGas>0&&!noIn;if(want){fGas=Math.max(0,fGas-34*dt/1000);if(!fGas)fBoostHold=0;SP*=1.8;}else fGas=Math.min(100,fGas+(hold?0:20)*dt/1000);if(want!==!!fBs){fBs=want?1:0;}}
   const a=1-Math.exp(-dt/(fp.tx!=null?260:(ix||iy)?420:700));bv.x+=(ix*SP-bv.x)*a;bv.y+=(iy*SP-bv.y)*a;
-  let nx=fp.x+bv.x*dt,ny=fp.y+bv.y*dt;const X0=BOAT_X0,X1=FW-24,Y0=boatY0(),Y1=RIVER-8;if(nx<X0){nx=X0;if(bv.x<0)bv.x=0;}else if(nx>X1){nx=X1;if(bv.x>0)bv.x=0;}if(ny<Y0){ny=Y0;if(bv.y<0)bv.y=0;}else if(ny>Y1){ny=Y1;if(bv.y>0)bv.y=0;}
-  for(const q of SEA_ISL){const rx=q[2]*1.1+16,ry=q[2]*.6+9,ex=(nx-q[0])/rx,ey=(ny-q[1])/ry,d=Math.hypot(ex,ey);if(d<1){const ux=d>1e-4?ex/d:0,uy=d>1e-4?ey/d:-1;nx=q[0]+ux*rx;ny=q[1]+uy*ry;let gx=ux/rx,gy=uy/ry;const gl=Math.hypot(gx,gy);gx/=gl;gy/=gl;const vn=bv.x*gx+bv.y*gy;if(vn<0){bv.x-=vn*gx;bv.y-=vn*gy;}}}
+  let nx=fp.x+bv.x*dt,ny=fp.y+bv.y*dt;const A1=fArea&&!evIn,X0=A1?22:BOAT_X0,X1=FW-24,Y0=A1?SH1+16:boatY0(),Y1=A1?FH-14:RIVER-8;if(nx<X0){nx=X0;if(bv.x<0)bv.x=0;}else if(nx>X1){nx=X1;if(bv.x>0)bv.x=0;}if(ny<Y0){ny=Y0;if(bv.y<0)bv.y=0;}else if(ny>Y1){ny=Y1;if(bv.y>0)bv.y=0;}
+  if(A1&&nx>DOCK.x-20&&nx<DOCK.x+DOCK.w+20){nx=fp.x<DOCK.x+DOCK.w/2?DOCK.x-20:DOCK.x+DOCK.w+20;bv.x=0;}
+  for(const q of (A1?[]:SEA_ISL)){const rx=q[2]*1.1+16,ry=q[2]*.6+9,ex=(nx-q[0])/rx,ey=(ny-q[1])/ry,d=Math.hypot(ex,ey);if(d<1){const ux=d>1e-4?ex/d:0,uy=d>1e-4?ey/d:-1;nx=q[0]+ux*rx;ny=q[1]+uy*ry;let gx=ux/rx,gy=uy/ry;const gl=Math.hypot(gx,gy);gx/=gl;gy/=gl;const vn=bv.x*gx+bv.y*gy;if(vn<0){bv.x-=vn*gx;bv.y-=vn*gy;}}}
   fp.x=nx;fp.y=ny;if(Math.abs(bv.x)>.006)fp.dir=bv.x>0?1:-1;
   fBoatTilt+=((bv.x/SP)*.13-fBoatTilt)*Math.min(1,dt/180);
   if(Math.hypot(bv.x,bv.y)>.02&&t-fWakeT>110){fWakeT=t;fWake.push({x:fp.x-bv.x*70,y:fp.y+5,t});if(fWake.length>40)fWake.shift();}}
@@ -2427,8 +2428,8 @@ function fishArea(n,t){fArea=n;evUpd();fp.x=DOCK.x+DOCK.w/2;fCam=camT();fCamY=ca
 function boatPick(L){const cur=myBoat();const bg=modal(`<div style="font-size:16px;font-weight:900;margin-bottom:10px">🚤 어떤 보트를 탈까요?</div>${L.map(i=>`<button data-b="${i}" style="display:flex;align-items:center;gap:10px;width:100%;padding:12px;border-radius:12px;background:var(--card2);margin-bottom:6px;text-align:left;${i===cur?"outline:2px solid var(--acc);":""}"><span style="font-size:22px">${BOAT_IC[i]}</span><span style="flex:1;font-weight:800;font-size:13.5px">${BOAT_NM[i].replace(" (2인승)","")}</span>${isTwin(i)?'<span style="font-size:11px;color:#67e8f9;font-weight:900">2인승</span>':""}</button>`).join("")}<button id="bpX" style="width:100%;padding:11px 0;border-radius:11px;background:var(--card2);color:var(--sub);font-weight:800;margin-top:2px">취소</button>`);
   bg.onclick=e=>{if(e.target===bg||e.target.id==="bpX"){bg.remove();return;}const b=e.target.closest("[data-b]");if(b){bg.remove();boatBoard(+b.dataset.b);}};}
 function boatBoard(id){if(fBoat||fRide)return;const L=boatList();if(!L.length)return toast("🚤 보트가 없어요 (오락실 인형 뽑기 룰렛에서 나와요)");if(fstate!=="idle")return toast("낚시 중에는 탈 수 없어요");if(!id){if(L.length>1)return boatPick(L);id=L[0];}if(!L.includes(id))return;if((me.boatSel|0)!==id){me.boatSel=id;try{saveMe();}catch(e){}}
-  fBoat=id;fBV.x=0;fBV.y=0;fBoatTilt=0;fp.x=Math.max(BOAT_X0+8,Math.min(FW-34,fp.x));fp.y=92;fp.tx=null;fp.via=null;fp.dir=1;fFloat.push({a:fArea,x:fp.x,y:fp.y,s:"🚤 출발!",t:performance.now(),c:"#bae6fd"});fLastSent="";setFishBtn();}
-function boatLeave(){if(!fBoat&&!fRide)return;if(fstate!=="idle")return toast("낚시 중에는 내릴 수 없어요");fBoat=0;fRide="";fBV.x=0;fBV.y=0;if(fp.x>=DOCK.x-26&&fp.x<=DOCK.x+DOCK.w+26){fp.x=DOCK.x+DOCK.w-14;fp.y=Math.max(DOCK.y+24,Math.min(RIVER+6,fp.y));}else{fp.x=Math.max(20,Math.min(FW-20,fp.x));fp.y=RIVER+22;}fp.tx=null;fp.via=null;fLastSent="";setFishBtn();}
+  fBoat=id;fBV.x=0;fBV.y=0;fBoatTilt=0;if(fArea){if(evIn){fBoat=0;return;}fp.x=Math.max(30,Math.min(FW-34,fp.x));if(fp.x>DOCK.x-22&&fp.x<DOCK.x+DOCK.w+22)fp.x=fp.x<DOCK.x+DOCK.w/2?DOCK.x-24:DOCK.x+DOCK.w+24;fp.y=SH1+40;}else{fp.x=Math.max(BOAT_X0+8,Math.min(FW-34,fp.x));fp.y=92;}fp.tx=null;fp.via=null;fp.dir=1;fFloat.push({a:fArea,x:fp.x,y:fp.y,s:"🚤 출발!",t:performance.now(),c:"#bae6fd"});fLastSent="";setFishBtn();}
+function boatLeave(){if(!fBoat&&!fRide)return;if(fstate!=="idle")return toast("낚시 중에는 내릴 수 없어요");fBoat=0;fRide="";fBV.x=0;fBV.y=0;if(fArea){fp.x=Math.max(20,Math.min(FW-20,fp.x));fp.y=SH1-12;}else if(fp.x>=DOCK.x-26&&fp.x<=DOCK.x+DOCK.w+26){fp.x=DOCK.x+DOCK.w-14;fp.y=Math.max(DOCK.y+24,Math.min(RIVER+6,fp.y));}else{fp.x=Math.max(20,Math.min(FW-20,fp.x));fp.y=RIVER+22;}fp.tx=null;fp.via=null;fLastSent="";setFishBtn();}
 /* 🐉 2인승 보트(흑룡선): 뒷자리 동승 — 가까이 있는 사람이 누르면 운전자 뒤에 앉아요 (한 명만) */
 const dragonRider=o=>{for(const id in fOthers){const q=fOthers[id];if(q&&q.bt===BT_RIDE&&q.fs!=="away"&&Math.hypot(q.x-(o.x-24),q.y-o.y)<22)return id;}return"";};
 function driverOf(o){let best=null,bd=60;if(isTwin(fBoat)){const d=Math.hypot(o.x-(fp.x-24),o.y-fp.y);if(d<bd){bd=d;best={x:fp.x,y:fp.y,tl:fBoatTilt};}}for(const id in fOthers){const q=fOthers[id];if(!q||q===o||!isTwin(q.bt)||q.fs==="away"||(q.fa|0)!==(o.fa|0))continue;const d=Math.hypot(o.x-(q.x-24),o.y-q.y);if(d<bd){bd=d;best=q;}}return best;}
@@ -2566,14 +2567,15 @@ function boatSwFront(c,t){
   /* 하트 방울 */for(let k=0;k<4;k++){const ph=((t/700+k/4)%1),hx=-26+k*12+Math.sin(t/300+k*2)*2,hy=-12-ph*14;c.globalAlpha=Math.sin(ph*3.14)*.9;c.fillStyle="#fb7185";c.beginPath();c.moveTo(hx,hy+2.2);c.bezierCurveTo(hx-4,hy-.6,hx-2,hy-3,hx,hy-1);c.bezierCurveTo(hx+2,hy-3,hx+4,hy-.6,hx,hy+2.2);c.fill();}c.globalAlpha=1;
 }
 const inShop=(x,y)=>(x>NTS.x-6&&x<NTS.x+NTS.w+6&&y>NTS.y-4&&y<NTS.y+NTS.h+4)||(x>CAS.x-6&&x<CAS.x+CAS.w+6&&y>CAS.y-4&&y<CAS.y+CAS.h+4)||(x>SHOP.x-6&&x<SHOP.x+SHOP.w+6&&y>SHOP.y-4&&y<SHOP.y+SHOP.h+4)||(x>CLB.x-6&&x<CLB.x+CLB.w+6&&y>CLB.y-4&&y<CLB.y+CLB.h+4)||(x>PHB.x-6&&x<PHB.x+PHB.w+6&&y>PHB.y-4&&y<PHB.y+PHB.h+4)||(x>BNK.x-6&&x<BNK.x+BNK.w+6&&y>BNK.y-4&&y<BNK.y+BNK.h+4)||(x>OFB.x-6&&x<OFB.x+OFB.w+6&&y>OFB.y-4&&y<OFB.y+OFB.h+4)||(x>LTB.x-6&&x<LTB.x+LTB.w+6&&y>LTB.y-4&&y<LTB.y+LTB.h+4);
-const RV1=58;/* 건너편: 아래쪽 강 높이 */
+const RV1=128,SH1=FH-RV1;/* 건너편: 아래쪽 강 높이 (넓게) */
+const boatOK1=(x,y)=>x>=22&&x<=FW-24&&y>=SH1+16&&y<=FH-14&&!(x>DOCK.x-20&&x<DOCK.x+DOCK.w+20);
 const walk1=(x,y)=>evIn?evWalk(x,y):x>=10&&x<=FW-10&&y>=76&&y<=FH-12&&(y<FH-RV1-2||(x>=DOCK.x+6&&x<=DOCK.x+DOCK.w-6))&&!(typeof petShopBlk==="function"&&petShopBlk(x,y));
-const inDock=(x,y)=>!pirBlk()&&x>=DOCK.x+6&&x<=DOCK.x+DOCK.w-6&&y>=DOCK.y+(isOwner||bridgeAll?16:42)&&y<=RIVER+16;
+const inDock=(x,y)=>!fArea&&!pirBlk()&&x>=DOCK.x+6&&x<=DOCK.x+DOCK.w-6&&y>=DOCK.y+(isOwner||bridgeAll?16:42)&&y<=RIVER+16;
 const walkable=(x,y)=>!inShop(x,y)&&x>=10&&x<=FW-10&&y<=FH-12&&(y>=RIVER+14||inDock(x,y));
-function fishSpot(x,y){if(fArea)return false;if(inDock(x,y))return y<RIVER-6;return y<=RIVER+34&&!(x>DOCK.x-12&&x<DOCK.x+DOCK.w+12);}
+function fishSpot(x,y){if(fArea){if(evIn)return false;if(x>=DOCK.x+6&&x<=DOCK.x+DOCK.w-6&&y>=SH1+6)return true;return y>=SH1-28&&!(x>DOCK.x-12&&x<DOCK.x+DOCK.w+12);}if(inDock(x,y))return y<RIVER-6;return y<=RIVER+34&&!(x>DOCK.x-12&&x<DOCK.x+DOCK.w+12);}
 let evOn=false,evIn=false;const EW=720,EH=360;
 let bridgeAll=false,bridgeOpen=false,fGateT=-9999,fArea=0,fAreaT=-9999,fBoat=0,fRide="",fBV={x:0,y:0},fBoatTilt=0,fWake=[],fWakeT=0;
-let fCam=0,fCamY=0;const camT=()=>evIn?0:Math.max(0,Math.min(FW-VW,fp.x-VW/2)),camTY=()=>{if(evIn)return 0;const f=Math.max(0,Math.min(FH-VH,fp.y-VH/2)),r=Math.max(0,Math.min(1,(RIVER+60-fp.y)/80));let y=seaTop()*r+f*(1-r);{const p=pirTime();if(p&&p.t>-2&&p.t<PIR_T+4){const r2=Math.max(0,Math.min(1,(300-fp.y)/60));y=y*(1-r2)+Math.min(y,p.lx?-128:-86)*r2;}}return y;};
+let fCam=0,fCamY=0;const camT=()=>evIn?0:Math.max(0,Math.min(FW-VW,fp.x-VW/2)),camTY=()=>{if(evIn)return 0;if(fArea)return Math.max(0,Math.min(FH-VH,fp.y-VH/2));const f=Math.max(0,Math.min(FH-VH,fp.y-VH/2)),r=Math.max(0,Math.min(1,(RIVER+60-fp.y)/80));let y=seaTop()*r+f*(1-r);{const p=pirTime();if(p&&p.t>-2&&p.t<PIR_T+4){const r2=Math.max(0,Math.min(1,(300-fp.y)/60));y=y*(1-r2)+Math.min(y,p.lx?-128:-86)*r2;}}return y;};
 let fp={x:120,y:300,dir:1,walk:0,tx:null,ty:null},fstate="idle",fT=0,fBite=0,fBob={x:0,y:0},fKeys={},fCv=null,fCtx=null,fRaf=0,fLastSend=0,fLastSent="",fScale=1,fOthers={},fFloat=[],fRes=null,fTab="dex";
 const DECOR=(()=>{const r=mulberry(777),a=[{t:"bush",x:160,y:205,c:.4},{t:"bush",x:196,y:410,c:.6}];
   a.push({t:"shop",x:SHOP.x,y:SHOP.y+SHOP.h});a.push({t:"nts",x:NTS.x,y:NTS.y+NTS.h});a.push({t:"cas",x:CAS.x,y:CAS.y+CAS.h});a.push({t:"clw",x:CLB.x,y:CLB.y+CLB.h});a.push({t:"phb",x:PHB.x,y:PHB.y+PHB.h});a.push({t:"bnk",x:BNK.x,y:BNK.y+BNK.h});a.push({t:"ofb",x:OFB.x,y:OFB.y+OFB.h});a.push({t:"ltb",x:LTB.x,y:LTB.y+LTB.h});for(let i=0;i<14;i++){const fx=20+r()*320,fy=RIVER+40+r()*(FH-RIVER-60),fc=r();if(fx>RZ.x-8&&fx<RZ.x+RZ.w+8&&fy>RZ.y-8&&fy<RZ.y+RZ.h+16)continue;if(fx>NTS.x-10&&fx<NTS.x+NTS.w+10&&fy>NTS.y-24&&fy<NTS.y+NTS.h+10)continue;if(fx>CAS.x-10&&fx<CAS.x+CAS.w+10&&fy>CAS.y-24&&fy<CAS.y+CAS.h+10)continue;if(fx>CLB.x-10&&fx<CLB.x+CLB.w+10&&fy>CLB.y-24&&fy<CLB.y+CLB.h+10)continue;if(fx>PHB.x-10&&fx<PHB.x+PHB.w+10&&fy>PHB.y-24&&fy<PHB.y+PHB.h+10)continue;if(fx>BNK.x-10&&fx<BNK.x+BNK.w+10&&fy>BNK.y-24&&fy<BNK.y+BNK.h+10)continue;if(fx>OFB.x-10&&fx<OFB.x+OFB.w+10&&fy>OFB.y-24&&fy<OFB.y+OFB.h+10)continue;if(fx>LTB.x-10&&fx<LTB.x+LTB.w+10&&fy>LTB.y-24&&fy<LTB.y+LTB.h+10)continue;a.push({t:"flower",x:fx,y:fy,c:fc});}return a.sort((a,b)=>a.y-b.y);})();
@@ -3377,17 +3379,24 @@ function fishDraw1(t){const c=fCtx,SH=FH-RV1;
   c.fillStyle="rgba(255,255,255,.06)";for(let i=0;i<34;i++){const r=mulberry(i*17)();c.fillRect((i*47)%FW,20+((i*89)%(SH-60)),2,4+r*3);}
   /* 강 (원래 지역의 위아래 대칭: 아래쪽에 조금) */
   const wg=c.createLinearGradient(0,SH,0,FH);wg.addColorStop(0,"#2f86b5");wg.addColorStop(1,"#1d5f8a");c.fillStyle=wg;c.fillRect(0,SH-4,FW,RV1+4);
-  c.strokeStyle="rgba(255,255,255,.16)";c.lineWidth=1.2;for(let i=0;i<6;i++){const y=SH+10+i*9,o=(t/40+i*37)%(FW+60)-30;c.beginPath();c.moveTo(o,y);c.quadraticCurveTo(o+8,y-3,o+16,y);c.stroke();c.beginPath();c.moveTo((o+170)%(FW+60)-30,y+5);c.quadraticCurveTo((o+178)%(FW+60)-30,y+2,(o+186)%(FW+60)-30,y+5);c.stroke();}
+  c.strokeStyle="rgba(255,255,255,.16)";c.lineWidth=1.2;for(let i=0;i<13;i++){const y=SH+10+i*9,o=(t/40+i*37)%(FW+60)-30;c.beginPath();c.moveTo(o,y);c.quadraticCurveTo(o+8,y-3,o+16,y);c.stroke();c.beginPath();c.moveTo((o+170)%(FW+60)-30,y+5);c.quadraticCurveTo((o+178)%(FW+60)-30,y+2,(o+186)%(FW+60)-30,y+5);c.stroke();}
   c.fillStyle="#d9c38a";c.beginPath();c.moveTo(0,SH-22);c.lineTo(FW,SH-22);c.lineTo(FW,SH-2);for(let x=FW;x>=0;x-=20)c.lineTo(x,SH-2+Math.sin(x/23)*3);c.closePath();c.fill();
   /* 땅 위 길 + 광장 */
-  c.fillStyle="#cdb27a";c.fillRect(DOCK.x+4,SH-128,DOCK.w-8,128);
+  c.fillStyle="#cdb27a";c.fillRect(DOCK.x+4,SH-60,DOCK.w-8,60);
   /* 다리: 땅에서 강을 건너 아래 끝까지 (조금만 건너면 땅) */
   {const y0=SH-16,h=FH-y0;c.fillStyle="rgba(0,0,0,.18)";c.fillRect(DOCK.x+4,y0+6,DOCK.w,h);c.fillStyle="#7a5230";c.fillRect(DOCK.x,y0,DOCK.w,h);c.fillStyle="#5c3d22";c.fillRect(DOCK.x,y0,3,h);c.fillRect(DOCK.x+DOCK.w-3,y0,3,h);c.strokeStyle="#5c3d22";c.lineWidth=1;for(let y=y0+6;y<FH;y+=8){c.beginPath();c.moveTo(DOCK.x,y);c.lineTo(DOCK.x+DOCK.w,y);c.stroke();}
-    c.fillStyle="#4a301b";for(const py of[y0+2,y0+36,y0+70]){c.fillRect(DOCK.x-3,py-2,6,10);c.fillRect(DOCK.x+DOCK.w-3,py-2,6,10);}}
+    c.fillStyle="#4a301b";for(let py=y0+2;py<FH;py+=34){c.fillRect(DOCK.x-3,py-2,6,10);c.fillRect(DOCK.x+DOCK.w-3,py-2,6,10);}}
   try{petVillageGround(c,t);}catch(e){}
-  const people=[];const tr=mulberry(4242);for(let i=0;i<16;i++){const tx=14+tr()*(FW-28),ty=90+tr()*(FH-RV1-170);if(typeof petTreeOk==="function"&&!petTreeOk(tx,ty))continue;if(tx>DOCK.x-14&&tx<DOCK.x+DOCK.w+14)continue;people.push({y:ty,f:()=>{c.fillStyle="rgba(0,0,0,.2)";c.beginPath();c.ellipse(tx,ty+2,13,4.5,0,0,7);c.fill();c.fillStyle="#6b4423";c.fillRect(tx-3,ty-14,6,15);c.fillStyle="#2f8a45";c.beginPath();c.arc(tx,ty-22,14,0,7);c.fill();c.fillStyle="#3aa557";c.beginPath();c.arc(tx-4,ty-26,9,0,7);c.fill();}});}
-  people.push({y:fp.y,f:()=>drawPerson(c,fp.x,fp.y,myName(),chOf(myId),fp.dir,fp.tx!=null||fKeysOn()||!!fJoyV,null,"idle",true,t)});
-  for(const id in fOthers){const o=fOthers[id];if((o.fa|0)!==fArea||o.fs==="away")continue;people.push({y:o.y,f:()=>{if(o.fo)c.globalAlpha=.42;drawPerson(c,o.x,o.y,o.name,chOf(id),o.dir||1,o.walk,null,"idle",false,t);if(o.fo){c.globalAlpha=1;ofGhostTag(c,o.x,o.y);}}});}
+  const people=[];const tr=mulberry(4242);for(let i=0;i<16;i++){const tx=14+tr()*(FW-28),ty=90+tr()*(SH1-170);if(typeof petTreeOk==="function"&&!petTreeOk(tx,ty))continue;if(tx>DOCK.x-14&&tx<DOCK.x+DOCK.w+14)continue;people.push({y:ty,f:()=>{c.fillStyle="rgba(0,0,0,.2)";c.beginPath();c.ellipse(tx,ty+2,13,4.5,0,0,7);c.fill();c.fillStyle="#6b4423";c.fillRect(tx-3,ty-14,6,15);c.fillStyle="#2f8a45";c.beginPath();c.arc(tx,ty-22,14,0,7);c.fill();c.fillStyle="#3aa557";c.beginPath();c.arc(tx-4,ty-26,9,0,7);c.fill();}});}
+  if(fBoat)people.push({y:fp.y+.2,f:()=>boatFront(c,fp.x,fp.y,t,fBoat,fBoatTilt)});
+  people.push({y:fp.y,f:()=>{const fishing=fstate!=="idle";const rx=fp.x+fp.dir*18,ry=fp.y-36;if(fishing&&fstate!=="cast")drawLine(c,rx,ry,fBob.x,fBob.y,fstate==="bite",t);
+    if(fstate==="cast"){const k=Math.min(1,(t-fT)/500);drawLine(c,rx,ry,rx+(fBob.x-rx)*k,ry+(fBob.y-ry)*k,false,t);}
+    if(fBoat||fRide){c.save();c.translate(fp.x,fp.y+6+boatBob(t));c.rotate(fBoatTilt);c.scale(1,.85);c.translate(-fp.x,-fp.y);}
+    drawPerson(c,fp.x,fp.y,myName(),chOf(myId),fp.dir,!fBoat&&!fRide&&(fp.tx!=null||fKeysOn()||!!fJoyV),fishing?{x0:rx,y0:ry}:null,fstate,true,t);if(fBoat||fRide)c.restore();}});
+  for(const id in fOthers){const o=fOthers[id];if((o.fa|0)!==fArea||o.fs==="away")continue;if(o.bt&&o.bt<BT_RIDE)people.push({y:o.y+.2,f:()=>boatFront(c,o.x,o.y,t,o.bt,o.tl)});
+    people.push({y:o.y,f:()=>{if(o.fo)c.globalAlpha=.42;if(o.bt){c.save();c.translate(o.x,o.y+6+boatBob(t));c.rotate(o.tl||0);c.scale(1,.85);c.translate(-o.x,-o.y);}
+      if(o.fs&&o.fs!=="idle"&&!o.fo){const bx=fishBobX(o.x,o.y,o.dir||1),by=fishBobY(o.x,o.y);drawLine(c,o.x+(o.dir||1)*18,o.y-36,bx,by,o.fs==="bite",t);drawPerson(c,o.x,o.y,o.name,chOf(id),o.dir||1,false,{x0:o.x+(o.dir||1)*18,y0:o.y-36},o.fs,false,t);}
+      else drawPerson(c,o.x,o.y,o.name,chOf(id),o.dir||1,o.bt?false:o.walk,null,"idle",false,t);if(o.bt)c.restore();if(o.fo){c.globalAlpha=1;ofGhostTag(c,o.x,o.y);}}});}
   try{petPeople(people,c,t);}catch(e){}
   people.sort((a,b)=>a.y-b.y).forEach(p=>{c.save();try{p.f();}catch(e){fDrawErr(e);}c.restore();});
   emoSign(c,"🌉","다리를 건너면 주로 광장",DOCK.x+DOCK.w/2,SH-40,"bold 9px 'Noto Sans KR',sans-serif","#fff","rgba(0,0,0,.4)",18);
@@ -3465,8 +3474,8 @@ function fishDrawW(t){const c=fCtx;if(fArea)return fishDraw1(t);
   if(fstate==="idle"&&!(fBubbles[myId]&&Date.now()-fBubbles[myId].t<5000)){const pd=onPad(fp.x,fp.y);const tip=nearNpc(fp.x,fp.y)?(TOUCH?"🎁 버튼으로 연승 보상 받기":"스페이스: 연승 보상 받기"):nearFmk(fp.x,fp.y)?(TOUCH?"🐟 버튼으로 어시장 열기":"스페이스: 어시장 열기"):nearShop(fp.x,fp.y)?(TOUCH?"🐟 버튼으로 어시장 열기":"스페이스: 어시장 열기"):nearNts(fp.x,fp.y)?(TOUCH?"🏛️ 버튼으로 국세청 들어가기":"스페이스: 국세청 들어가기"):nearCas(fp.x,fp.y)?(TOUCH?"🎰 버튼으로 도박장 들어가기":"스페이스: 도박장 들어가기"):nearClw(fp.x,fp.y)?(TOUCH?"🕹️ 버튼으로 오락실 들어가기":"스페이스: 오락실 들어가기"):nearPhb(fp.x,fp.y)?(TOUCH?"📸 버튼으로 인생네컷 들어가기":"스페이스: 인생네컷 들어가기"):nearBnk(fp.x,fp.y)?(TOUCH?"🏦 버튼으로 은행 들어가기":"스페이스: 은행 들어가기"):nearOfb(fp.x,fp.y)?(TOUCH?"🏢 버튼으로 컴퍼니 들어가기":"스페이스: 컴퍼니 들어가기"):nearLtb(fp.x,fp.y)?(TOUCH?"🎟️ 버튼으로 복권판매점 들어가기":"스페이스: 복권판매점 들어가기"):(fishSpot(fp.x,fp.y)?(TOUCH?"🎣 버튼으로 던지기":"스페이스: 낚싯대 던지기"):"");if(tip){c.font="bold 10px 'Noto Sans KR',sans-serif";c.fillStyle="rgba(255,255,255,.92)";c.textAlign="center";const tw2=c.measureText(tip).width/2+4;c.fillText(tip,Math.max(tw2,Math.min(FW-tw2,fp.x)),fp.y+16);}}
   if(fstate==="bite"&&!TOUCH){c.font="bold 12px 'Noto Sans KR',sans-serif";c.fillStyle="#ff4757";c.textAlign="center";c.fillText("스페이스!",fp.x,fp.y+18);}}
 const TOUCH=matchMedia("(hover:none),(pointer:coarse)").matches;
-const fishBobY=(x,y)=>boatOK(x,y)&&!inDock(x,y)?y+2:inDock(x,y)?Math.max(14,y-10):Math.max(14,RIVER-48);
-const fishBobX=(x,y,dir)=>boatOK(x,y)&&!inDock(x,y)?Math.max(12,Math.min(FW-12,x+dir*34)):inDock(x,y)?(x<DOCK.x+DOCK.w/2?DOCK.x-34:DOCK.x+DOCK.w+34):x+dir*4;
+const fishBobY=(x,y)=>fArea?(boatOK(x,y)?y+2:(x>=DOCK.x+6&&x<=DOCK.x+DOCK.w-6&&y>=SH1+6)?y:Math.min(FH-10,SH1+34)):boatOK(x,y)&&!inDock(x,y)?y+2:inDock(x,y)?Math.max(14,y-10):Math.max(14,RIVER-48);
+const fishBobX=(x,y,dir)=>fArea?(boatOK(x,y)?Math.max(12,Math.min(FW-12,x+dir*34)):(x>=DOCK.x+6&&x<=DOCK.x+DOCK.w-6&&y>=SH1+6)?(x<DOCK.x+DOCK.w/2?DOCK.x-26:DOCK.x+DOCK.w+26):x+dir*4):boatOK(x,y)&&!inDock(x,y)?Math.max(12,Math.min(FW-12,x+dir*34)):inDock(x,y)?(x<DOCK.x+DOCK.w/2?DOCK.x-34:DOCK.x+DOCK.w+34):x+dir*4;
 let fBubbles={};function fishBubble(id,text){if(!id)return;fBubbles[id]={text:String(text).slice(0,60),t:Date.now()};}
 function drawBubble(c,x,y,text){c.font="8.5px 'Noto Sans KR',sans-serif";const words=[...text],lines=[];let cur="";for(const ch of words){if(c.measureText(cur+ch).width>110){lines.push(cur);cur=ch;}else cur+=ch;}if(cur)lines.push(cur);const ls=lines.slice(0,3),w=Math.max(...ls.map(l=>c.measureText(l).width))+10,h=ls.length*12+6,bx=Math.max(4,Math.min(FW-w-4,x-w/2)),by=y-58-h;
   c.fillStyle="rgba(255,255,255,.95)";c.beginPath();c.roundRect(bx,by,w,h,8);c.fill();c.beginPath();c.moveTo(x-5,by+h);c.lineTo(x+5,by+h);c.lineTo(x,by+h+6);c.fill();c.fillStyle="#111";c.textAlign="left";ls.forEach((l,i)=>c.fillText(l,bx+5,by+12.5+i*12));c.textAlign="center";}
@@ -3795,7 +3804,7 @@ function fishStep(dt,t){
   if(!(fstate==="idle"&&!fBoat&&!fRide))motoStep(dt,0);else if(!(fKeys.ArrowLeft||fKeys.ArrowRight||fKeys.ArrowUp||fKeys.ArrowDown||fKeys.w||fKeys.a||fKeys.s||fKeys.d||fJoyV||fp.tx!=null))motoStep(dt,0);motoBtnUpd();
   autoBtnUpd();
   {const B=$("fBoatBtn");if(B){{const L=$("fBridgeLock");if(L){const d=isOwner&&fArea&&bridgeAll?"block":"none";if(L.style.display!==d)L.style.display=d;}}
-  const own=myBoat()?1:0;if(!own&&fBoat)boatLeave();const rc=(!fBoat&&!fRide&&fstate==="idle")?rideCand():null;const d=(fRide||rc||(own&&(fBoat||(fstate==="idle"&&fp.y<=RIVER+34))))?"block":"none",tx=fRide?"⚓ 내리기":fBoat?"⚓ 보트 내리기":rc?"🚤 동승하기":"🚤 보트 타기";if(B.style.display!==d)B.style.display=d;if(B.textContent!==tx){B.textContent=tx;B.classList.toggle("on",!!(fBoat||fRide));}}}
+  const own=myBoat()?1:0;if(!own&&fBoat)boatLeave();const rc=(!fBoat&&!fRide&&fstate==="idle")?rideCand():null;const d=(fRide||rc||(own&&(fBoat||(fstate==="idle"&&(fArea?(!evIn&&fp.y>=SH1-34&&!(fp.x>DOCK.x-12&&fp.x<DOCK.x+DOCK.w+12)):fp.y<=RIVER+34)))))?"block":"none",tx=fRide?"⚓ 내리기":fBoat?"⚓ 보트 내리기":rc?"🚤 동승하기":"🚤 보트 타기";if(B.style.display!==d)B.style.display=d;if(B.textContent!==tx){B.textContent=tx;B.classList.toggle("on",!!(fBoat||fRide));}}}
   if(fstate==="idle"&&!fBoat&&!fRide){if(!fArea&&fp.y<=DOCK.y+22&&fp.x>=DOCK.x+2&&fp.x<=DOCK.x+DOCK.w-2){if(bridgeAll||(isOwner&&bridgeOpen))fishArea(1,t);else if(isOwner)bridgeGate(t);}
     else if(fArea&&!bridgeAll&&!evOn&&!(isOwner&&bridgeOpen))fishArea(0,t);else if(evIn){if(fp.x<=20&&fp.y>=EH-92&&fp.y<=EH-26)fishArea(0,t);}else if(fArea&&fp.y>=FH-16&&fp.x>=DOCK.x+4&&fp.x<=DOCK.x+DOCK.w-4)fishArea(0,t);}
   if(fBoat&&fstate!=="idle")boatStep(dt,t,1);
@@ -6722,8 +6731,8 @@ function petEggCv(w,h){const cv=document.createElement("canvas"),d=Math.min(3,wi
 let petPens={},petPenOn=0;
 function petPenListen(){if(petPenOn||!fdb)return;petPenOn=1;fdb.ref("market/petPen").on("value",s=>{petPens=s.val()||{};},()=>{petPenOn=0;});}
 setInterval(()=>{try{petPenListen();}catch(e){}},1500);
-const petPenRect=i=>({x:27+(i%4)*80,y:100+Math.floor(i/4)*72,w:66,h:46});
-const PET_SHOP={x:190,y:352,w:80,h:56};
+const petPenRect=i=>({x:27+(i%4)*80,y:90+Math.floor(i/4)*70,w:66,h:46});
+const PET_SHOP={x:190,y:294,w:80,h:56};
 function petPenState(i,now){const p=petPens[i];if(!p||!p.o||!p.te)return "empty";now=now||bankNow();if(now<p.te)return "egg";if(now<p.te+PET_KEEP)return "done";return "empty";}
 function petMyPens(){let n=0;const now=bankNow();for(let i=0;i<PET_PEN_N;i++){const p=petPens[i];if(p&&p.o===myId&&petPenState(i,now)!=="empty")n++;}return n;}
 function petPenAt(x,y){for(let i=0;i<PET_PEN_N;i++){const r=petPenRect(i);if(x>r.x-2&&x<r.x+r.w+2&&y>r.y+6&&y<r.y+r.h+16)return i;}return -1;}
