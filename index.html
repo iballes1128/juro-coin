@@ -2350,7 +2350,7 @@ const enhLimLeft=k=>{const Lm=ENH_LIM[k];if(!Lm)return 999;const e=me&&me.enhLim
 const eiBoost=(k,L)=>{const b=Math.round((3-2*Math.min(L,49)/49)*10)/10;return k==="n"?b:k==="a"?Math.round(b*20)/10:k==="sn"?Math.round(b*80)/10:0;};/* 강화권 1장당 올라가는 성공 확률(%p) */
 const eiRecov=(k,L)=>k==="rn"?(L<35?6:L<45?5:L<55?4:3):k==="ra"?(L<35?15:L<45?12:L<55?10:8):k==="sr"?(L<35?35:L<45?32:L<55?26:20):0;/* 복구권 1장당 '하락을 막을' 확률(%p) */
 const eiHave=k=>((me&&me.enhI&&me.enhI[k])|0);let enhUse={n:0,a:0,rn:0,ra:0,sn:0,sr:0};const enhSlotItems=()=>[...Array(enhUse.sn).fill("sn"),...Array(enhUse.a).fill("a"),...Array(enhUse.n).fill("n")],enhRecItems=()=>[...Array(enhUse.sr).fill("sr"),...Array(enhUse.ra).fill("ra"),...Array(enhUse.rn).fill("rn")];
-const eiSum=(L,use)=>{const u=use||enhUse,ib=(u.n|0)*eiBoost("n",L)+(u.a|0)*eiBoost("a",L)+(u.sn|0)*eiBoost("sn",L),prot=L>=ENH_DROP_LV?Math.min(1,((u.rn|0)*eiRecov("rn",L)+(u.ra|0)*eiRecov("ra",L)+(u.sr|0)*eiRecov("sr",L))/100):0;return{ib,prot};};
+const eiSum=(L,use)=>{const u=use||enhUse,ib=(u.n|0)*eiBoost("n",L)+(u.a|0)*eiBoost("a",L)+(u.sn|0)*eiBoost("sn",L),prot=L>=ENH_DROP_LV?Math.min(.95,((u.rn|0)*eiRecov("rn",L)+(u.ra|0)*eiRecov("ra",L)+(u.sr|0)*eiRecov("sr",L))/100):0;return{ib,prot};};
 const matTier=v=>v<=0?0:Math.max(1,Math.log10(v));
 const matBonus=(i,L)=>{const t=matTier(FISH[i][3]||FISH[i][1]);return t?.5*Math.pow(1.6,t)*Math.exp(-L/(2.5*t)):0;};
 let fBaitPro=0;const FISH_RARE=FISH.reduce((a,f)=>a+(f[1]>=100000?f[0]:0),0)/FISH.reduce((a,f)=>a+f[0],0);
