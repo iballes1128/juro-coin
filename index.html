@@ -6921,7 +6921,7 @@ function petPenListen(){if(petPenOn||!fdb)return;petPenOn=1;fdb.ref("market/petP
 let petHatchEv={};const PET_HATCH_MS=5200;
 const petHatchOn=(i,now)=>{const e=petHatchEv&&petHatchEv[i];if(!e||!e.t)return null;const a=now-e.t;return a>-800&&a<PET_HATCH_MS?e:null;};
 setInterval(()=>{try{petPenListen();}catch(e){}},1500);
-const petPenRect=i=>({x:14+(i%5)*68,y:86+Math.floor(i/5)*60,w:56,h:40});
+const petPenRect=i=>({x:14+(i%5)*68,y:80+Math.floor(i/5)*58,w:56,h:40});
 const PET_SHOP={x:196,y:314,w:80,h:56};
 function petPenState(i,now){const p=petPens[i];if(!p||!p.o||!p.te)return "empty";now=now||bankNow();if(now<p.te)return "egg";if(now<p.te+PET_KEEP)return "done";return "empty";}
 function petKeepTxt(p,now){const ms=Math.max(0,p.te+PET_KEEP-now),h=Math.floor(ms/3600000);return h>=1?h+"시간":Math.max(1,Math.ceil(ms/60000))+"분";}
@@ -6953,7 +6953,7 @@ async function petClaim(i){const m=petMe(),p=petPens[i];if(!m||!p)return;  let r
 function petShowNew(pet){const P=PET_BY[pet.k];const bg=modal(`<div style="text-align:center"><div style="font-size:13px;color:var(--sub)">알이 부화했어요!</div><div id="pnCv" style="display:flex;justify-content:center;margin:6px 0"></div><div style="font-size:20px;font-weight:900">${P[3]} ${P[1]}</div><div style="color:${PET_RC[P[2]]};font-weight:800;font-size:13px;margin:2px 0 14px">${PET_RN[P[2]]} <span style="color:#fbbf24">★</span></div><div style="font-size:11.5px;color:var(--sub);margin-bottom:12px">능력은 가방 → 펫에서 볼 수 있어요</div><button id="pnOk" style="width:100%;padding:12px 0;border-radius:11px;background:var(--acc);color:#111;font-weight:900">확인</button></div>`);bg.style.zIndex=96;
   bg.querySelector("#pnCv").append(petCv(pet.k,150,120,3.4));bg.onclick=e=>{if(e.target===bg||e.target.id==="pnOk")bg.remove();};}
 /* ---------- 펫 마을 꾸미기 ---------- */
-const PV_PATH=(()=>{const R=[];for(let k=0;k<4;k++)R.push([70+k*68,74,12,240]);for(let k=0;k<3;k++)R.push([8,128+k*60,FW-16,14]);R.push([8,308,FW-16,13]);R.push([DOCK.x+4,308,DOCK.w-8,FH-RV1-308]);R.push([DOCK.x+4,358,160,13]);return R;})();
+const PV_PATH=(()=>{const R=[];for(let k=0;k<4;k++)R.push([70+k*68,70,12,238]);for(let k=0;k<3;k++)R.push([8,122+k*58,FW-16,14]);R.push([8,296,FW-16,12]);R.push([DOCK.x+4,296,DOCK.w-8,FH-RV1-296]);R.push([DOCK.x+4,358,160,13]);return R;})();
 const pvOnPath=(x,y,m)=>PV_PATH.some(r=>x>r[0]-m&&x<r[0]+r[2]+m&&y>r[1]-m&&y<r[1]+r[3]+m);
 function pvStones(c,x,y,w,h){c.fillStyle="#e6d3a6";c.beginPath();c.roundRect(x,y,w,h,4);c.fill();c.save();c.beginPath();c.roundRect(x,y,w,h,4);c.clip();
   const S=7;let row=0;for(let yy=y+1;yy<y+h;yy+=S,row++)for(let xx=x+1-(row%2?S/2:0);xx<x+w;xx+=S){const r=((xx*7+yy*13)%5)/5;c.fillStyle=r>.6?"#f6ead0":"#efe0bd";c.beginPath();c.roundRect(xx+.6,yy+.6,S-1.4,S-1.4,2.2);c.fill();}
