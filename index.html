@@ -6702,7 +6702,8 @@ const PAB_G=["C","B","A","S"],PAB_GC=["#9ca3af","#4ade80","#60a5fa","#fbbf24"],P
 function petMe(){if(!me)return null;me.pets=Array.isArray(me.pets)?me.pets:[];me.eggs=me.eggs|0;return me;}
 function petOf(u){const m=petMe();return m?m.pets.find(p=>p.u===u)||null:null;}
 function petOn(){const m=petMe();return m&&m.petOn?petOf(m.petOn):null;}
-function petAbVal(p,i){const a=p&&p.a&&p.a[i];if(!a)return 0;const v=a[2]*(i===0&&p.s>=2?1.2:1),d=v<1?100:10;return Math.round(v*d)/d;}
+const PET_RMUL=[1,1.1,1.2];/* 펫 등급별 능력 배율: 일반 1배, 희귀 1.1배, 전설 1.2배 */
+function petAbVal(p,i){const a=p&&p.a&&p.a[i];if(!a)return 0;const R=PET_BY[p.k]?PET_BY[p.k][2]:0,v=a[2]*(i===0&&p.s>=2?1.2:1)*PET_RMUL[R],d=v<1?100:10;return Math.round(v*d)/d;}
 function petAb(key){const p=petOn();if(!p||!p.a)return 0;let v=0;p.a.forEach((a,i)=>{if(a&&a[0]===key)v+=petAbVal(p,i);});return v;}
 function petRoll(pct){return Math.random()*100<pct;}
 function petRollAb(tier,exclude){const odd=PAB_ODD[Math.min(2,tier)];let r=Math.random()*100,g=0;for(;g<3;g++){if(r<odd[g])break;r-=odd[g];}
