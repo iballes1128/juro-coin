@@ -6875,7 +6875,8 @@ const PET_G2_ODD=[10,40];/* 고급 알: 전설 10, 희귀 40, 일반 50 (확정)
 function petOf(u){const m=petMe();return m?m.pets.find(p=>p.u===u)||null:null;}
 function petOn(){const m=petMe();return m&&m.petOn?petOf(m.petOn):null;}
 const PET_RMUL=[1,1.1,1.2];/* 펫 등급별 능력 배율: 일반 1배, 희귀 1.1배, 전설 1.2배 */
-function petAbVal(p,i){const a=p&&p.a&&p.a[i];if(!a)return 0;const R=PET_BY[p.k]?PET_BY[p.k][2]:0,v=a[2]*(i===0&&p.s>=2?1.2:1)*PET_RMUL[R],d=v<1?100:10;return Math.round(v*d)/d;}
+const PAB_NF={newf:.5,pir:.5,enh:.5,rec:.5};/* 너프: 안 잡아 본 물고기·해적선·강화 성공·복구 효과는 저장된 값의 절반만 적용 (이미 가진 펫도 같이) */
+function petAbVal(p,i){const a=p&&p.a&&p.a[i];if(!a)return 0;const R=PET_BY[p.k]?PET_BY[p.k][2]:0,v=a[2]*(i===0&&p.s>=2?1.2:1)*PET_RMUL[R]*(PAB_NF[a[0]]||1),d=v<1?100:10;return Math.round(v*d)/d;}
 function petAb(key){const p=petOn();if(!p||!p.a)return 0;let v=0;p.a.forEach((a,i)=>{if(a&&a[0]===key)v+=petAbVal(p,i);});return v;}
 function petRoll(pct){return Math.random()*100<pct;}
 function petRollAb(tier,exclude){const odd=PAB_ODD[Math.min(2,tier)];let r=Math.random()*100,g=0;for(;g<3;g++){if(r<odd[g])break;r-=odd[g];}
