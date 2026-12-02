@@ -2051,11 +2051,11 @@ function crystalWing(c,t){const f=Math.sin(t/300)*.12;c.save();c.translate(-2,-2
   c.restore();}c.restore();}
 
 /* 캐릭터별 머리 기준점 (발끝이 원점, 위가 -) : cy 머리 중심, s 크기 */
-function accAnchor(ch){if(ch===9)return{cy:-30,s:.95};if(ch===10)return{cy:-27+Math.sin(Date.now()/300)*2,s:1.2,ghost:1};if([5,6,7,8,16,17,18].includes(ch))return{cy:-29,s:1.1};if(ch===15)return{cy:-29,s:1.05};return{cy:-28,s:1};}
+function accAnchor(ch){if(ch===9)return{cy:-30,s:.95};if(ch===10)return{cy:-27+0,s:1.2,ghost:1};if([5,6,7,8,16,17,18].includes(ch))return{cy:-29,s:1.1};if(ch===15)return{cy:-29,s:1.05};return{cy:-28,s:1};}
 const ACC_TOPY={piratehat:44,viking:45,jester:48,mushroom:47,sakura:39,flamecrown:49,dragonhorns:50,diamondtiara:44,ribbon:39.2,beanie:46.8,ears:39.8,flower:38.5,wizard:50.2,horns:43,halo:46.8,crown:47.5,cap:41,bunny:48.8,sprout:43,santa:44.5,chef:47.2,cowboy:40.5,tiara:43,starhalo:47.5,partyhat:49,headband:36,beret:40,strawhat:43,bucket:43,starpin:38.5,flowercrown:39,antenna:47,bearears:41,propeller:47,gradcap:42,cherry:38.5};
 function accLift(ch,ids,ak){let id="";for(const h of accHeads(ids))if(ACC_TOPY[h]&&(!id||ACC_TOPY[h]>ACC_TOPY[id]))id=h;if(!id)return 0;const d=ch===10?3:[5,6,7,8,16,17,18].includes(ch)?2.3:(ch===9||ch===15)?1.6:0,S=[1,1,1.04,1.15][ak|0]||1;return Math.max(0,(ACC_TOPY[id]+d)*S-36.5);}
 function drawAccFor(c,x,y,ch,id,t,bob,dir,ak){for(const h of accHeads(id))drawAccFor1(c,x,y,ch,h,t,bob,dir,ak);}
-function drawAccFor1(c,x,y,ch,id,t,bob,dir,ak){if(!id||!isFinite(x)||!isFinite(y))return;ak=ak|0;if(ACC_FX[id])return;const A=accAnchor(ch),S=[1,1,1.04,1.15][ak]||1;if(ACC_HAND[id]){c.save();c.translate(x,y);c.scale(S*(dir<0?-1:1),S);c.translate(0,ch===10?Math.sin(Date.now()/300)*2:(bob||0));try{accDrawHand(c,id,t||0,bpOf(ch),ch);}finally{c.restore();}return;}
+function drawAccFor1(c,x,y,ch,id,t,bob,dir,ak){if(!id||!isFinite(x)||!isFinite(y))return;ak=ak|0;if(ACC_FX[id])return;const A=accAnchor(ch),S=[1,1,1.04,1.15][ak]||1;if(ACC_HAND[id]){c.save();c.translate(x,y);c.scale(S*(dir<0?-1:1),S);c.translate(0,ch===10?0:(bob||0));try{accDrawHand(c,id,t||0,bpOf(ch),ch);}finally{c.restore();}return;}
   c.save();c.translate(x,y);c.scale(S,S);c.translate(0,A.cy+(A.ghost?0:(bob||0)));c.scale((dir<0?-1:1)*A.s,A.s);c.translate(0,28);try{ACC_G=accGeoFor(ch,A);accDraw(c,id,t||0,0);}finally{c.restore();}}
 function sparkle(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r*.3,y-r*.3);c.lineTo(x+r,y);c.lineTo(x+r*.3,y+r*.3);c.lineTo(x,y+r);c.lineTo(x-r*.3,y+r*.3);c.lineTo(x-r,y);c.lineTo(x-r*.3,y-r*.3);c.closePath();c.fill();}
 function drawPlate(c,x,y,name,id,t,isMe){if(PLX[id])return drawPlateX(c,x,y,name,id,t);if(id==="diamond"||id==="legend")return drawPlate2(c,x,y,name,id,t);return drawPlate0(c,x,y,name,id,t,isMe);}
@@ -3127,7 +3127,7 @@ function drawCharAwk(c,x,y,ch,hue,dir,bob,lg,ak,t,noCape,noHead){
   const th=AWK_TH[ch]||{m:`hsl(${hue},65%,45%)`,d:`hsl(${hue},60%,16%)`,s:"#e5e7eb",g:"#facc15",e:"#67e8f9"};
   const K=AWK_KIT[ch]||{h:["band","witch","crown"],bk:"cape",wp:"none",orb:"orb",em:"diamond",bd:"coat",pd:"round",fl:9.5};
   const an=!!AWK_ANI[ch],G=Object.assign({},AWK_GEO[ch]||(an?{top:37.5,sh:19,wa:9,w:8.5,hum:0}:{top:35.5,sh:21,wa:10.5,w:7.5,hum:1}));if(K.top)G.top=K.top;
-  const S=[1,1,1.04,1.15][ak],b=ch===10?Math.sin(Date.now()/300)*2:(bob||0),wv=Math.sin(t/220),pul=.5+Math.sin(t/260)*.5,sh=-G.sh+b,wa=-G.wa+b;
+  const S=[1,1,1.04,1.15][ak],b=ch===10?0:(bob||0),wv=Math.sin(t/220),pul=.5+Math.sin(t/260)*.5,sh=-G.sh+b,wa=-G.wa+b;
   const L=fn=>{c.save();c.translate(x,y);c.scale(S*dir,S);try{fn();}finally{c.restore();}};
   const orb=(k,n,front)=>{const a=t/700+k*Math.PI*2/n,ox=Math.cos(a)*(G.w+(an?12:9)),oy=sh+(an?-1:5)+Math.sin(a)*(an?5:3.5)+Math.sin(t/400+k)*1.2,fr=Math.sin(a)>=0;if(an?front:fr!==front)return;
     c.save();c.shadowColor=th.e;c.shadowBlur=8;awkShape(c,K.orb,ox,oy,front?2.1:1.7,th.e,t);c.restore();};
@@ -3280,7 +3280,7 @@ function drawChar(c,x,y,ch,hue,dir,bob,lg){
   const cv=_bOff||(_bOff=document.createElement("canvas"));if(cv.width!==W*6){cv.width=W*6;cv.height=H*6;}
   const g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="source-over";g.clearRect(0,0,cv.width,cv.height);g.setTransform(S,0,0,S,ox*S,oy*S);
   BODY_NOW="";try{drawChar0(g,0,0,ch,hue,dir,bob,lg);}finally{BODY_NOW=spec;}
-  const b=ch===10?Math.sin(Date.now()/300)*2:(bob||0),P=bpOf(ch),t=Date.now();
+  const b=ch===10?0:(bob||0),P=bpOf(ch),t=Date.now();
   g.save();g.scale(dir<0?-1:1,1);
   try{g.globalCompositeOperation="source-atop";if(cid)BODY_FX[cid](g,P,b,t);for(const f of fx)if(ACC_FX[f].a)ACC_FX[f].a(g,P,b,t);
     g.globalCompositeOperation="source-over";if(cid&&BODY_OVER[cid])BODY_OVER[cid](g,P,b,t);for(const f of fx)if(ACC_FX[f].o)ACC_FX[f].o(g,P,b,t);
@@ -3296,7 +3296,7 @@ function drawChar0(c,x,y,ch,hue,dir,bob,lg){switch(ch){
   case 7:return animal(c,x,y,dir,bob,lg,{body:"#4ade80",belly:"#bbf7d0",frog:1,nf:"frog"});
   case 8:return animal(c,x,y,dir,bob,lg,{body:"#1f2937",belly:"#f8fafc",head:"#1f2937",face:"#f8fafc",beak:"#f97316",feet:"#f97316",nf:"penguin"});
   case 9:return robot2(c,x,y,dir,bob,lg);
-  case 10:{const f=Math.sin(Date.now()/300)*2;c.fillStyle="rgba(241,245,249,.92)";c.beginPath();c.arc(x,y-27+f,9,Math.PI,0);c.lineTo(x+9,y-6+f);for(let k=0;k<4;k++){c.lineTo(x+9-k*4.5-2.25,y-9+f);c.lineTo(x+9-(k+1)*4.5,y-6+f);}c.fill();
+  case 10:{const f=0;c.fillStyle="rgba(241,245,249,.92)";c.beginPath();c.arc(x,y-27+f,9,Math.PI,0);c.lineTo(x+9,y-6+f);for(let k=0;k<4;k++){c.lineTo(x+9-k*4.5-2.25,y-9+f);c.lineTo(x+9-(k+1)*4.5,y-6+f);}c.fill();
     c.fillStyle="#111";c.beginPath();c.ellipse(x+dir*2-3,y-27+f,1.6,2.4,0,0,7);c.ellipse(x+dir*2+3,y-27+f,1.6,2.4,0,0,7);c.fill();return;}
   case 11:return human(c,x,y,dir,bob,lg,{shirt:"#e5e7eb",pants:"#1e3a8a",hair:"#2b1d12",hs:"side"});
   case 12:return human(c,x,y,dir,bob,lg,{shirt:"#16a34a",pants:"#374151",hair:"#c2410c",hs:"spiky"});
