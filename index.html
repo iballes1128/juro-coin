@@ -5993,9 +5993,9 @@ function ofEmpViewPanel(e){const o=ofS.o;if(!o)return;const r=OF_RANK[e.rk],b=of
   const bg=ofSheet(h);bg.querySelector("[data-x]").onclick=ofSheetClose;const cv=bg.querySelector("#empWk");if(cv){const c=cv.getContext("2d");c.translate(32,34);c.scale(1.5,1.5);try{ofWorker(c,0,0,e.rk,true,2);}catch(_){}}}
 
 /* 지금 어느 건물 안에 있는지 (다른 사람에게 반투명 + 건물 이름으로 보여요) */
-const OF_WH_L={nts:"🏛️ 국세청",cas:"🎰 도박장",arc:"🕹️ 오락실",ph:"📸 인생네컷",mkt:"🐟 어시장",bank:"🏦 은행",lt:"🎟️ 복권판매점"};
+const OF_WH_L={nts:"🏛️ 국세청",cas:"🎰 도박장",arc:"🕹️ 오락실",ph:"📸 인생네컷",mkt:"🐟 어시장",bank:"🏦 은행",lt:"🎟️ 복권판매점",pet:"🐾 펫샵"};
 function fWhere(){try{if(ofIn)return"";const v=id=>{const d=document.getElementById(id);return !!d&&d.style.display==="flex";};
-  if(v("ntsMod"))return"nts";if(v("casMod"))return"cas";if(v("arcMod")||v("clwMod")||v("tmMod")||v("bbMod"))return"arc";if(v("phMod"))return"ph";if(v("fMk"))return"mkt";if(v("pgMod")&&pgCur==="bank")return"bank";if(v("ltMod"))return"lt";}catch(e){}return"";}
+  if(v("ntsMod"))return"nts";if(v("casMod"))return"cas";if(v("arcMod")||v("clwMod")||v("tmMod")||v("bbMod"))return"arc";if(v("phMod"))return"ph";if(v("fMk"))return"mkt";if(v("pgMod")&&pgCur==="bank")return"bank";if(v("ltMod"))return"lt";if(document.getElementById("petShopM"))return"pet";}catch(e){}return"";}
 const ofWhLabel=o=>o.fo?"🏢 컴퍼니":(OF_WH_L[o.wh]||"📈 코인");
 
 /* 관리자: 사무실이 사라진 사람에게 기본 사무실을 다시 지급 */
