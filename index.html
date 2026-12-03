@@ -1300,7 +1300,7 @@ setInterval(()=>{try{if(rdTried||!rdLoaded||rdCfg||typeof fdb==="undefined"||!fd
 /* 📢 공지: 운영자가 말할 때만 아래 목록에 추가해요 (최신 글이 맨 위) */
 /* 🐉 레이드 예약표: 새 레이드는 여기에 한 줄 추가하면 시간이 되었을 때 자동으로 열려요.
    {id:"고유값",t0:시작시각(ms),at:속성(0불 1풀 2땅 3번개 4물 5어둠 6빛),max:체력,atk:공격,def:방어,spd:속도,force:true면 진행 중인 레이드를 끊고 시작} */
-const RD_PLAN=[{id:"r1204m",t0:Date.parse("2026-12-04T03:00:00+09:00"),at:6,max:3000000,atk:150,def:20,spd:20}];
+const RD_PLAN=[{id:"r1204m",t0:Date.parse("2026-12-04T03:00:00+09:00"),at:6,max:3000000,atk:150,def:50,spd:20}];
 /* 테스트로 열렸던 반달 레이드(r1204t) 정리: 끝낸 것으로 바꾸고 피해 기록도 지움 (보상 없음) */
 setInterval(()=>{try{if(!rdCfg||rdCfg.id!=="r1204t"||typeof fdb==="undefined"||!fdb||rdCfg._cl)return;rdCfg._cl=1;fdb.ref("market/raid").update({"cfg/over":true,"cfg/endT":rdNow(),"cfg/ann":true,"hp":0,"dmg":null}).catch(()=>{rdCfg&&(rdCfg._cl=0);});}catch(e){}},2500);
 setInterval(()=>{try{if(!rdLoaded||typeof fdb==="undefined"||!fdb||!RD_PLAN.length)return;const now=rdNow(),p=RD_PLAN.filter(x=>x.t0<=now).sort((a,b)=>b.t0-a.t0)[0];if(!p||rdPlanTried===p.id)return;
