@@ -6975,6 +6975,7 @@ const PAB={
  npc:["🎁","보상 NPC 보상 ↑",[[3,5],[8,12],[18,25],[33,45]],"%",1],
  box:["📦","보상 상자 하나 더",[[2,4],[6,10],[14,20],[26,35]],"%",1]};
 const PAB_G=["C","B","A","S"],PAB_GC=["#9ca3af","#4ade80","#60a5fa","#fbbf24"],PAB_ODD=[[60,30,9,1],[35,40,20,5],[10,35,40,15]];
+function petMP(){petMe();return new Proxy({},{get:(_,k)=>me?me[k]:undefined,set:(_,k,v)=>{if(me)me[k]=v;return true}});}/* me 는 서버 갱신 때마다 새 객체로 바뀌어서, 확인창·await 뒤에도 같은 값을 보게 하는 프록시 */
 function petMe(){if(!me)return null;me.pets=Array.isArray(me.pets)?me.pets:[];me.eggs=me.eggs|0;me.eggs2=me.eggs2|0;return me;}
 const PET_G2_ODD=[10,40];/* 고급 알: 전설 10, 희귀 40, 일반 50 (확정) */const PET_HATCH2=3*3600000;
 function petOf(u){const m=petMe();return m?m.pets.find(p=>p.u===u)||null:null;}
@@ -7053,12 +7054,12 @@ function petConfirm(title,body,yesTxt,yes){const bg=modal(`<div style="font-size
 function petPlace(i){const m=petMe();if(!m)return;if(m.eggs<=0&&m.eggs2<=0)return toast("🥚 알이 없어요\n펫샵에서 알을 사 오세요");if(petMyPens()>=PET_PEN_MINE)return toast(`우리는 한 사람당 ${PET_PEN_MINE}개까지 쓸 수 있어요`);if(m.cash<PET_PEN_PRICE)return toast(`💸 잔액이 부족해요 (${formatMoneyReadable(PET_PEN_PRICE)} 필요)`);if(!fdb)return toast("서버에 연결되지 않았어요");
   if(m.eggs>0&&m.eggs2>0){const bg=modal(`<div style="font-size:16px;font-weight:900;margin-bottom:6px">🥚 어떤 알을 맡길까요?</div><div style="font-size:12px;color:var(--sub);margin-bottom:12px">비용은 똑같이 ${formatMoneyReadable(PET_PEN_PRICE)}이에요</div><div style="display:flex;gap:8px"><button id="pg1" style="flex:1;padding:12px 0;border-radius:11px;background:var(--card2);font-weight:800">🥚 일반 알<br><small style="color:var(--sub)">${m.eggs}개 · 1시간</small></button><button id="pg2" style="flex:1;padding:12px 0;border-radius:11px;background:linear-gradient(90deg,#fbbf24,#f97316);color:#111;font-weight:900">✨ 고급 알<br><small>${m.eggs2}개 · 3시간</small></button></div>`);bg.style.zIndex=96;bg.onclick=e=>{if(e.target===bg)bg.remove();};bg.querySelector("#pg1").onclick=()=>{bg.remove();petPlace2(i,0);};bg.querySelector("#pg2").onclick=()=>{bg.remove();petPlace2(i,1);};return;}
   petPlace2(i,m.eggs>0?0:1);}
-function petPlace2(i,g){const m=petMe();
+function petPlace2(i,g){const m=petMP();
   const dur=Math.round((g?PET_HATCH2:PET_HATCH)*(1-Math.min(60,petAb("hatch"))/100)),en=g?"고급 알":"일반 알";
   petConfirm(`🥚 ${en} 맡기기`,`이 우리에 ${en}을 맡길까요?<br>비용 <b style="color:var(--acc)">${formatMoneyReadable(PET_PEN_PRICE)}</b><br>부화까지 <b>${petLeft(dur)}</b>`,"맡기기",async()=>{if((g?m.eggs2:m.eggs)<=0||m.cash<PET_PEN_PRICE)return toast("알이나 돈이 부족해요");
     const now=bankNow();let r;try{r=await fdb.ref("market/petPen/"+i).transaction(cur=>{if(cur&&cur.o&&cur.te&&now<cur.te+PET_KEEP)return;const o={o:myId,n:myName(),t0:now,te:now+dur};if(g)o.g=1;return o;});}catch(e){return toast("맡기기 실패 ("+String((e&&e.code)||"?").slice(0,30)+")");}
     if(!r||!r.committed)return toast("다른 사람이 먼저 맡겼어요");if(g)m.eggs2--;else m.eggs--;m.cash-=PET_PEN_PRICE;saveMe();renderHeader();toast(`🥚 ${en}을 맡겼어요! 부화하면 와서 데려가세요`);});}
-async function petClaim(i){const m=petMe(),p=petPens[i];if(!m||!p)return;  let r;try{r=await fdb.ref("market/petPen/"+i).transaction(cur=>{if(!cur||cur.o!==myId||cur.t0!==p.t0)return;return null;});}catch(e){return toast("실패했어요");}
+async function petClaim(i){const m=petMP(),p=petPens[i];if(!m||!p)return;  let r;try{r=await fdb.ref("market/petPen/"+i).transaction(cur=>{if(!cur||cur.o!==myId||cur.t0!==p.t0)return;return null;});}catch(e){return toast("실패했어요");}
   if(!r||!r.committed)return toast("이미 데려간 펫이에요");const pet=petHatchRoll(!!p.g);m.pets.push(pet);try{stAdd("petHatchN");if(!p.g)stAdd("petHatch1N");const R0=PET_BY[pet.k][2];if(R0===1)stAdd("petR1N");if(R0===2)stAdd("petR2N");m.petDex=m.petDex||{};m.petDex[pet.k]=1;}catch(e){}if(!m.petOn)m.petOn=pet.u;saveMe();
   const P=PET_BY[pet.k];const ht=bankNow();try{const hr=fdb.ref("market/petHatch/"+i);hr.set({k:pet.k,t:ht,n:myName(),g:p.g?1:0});setTimeout(()=>{hr.transaction(cur=>{if(cur&&cur.t===ht)return null;return;}).catch(()=>{});},9000);}catch(e){}
   setTimeout(()=>{if(P[2]===2){try{broadcast(`🎉 ${myName()}님의 알에서 전설 펫 ${P[3]} ${P[1]}이(가) 태어났어요!`,"pet");}catch(e){}}petShowNew(pet);},2900);}
@@ -7222,7 +7223,7 @@ const PET_T1_PRICE=1e8,PET_T1_DAY=10;let petTkQty=1;const petDayKey=()=>{let t;t
 let petShopTab="egg",petEggQty=1,petResSel=null,petResAb=0,petEvoKey=null,petEvoPick=[];
 function petEggPrice(){return Math.round(PET_EGG_PRICE*(1-Math.min(50,petAb("eggd"))/100));}
 function openPetShop(tab){if(!me||!me._loaded)return toast("닉네임부터 정해 주세요");petMe();petShopTab=tab||petShopTab;let bg=$("petShopM");if(!bg){bg=document.createElement("div");bg.id="petShopM";bg.style.cssText="position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:14px";bg.onclick=e=>{if(e.target===bg)bg.remove();};document.body.appendChild(bg);}petShopRender();}
-function petShopRender(){const bg=$("petShopM");if(!bg)return;const m=petMe();const T=petShopTab;
+function petShopRender(){const bg=$("petShopM");if(!bg)return;const m=petMP();const T=petShopTab;
   bg.innerHTML=`<div class="petShop"><div class="psAwn"></div><div class="psHd"><b>🐾 펫샵</b><small>알을 사서 우리에 맡기면 펫이 태어나요</small><button class="psX" id="psX">✕</button></div>
    <div class="psSeg">${[["egg","🥚 알"],["list","📖 목록"],["res","🎲 재설정"],["evo","✨ 진화"]].map(([k,n])=>`<button data-pst="${k}" class="${T===k?"on":""}">${n}</button>`).join("")}</div><div class="psBd" id="psBd"></div></div>`;
   bg.querySelector("#psX").onclick=()=>bg.remove();bg.querySelectorAll("[data-pst]").forEach(b=>b.onclick=()=>{petShopTab=b.dataset.pst;petShopRender();});const B=bg.querySelector("#psBd");
