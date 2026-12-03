@@ -7452,7 +7452,7 @@ function petPlList(el,pets,isOn,pick){pets.forEach(p=>{const P=PET_BY[p.k],d=doc
 const PET_EVO_LV=[0,5,10],petEvoOk=p=>!!p&&p.s<3&&petLv(p)>=PET_EVO_LV[p.s];
 function petEvolve(){const m=petMe(),ps=petEvoPick.map(petOf);if(ps.length<3||ps.some(p=>!p)||ps.some(p=>p.k!==ps[0].k||p.s!==ps[0].s))return toast("진화할 수 없어요");if(ps.some(p=>!petEvoOk(p)))return toast(`${"★".repeat(ps[0].s)} 펫은 3마리 모두 Lv.${PET_EVO_LV[ps[0].s]} 이상이어야 진화할 수 있어요`);const base=ps[0],P=PET_BY[base.k],cost=petEvoCost(base);if(!me||me.cash<cost)return toast(`💸 진화 비용이 모자라요 (${formatMoneyReadable(cost)})`);me.cash-=cost;try{stAdd("spent",cost);stAdd("petSpent",cost);}catch(e){}
   if(petRoll(petAb("merge"))&&base.a[0][1]<3){const g=base.a[0][1]+1;base.a[0]=petAbIn(base.a[0][0],g);toast(`✨ 능력 등급이 ${PAB_G[g]}급으로 올랐어요!`);}
-  base.s++;base.lv=1;base.xp=0;if(base.s>=3&&!base.a[1])base.a[1]=petRollAb(Math.min(2,P[2]+1),base.a[0][0]);try{stAdd("petEvoN");if(base.s===3)stAdd("petS3N");}catch(e){}
+  base.s++;base.lv=Math.max(1,Math.floor(petLv(base)/2));base.xp=0;if(base.s>=3&&!base.a[1])base.a[1]=petRollAb(Math.min(2,P[2]+1),base.a[0][0]);try{stAdd("petEvoN");if(base.s===3)stAdd("petS3N");}catch(e){}
   const gone=[ps[1].u,ps[2].u];m.pets=m.pets.filter(p=>!gone.includes(p.u));if(gone.includes(m.petOn))m.petOn=base.u;saveMe();try{renderHeader();}catch(e){}petEvoPick=[];petShopRender();try{renderBag();}catch(e){}
   if(base.s>=3&&P[2]===2){try{broadcast(`⭐ ${myName()}님의 ${P[3]} ${P[1]}이(가) 3성으로 진화했어요!`,"pet");}catch(e){}}
   petInfo(base.u);}
