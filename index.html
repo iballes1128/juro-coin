@@ -2456,8 +2456,8 @@ const enhBase=L=>L<=50?Math.max(5,90-L*1.9):Math.max(2,5-(L-50)*.3);/* 50강까�
 const ENH_DROP_LV=25,enhDropP=L=>L<ENH_DROP_LV?0:L<=50?Math.min(.5,.25+(L-ENH_DROP_LV)*.01):Math.min(.6,.5+(L-50)*.01);/* 하락 확률: +25에서 25%, 한 단계마다 +1.0%p (+49에서 49%) */
 const ENH_ITEMS={n:{nm:"일반 강화권",ic:"🔨",price:500000,t:"up"},a:{nm:"고급 강화권",ic:"⚒️",price:2000000,t:"up"},rn:{nm:"일반 복구권",ic:"🩹",price:1000000,t:"rc"},ra:{nm:"고급 복구권",ic:"💊",price:3000000,t:"rc"},sn:{nm:"최고급 강화권",ic:"🏆",price:10000000000,t:"up",nd:1},sr:{nm:"최고급 복구권",ic:"🧿",price:30000000000,t:"rc",nd:1}};const ENH_LIM={sn:5,sr:5};/* 최고급 강화권 100억 · 복구권 300억: 상점에서 하루 5장씩만 살 수 있어요 (룰렛에서도 나와요) */
 const enhLimLeft=k=>{const Lm=ENH_LIM[k];if(!Lm)return 999;const e=me&&me.enhLim;return e&&e.d===todayKey()?Math.max(0,Lm-(e[k]|0)):Lm;};
-const eiBoost=(k,L)=>{const b=Math.round((3-2*Math.min(L,49)/49)*10)/10;return k==="n"?b:k==="a"?Math.round(b*20)/10:k==="sn"?Math.round(b*80)/10:0;};/* 강화권 1장당 올라가는 성공 확률(%p) */
-const eiRecov=(k,L)=>k==="rn"?(L<35?6:L<45?5:L<55?4:3):k==="ra"?(L<35?15:L<45?12:L<55?10:8):k==="sr"?(L<35?18:L<45?16:L<55?14:12):0;/* 복구권 1장당 '하락을 막을' 확률(%p) */
+const eiBoost=(k,L)=>{const b=Math.round((3-2*Math.min(L,49)/49)*10)/10;return k==="n"?b:k==="a"?Math.round(b*20)/10:k==="sn"?Math.round(b*70)/10:0;};/* 강화권 1장당 올라가는 성공 확률(%p) */
+const eiRecov=(k,L)=>k==="rn"?(L<35?6:L<45?5:L<55?4:3):k==="ra"?(L<35?15:L<45?12:L<55?10:8):k==="sr"?(L<35?15:L<45?13:L<55?12:10):0;/* 복구권 1장당 '하락을 막을' 확률(%p) */
 const eiHave=k=>((me&&me.enhI&&me.enhI[k])|0);let enhUse={n:0,a:0,rn:0,ra:0,sn:0,sr:0};const enhSlotItems=()=>[...Array(enhUse.sn).fill("sn"),...Array(enhUse.a).fill("a"),...Array(enhUse.n).fill("n")],enhRecItems=()=>[...Array(enhUse.sr).fill("sr"),...Array(enhUse.ra).fill("ra"),...Array(enhUse.rn).fill("rn")];
 const eiSum=(L,use)=>{const u=use||enhUse,ib=(u.n|0)*eiBoost("n",L)+(u.a|0)*eiBoost("a",L)+(u.sn|0)*eiBoost("sn",L)+(typeof petAb==="function"?petAb("enh"):0),prot=L>=ENH_DROP_LV?Math.min(1,((u.rn|0)*eiRecov("rn",L)+(u.ra|0)*eiRecov("ra",L)+(u.sr|0)*eiRecov("sr",L)+(typeof petAb==="function"?petAb("rec"):0))/100):0;return{ib,prot};};
 const matTier=v=>v<=0?0:Math.max(1,Math.log10(v));
