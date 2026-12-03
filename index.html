@@ -1295,7 +1295,7 @@ setInterval(()=>{try{if(rdTried||!rdLoaded||rdCfg||typeof fdb==="undefined"||!fd
 /* 📢 공지: 운영자가 말할 때만 아래 목록에 추가해요 (최신 글이 맨 위) */
 /* 🐉 레이드 예약표: 새 레이드는 여기에 한 줄 추가하면 시간이 되었을 때 자동으로 열려요.
    {id:"고유값",t0:시작시각(ms),at:속성(0불 1풀 2땅 3번개 4물 5어둠 6빛),max:체력,atk:공격,def:방어,spd:속도,force:true면 진행 중인 레이드를 끊고 시작} */
-const RD_PLAN=[{id:"r1204t",t0:1796317670000,at:6,max:3000000,atk:150,def:20,spd:20,force:true}];
+const RD_PLAN=[];
 setInterval(()=>{try{if(!rdLoaded||typeof fdb==="undefined"||!fdb||!RD_PLAN.length)return;const now=rdNow(),p=RD_PLAN.filter(x=>x.t0<=now).sort((a,b)=>b.t0-a.t0)[0];if(!p||rdPlanTried===p.id)return;
   if(rdCfg&&(rdCfg.id===p.id||(+rdCfg.t0||0)>=p.t0||(!rdCfg.over&&!p.force)))return;rdPlanTried=p.id;
   fdb.ref("market/raid").transaction(cur=>{const c=cur&&cur.cfg;if(c&&(c.id===p.id||(+c.t0||0)>=p.t0||(!c.over&&!p.force)))return;return{cfg:{id:p.id,max:p.max,t0:p.t0,over:false,at:p.at|0,atk:p.atk||150,def:p.def||0,spd:p.spd||20,ann:false},hp:p.max};}).then(r=>{if(!(r&&r.committed))rdPlanTried="";}).catch(()=>{rdPlanTried="";});}catch(e){rdPlanTried="";}},4000);
