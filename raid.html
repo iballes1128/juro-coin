@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>흑염룡 레이드</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
+body{margin:0;background:#05070b;color:#e5e7eb;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:10px;padding-top:max(10px,env(safe-area-inset-top));max-width:440px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.top b{font-size:15px}.top span{font-size:11px;color:#94a3b8}
+.plate{background:linear-gradient(#1b1013,#0e0709);border:1px solid #4b1a22;border-radius:12px;padding:8px 10px}
+.pn{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.pn b{font-size:16px;color:#fecaca;text-shadow:0 0 10px #ef4444}.pn small{font-size:11px;color:#fca5a5}
+.hpb{position:relative;height:20px;border-radius:10px;background:#220c10;overflow:hidden;border:1px solid #5b1d24}
+.hpb i{display:block;height:100%;background:linear-gradient(180deg,#fb923c,#dc2626 60%,#991b1b);transition:width .25s;position:relative}
+.hpb i:after{content:"";position:absolute;left:0;right:0;top:0;height:40%;background:linear-gradient(rgba(255,255,255,.35),transparent)}
+.hpb:before{content:"";position:absolute;inset:0;z-index:2;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(0,0,0,.45) calc(10% - 1px) 10%)}
+.hpb b{position:absolute;inset:0;z-index:3;text-align:center;font-size:11.5px;line-height:20px;text-shadow:0 1px 2px #000}
+.arena{position:relative;height:330px;margin:8px 0;border-radius:16px;overflow:hidden;background:linear-gradient(#0a0612 0,#1d0b1c 38%,#3a0f1c 62%,#1a0a10 62%,#0b0508 100%);border:1px solid #3b1219;box-shadow:0 0 30px rgba(220,38,38,.18)}
+.arena.shake{animation:shake .22s}
+@keyframes shake{20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,-1px)}80%{transform:translate(2px,2px)}}
+.moon{position:absolute;right:46px;top:20px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fee2e2,#fca5a5 60%,#b91c1c);box-shadow:0 0 40px 10px rgba(248,113,113,.35)}
+.stars{position:absolute;inset:0;background-image:radial-gradient(1.2px 1.2px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 90px 70px,#fff,transparent),radial-gradient(1.4px 1.4px at 150px 20px,#fde68a,transparent),radial-gradient(1px 1px at 230px 60px,#fff,transparent),radial-gradient(1px 1px at 300px 25px,#fff,transparent),radial-gradient(1.2px 1.2px at 60px 110px,#fff,transparent);opacity:.8}
+.mt{position:absolute;left:0;right:0;top:128px;height:80px}
+.mt svg{width:100%;height:100%}
+.ground{position:absolute;left:0;right:0;top:62%;bottom:0;background:linear-gradient(#2a0d14,#12070b);overflow:hidden}
+.ground:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,#f97316,#ef4444,#f97316,transparent);box-shadow:0 0 14px #f97316}
+.ground:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(100deg,transparent 0 46px,rgba(249,115,22,.09) 46px 48px)}
+.ember{position:absolute;bottom:0;width:4px;height:4px;border-radius:50%;background:#fb923c;box-shadow:0 0 8px #f97316;animation:emb 4s linear infinite;opacity:0}
+@keyframes emb{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(-210px) translateX(24px)}}
+.boss{position:absolute;right:-6px;top:22px;width:252px;height:232px;z-index:3;transition:transform .07s;animation:fly 2.6s ease-in-out infinite}
+@keyframes fly{50%{transform:translateY(7px)}}
+.boss svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 22px rgba(249,115,22,.55))}#wingF{animation:flapF 1.3s ease-in-out infinite}#wingB{animation:flapB 1.3s ease-in-out infinite}@keyframes flapF{50%{transform:rotate(7deg)}}@keyframes flapB{50%{transform:rotate(5deg)}}#mglow{animation:mg .6s ease-in-out infinite}@keyframes mg{50%{opacity:1}}
+#wingF{animation:flapF 1.3s ease-in-out infinite}#wingB{animation:flapB 1.3s ease-in-out infinite}
+@keyframes flapF{50%{transform:rotate(7deg)}}@keyframes flapB{50%{transform:rotate(5deg)}}
+.boss.hit svg{filter:brightness(2) drop-shadow(0 0 30px #fff)}.boss.hit{transform:translateX(9px) scale(.975)}
+.boss.wind{animation:wind .5s ease-in forwards}.boss.wind svg{filter:brightness(1.3) saturate(1.5) drop-shadow(0 0 34px #fb923c)}
+@keyframes wind{to{transform:scale(1.08) translateX(8px)}}
+.boss.back{animation:none;transform:translateX(30px) scale(.96)}
+#mglow{animation:mg .6s ease-in-out infinite}@keyframes mg{50%{opacity:.95}}
+.orb{position:absolute;z-index:6;border-radius:50%;background:radial-gradient(circle,#fff7b0,#fb923c 45%,#dc2626 75%,transparent 80%);box-shadow:0 0 30px #f97316;pointer-events:none}
+.ring{position:absolute;z-index:6;border-radius:50%;border:4px solid #fff;pointer-events:none}
+.pt{position:absolute;z-index:7;border-radius:50%;pointer-events:none}
+.flash{position:absolute;inset:0;z-index:9;pointer-events:none;opacity:0}
+.bsh{position:absolute;right:30px;top:262px;width:230px;height:28px;border-radius:50%;background:radial-gradient(#000a,transparent 70%);z-index:2}
+.pet{position:absolute;left:6px;top:150px;z-index:4;transition:transform .07s}
+.pet canvas{display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+.pet .bob{animation:bob 1.1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.pet.atk{transform:translateX(70px)}.pet.hurt canvas{filter:brightness(1.7) saturate(1.4) drop-shadow(0 0 14px #ef4444)}
+.pet.dead{transform:rotate(80deg) translate(30px,10px);opacity:.7}.pet.dead canvas{filter:grayscale(1) brightness(.55)}
+.psh{position:absolute;left:24px;top:240px;width:120px;height:20px;border-radius:50%;background:radial-gradient(#000b,transparent 70%);z-index:3}
+.slash{position:absolute;left:150px;top:150px;width:150px;height:6px;border-radius:4px;background:linear-gradient(90deg,transparent,#fff,#7dd3fc,transparent);transform:rotate(-14deg);box-shadow:0 0 14px #7dd3fc;opacity:0;z-index:6}
+.slash.on{animation:sl .18s}
+@keyframes sl{0%{opacity:0;transform:rotate(-14deg) scaleX(.3)}40%{opacity:1}100%{opacity:0;transform:rotate(-14deg) scaleX(1.2) translateX(30px)}}
+.beam{position:absolute;left:110px;top:150px;width:240px;height:54px;border-radius:30px;background:linear-gradient(90deg,rgba(125,211,252,0),#bae6fd 28%,#fff 55%,rgba(125,211,252,.2));box-shadow:0 0 34px #38bdf8,0 0 70px #0ea5e9;transform:rotate(-8deg);opacity:0;z-index:6}
+.beam.on{animation:bm .45s}
+@keyframes bm{0%{opacity:0;transform:rotate(-8deg) scaleX(.2)}25%{opacity:1}100%{opacity:0;transform:rotate(-8deg) scaleX(1)}}
+.warnc{position:absolute;left:6px;top:238px;width:150px;height:44px;border-radius:50%;border:3px solid rgba(248,113,113,.95);box-shadow:0 0 22px #ef4444,inset 0 0 18px rgba(239,68,68,.5);opacity:0;z-index:3;transform:scale(.4)}
+.warnc.on{opacity:1;animation:wc .6s linear forwards}
+@keyframes wc{from{transform:scale(.4)}to{transform:scale(1.15)}}
+.vig{position:absolute;inset:0;pointer-events:none;z-index:7;box-shadow:inset 0 0 80px rgba(239,68,68,0);transition:box-shadow .12s}.vig.on{box-shadow:inset 0 0 90px rgba(239,68,68,.9)}
+.fl{position:absolute;z-index:8;font-weight:900;pointer-events:none;-webkit-text-stroke:3px rgba(0,0,0,.85);paint-order:stroke fill;animation:up .9s ease-out forwards}
+@keyframes up{0%{opacity:1;transform:translateY(0) scale(.7) rotate(-6deg)}15%{transform:translateY(-8px) scale(1.15) rotate(-6deg)}100%{opacity:0;transform:translateY(-62px) scale(1) rotate(-6deg)}}
+.tmr{position:absolute;left:10px;top:10px;z-index:8;min-width:62px;padding:3px 10px;border-radius:12px;background:rgba(0,0,0,.55);border:1px solid #92400e;color:#fbbf24;font-size:20px;font-weight:900;text-shadow:0 0 10px #f59e0b;text-align:center}
+.cmb{position:absolute;left:10px;top:48px;z-index:8;font-weight:900;color:#fbbf24;text-shadow:0 0 10px #f59e0b,0 2px 0 #000}
+.cmb .n{font-size:30px;line-height:1}.cmb .l{font-size:11px;display:block;letter-spacing:2px;color:#fde68a}
+.cmb .cbr{display:block;width:70px;height:4px;border-radius:2px;background:#3b2a05;margin-top:3px;overflow:hidden}.cmb .cbr i{display:block;height:100%;background:#fbbf24;width:0}
+.warn{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:8;font-size:13px;font-weight:900;color:#fecaca;text-shadow:0 0 12px #ef4444,0 2px 0 #000;opacity:0;white-space:nowrap;background:rgba(127,29,29,.6);border-radius:10px;padding:3px 12px}.warn.on{opacity:1}
+.mhp{position:absolute;left:10px;bottom:10px;z-index:8;width:170px}
+.mhp .nm{font-size:11px;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000}
+.mhb{position:relative;height:14px;border-radius:7px;background:#0d1a10;overflow:hidden;border:1px solid rgba(255,255,255,.2)}.mhb i{display:block;height:100%;background:linear-gradient(180deg,#86efac,#16a34a);transition:width .15s}.mhb b{position:absolute;inset:0;text-align:center;font-size:10px;line-height:14px;text-shadow:0 1px 2px #000}
+.tot{position:absolute;right:10px;bottom:10px;z-index:8;font-size:11px;color:#fca5a5;background:rgba(0,0,0,.6);border-radius:8px;padding:3px 8px}.tot b{color:#fff}
+.btns{display:flex;gap:10px;align-items:stretch}
+#atk{flex:1.5;height:84px;border:0;border-radius:18px;background:linear-gradient(#f87171,#dc2626 55%,#991b1b);color:#fff;font-size:21px;font-weight:900;box-shadow:0 5px 0 #7f1d1d,0 0 22px rgba(239,68,68,.45);font-family:inherit}
+#atk small{display:block;font-size:10.5px;font-weight:700;opacity:.85;margin-top:2px}
+#atk:active{transform:translateY(4px);box-shadow:0 1px 0 #7f1d1d,0 0 16px rgba(239,68,68,.5)}
+#sk{flex:1;height:84px;border:0;border-radius:18px;background:linear-gradient(#60a5fa,#2563eb 55%,#1e3a8a);color:#fff;font-size:15px;font-weight:900;box-shadow:0 5px 0 #172554;position:relative;overflow:hidden;font-family:inherit}
+#sk small{display:block;font-size:10.5px;font-weight:700;opacity:.9}
+#sk i{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);height:0}
+#atk:disabled,#sk:disabled{opacity:.4}
+#start{width:100%;margin-top:10px;padding:16px;border:0;border-radius:16px;background:linear-gradient(#f87171,#b91c1c);color:#fff;font-size:17px;font-weight:900;box-shadow:0 4px 0 #7f1d1d;font-family:inherit}#start:disabled{opacity:.5}
+.small{font-size:11px;color:#94a3b8;text-align:center;margin-top:7px;min-height:15px}
+.card{background:#111823;border-radius:14px;padding:10px;margin-top:10px;border:1px solid #1e293b}
+.card h4{margin:0 0 6px;font-size:13px}
+.pk::-webkit-scrollbar{display:none}.pk{scrollbar-width:none;display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
+.pc{flex:none;width:96px;scroll-snap-align:start;background:#18212e;border-radius:12px;padding:5px 4px 6px;text-align:center;border:2px solid transparent}
+.pc.on{border-color:#fbbf24;background:#2d2410}.pc canvas{display:block;margin:0 auto}.pc b{font-size:10.5px;display:block;margin-top:1px}.pc span{font-size:9.5px;color:#94a3b8}
+.pst{display:flex;gap:8px;margin-top:3px;font-size:10px;color:#bbf7d0;text-shadow:0 1px 2px #000;white-space:nowrap}.pst b{color:#fff;font-size:11.5px;margin-left:1px}.sst{margin:6px 0}.sb{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:6px 10px;border-radius:10px;background:#1a0f14;border:1px solid #3b1a22;font-size:11px;color:#94a3b8;margin-bottom:5px}.sb.me{background:#0f1a14;border-color:#1f3b2a}.sb em{font-style:normal;font-weight:900;color:#fecaca;min-width:70px}.sb.me em{color:#bbf7d0}.sb b{color:#fff;font-size:13px}.stt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}.stt div{background:#18212e;border-radius:9px;padding:5px 2px;text-align:center;font-size:10px;color:#94a3b8}.stt b{display:block;font-size:14px;color:#fff;margin-top:1px}
+.feed{font-size:11.5px;line-height:1.65;background:#0b1220;border-radius:12px;padding:8px 10px;height:118px;overflow:hidden;margin-top:10px;border:1px solid #1e293b}
+.rk #rk>div{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:9px;font-size:13px;white-space:nowrap;margin-top:4px;background:#18212e}.rk #rk>.me{background:#33280d;border:1px solid #fbbf24}
+.set{display:grid;grid-template-columns:1fr auto;gap:5px 8px;font-size:12px;align-items:center}
+.set input,.set select{width:96px;background:#222c3a;border:1px solid #334155;color:#fff;border-radius:6px;padding:3px 6px;font-size:12px;text-align:right}
+.res{position:absolute;inset:0;z-index:20;background:rgba(3,4,8,.82);display:none;align-items:center;justify-content:center;padding:14px}
+.res.on{display:flex}.res .bx{width:100%;background:linear-gradient(#1a1118,#0d0a10);border:1px solid #4b1a22;border-radius:16px;padding:14px;text-align:center}
+.res h3{margin:0;font-size:22px}.res .big{font-size:34px;font-weight:900;color:#f87171;text-shadow:0 0 12px #ef4444;margin:6px 0 2px}
+.res .row{display:flex;justify-content:center;gap:14px;font-size:12px;margin:8px 0 12px}
+.res button.ex{margin-top:8px;background:#26212b;color:#cbd5e1;box-shadow:none}.res button{width:100%;padding:13px;border:0;border-radius:12px;background:linear-gradient(#f87171,#b91c1c);color:#fff;font-weight:900;font-size:15px;font-family:inherit}
+</style></head><body>
+<div class="top"><b>🐉 흑염룡 레이드</b><button id="xb" style="border:0;background:#26212b;color:#cbd5e1;border-radius:9px;padding:6px 12px;font-weight:800;font-size:12px;font-family:inherit">✕ 나가기</button></div>
+<div class="plate"><div class="pn"><b>흑염룡</b><small id="who"></small></div><div class="hpb"><i id="bhi"></i><b id="bht"></b></div></div>
+<div class="sst"><div class="sb"><em>🐉 흑염룡</em><span>⚔️ <b id="bsA">150</b></span><span>🛡️ <b>0</b></span><span>⚡ <b id="bsS">25</b></span></div></div><div class="arena" id="arena"><div class="stars"></div><div class="moon"></div><div class="mt"><svg viewBox="0 0 400 80" preserveAspectRatio="none"><path d="M0 80 L0 50 L40 30 L70 52 L120 18 L170 56 L220 34 L270 58 L320 24 L370 50 L400 36 L400 80Z" fill="#1d0a14"/><path d="M0 80 L0 62 L60 46 L110 64 L190 42 L260 66 L330 48 L400 62 L400 80Z" fill="#12060d"/></svg></div><div class="ground" id="gr"></div>
+<div class="bsh"></div><div class="boss" id="boss"><svg id="dragon" viewBox="0 -26 440 406" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d0a12"/><stop offset=".6" stop-color="#0d0509"/><stop offset="1" stop-color="#050203"/></linearGradient>
+<linearGradient id="kw" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5a0f1a"/><stop offset=".55" stop-color="#2a0710"/><stop offset="1" stop-color="#10040a"/></linearGradient>
+<linearGradient id="lava" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset=".5" stop-color="#f97316"/><stop offset="1" stop-color="#b91c1c"/></linearGradient>
+<radialGradient id="eye" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fde047"/><stop offset="1" stop-color="#f97316"/></radialGradient>
+<linearGradient id="hd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#561a2c"/><stop offset=".55" stop-color="#2a0c16"/><stop offset="1" stop-color="#12060b"/></linearGradient><linearGradient id="hn" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3a2a22"/><stop offset=".5" stop-color="#d9c79d"/><stop offset="1" stop-color="#fff3d2"/></linearGradient><filter id="g1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="g2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<ellipse cx="236" cy="200" rx="210" ry="160" fill="rgba(249,115,22,.10)"/>
+<!-- far wing -->
+<g id="wingB" style="transform-origin:290px 190px">
+<path d="M290 190 L372 22 L352 84 L408 56 L384 128 L432 128 L372 188 L388 238 L322 214 L300 240Z" fill="url(#kw)" stroke="#ff7a3d" stroke-width="1.6" stroke-linejoin="round" filter="url(#g1)" opacity=".85"/>
+<path d="M290 190 L372 22 M290 190 L408 56 M290 190 L432 128 M290 190 L388 238" stroke="#0a0306" stroke-width="2.6"/>
+</g>
+<!-- tail -->
+<path d="M352 262 L398 288 L430 322 L436 352 L414 340 L392 322 L366 304 L330 296Z" fill="url(#k)" stroke="#ff7a3d" stroke-width="1.6" stroke-linejoin="round" filter="url(#g1)"/>
+<path d="M436 352 L424 330 L444 340Z" fill="url(#lava)" filter="url(#g1)"/>
+<path d="M372 296 l12 -16 l4 20 M394 316 l16 -10 l0 20" fill="#150608" stroke="#ff7a3d" stroke-width="1.4"/>
+<!-- rear leg -->
+<path d="M318 262 L352 286 L338 322 L346 346 L322 342 L324 322 L296 300 L284 270Z" fill="url(#k)" stroke="#ff7a3d" stroke-width="1.6" stroke-linejoin="round" filter="url(#g1)"/>
+<path d="M346 346 L360 358 M334 344 L338 360 M322 342 L318 358" stroke="#fbbf77" stroke-width="3.6" stroke-linecap="round"/>
+<!-- body -->
+<path d="M236 148 L286 140 L338 170 L366 228 L350 276 L304 296 L256 286 L218 252 L204 206Z" fill="url(#k)" stroke="#ff7a3d" stroke-width="2" stroke-linejoin="round" filter="url(#g1)"/>
+<!-- ridge spikes -->
+<g fill="#150608" stroke="#ff7a3d" stroke-width="1.5" stroke-linejoin="round"><path d="M206 190 L184 168 L214 172Z M214 164 L200 130 L230 150Z M238 148 L232 112 L262 140Z M268 142 L270 104 L296 142Z M300 150 L312 112 L326 158Z M330 170 L350 134 L350 186Z M354 206 L384 180 L372 230Z"/></g>
+<!-- belly lava plates -->
+<path d="M222 258 L256 290 L304 298 L348 280 L330 270 L298 280 L262 272 L236 250Z" fill="url(#lava)" filter="url(#g1)" opacity=".9"/>
+<!-- lava cracks -->
+<g stroke="#fb923c" stroke-width="2.4" fill="none" stroke-linejoin="round" filter="url(#g1)"><path d="M250 172 L262 196 L246 214 L266 236"/><path d="M292 168 L286 196 L306 214 L298 244"/><path d="M326 196 L336 220 L322 238"/><path d="M214 214 L230 226 L226 244"/></g>
+<!-- neck -->
+<path d="M148 118 L210 138 L262 190 L252 252 L212 244 L180 196 L150 168Z" fill="url(#k)" stroke="#ff7a3d" stroke-width="2" stroke-linejoin="round" filter="url(#g1)"/>
+<path d="M170 150 L196 176 M188 142 L218 172" stroke="#ff9a52" stroke-width="2" opacity=".5"/>
+<!-- cheek frills -->
+<path d="M196 142 L258 132 L222 156 L266 166 L214 172 L240 198 L192 184Z" fill="url(#kw)" stroke="#ff7a3d" stroke-width="1.8" stroke-linejoin="round" filter="url(#g1)"/>
+<path d="M204 150 L250 140 M212 166 L252 168" stroke="#07020a" stroke-width="1.6"/>
+<!-- chin spikes -->
+<path d="M104 206 L88 236 L132 210Z M148 200 L146 230 L172 198Z" fill="#150608" stroke="#ff7a3d" stroke-width="1.6" stroke-linejoin="round"/>
+<!-- mouth inside -->
+<path d="M62 160 L190 164 L184 186 L120 204 L72 198Z" fill="url(#lava)" filter="url(#g1)"/>
+<path d="M62 160 L190 164 L184 186 L120 204 L72 198Z" fill="#7a0f10" opacity=".55"/>
+<ellipse id="mglow" cx="120" cy="184" rx="52" ry="13" fill="#ffd27a" filter="url(#g2)" opacity=".8"/>
+<!-- lower fangs -->
+<g fill="#fff4d6" stroke="#4a3320" stroke-width=".9" stroke-linejoin="round"><path d="M76 196 L82 176 L92 197Z M104 202 L112 182 L120 203Z M134 200 L140 184 L148 198Z"/></g>
+<!-- lower jaw -->
+<path d="M196 166 L184 190 L142 210 L100 214 L70 206 L60 190 L76 198 L120 198 L170 184 L186 164Z" fill="url(#hd)" stroke="#ff7a3d" stroke-width="2.2" stroke-linejoin="round" filter="url(#g1)"/>
+<path d="M76 204 L110 210 L142 204" stroke="#fbbf77" stroke-width="1.4" fill="none" opacity=".7"/>
+<!-- upper head -->
+<path d="M52 150 L62 138 L86 134 L100 126 L124 108 L152 94 L190 92 L220 106 L230 138 L214 172 L190 168 L150 166 L110 163 L76 161 L56 158Z" fill="url(#hd)" stroke="#ff7a3d" stroke-width="2.4" stroke-linejoin="round" filter="url(#g1)"/>
+<path d="M54 148 L64 138 L88 134 L102 126 L126 108 L154 95 L190 93" stroke="#ffd08a" stroke-width="1.8" fill="none" opacity=".85"/>
+<!-- scale chevrons + lava cracks -->
+<path d="M150 122 L166 134 L184 124 M170 112 L190 128 L212 116 M184 146 L204 156 L222 142 M100 142 L112 150 L126 140" stroke="#f97316" stroke-width="1.5" fill="none" stroke-linejoin="round" opacity=".85"/>
+<path d="M70 146 L86 142 L96 150 L116 146" stroke="#fde047" stroke-width="1.6" fill="none" stroke-linejoin="round" filter="url(#g1)"/>
+<!-- upper fangs -->
+<g fill="#fff4d6" stroke="#4a3320" stroke-width="1" stroke-linejoin="round"><path d="M64 158 L70 190 L84 162Z M92 162 L98 182 L108 164Z M118 164 L124 180 L134 165Z M146 166 L151 178 L160 167Z"/></g>
+<!-- nostril fire -->
+<path d="M52 146 C40 144 32 134 34 124 C42 130 50 134 58 138Z" fill="#fde047" filter="url(#g1)"/>
+<path d="M54 150 C42 150 36 146 32 138" stroke="#fb923c" stroke-width="3.4" fill="none" stroke-linecap="round" filter="url(#g1)"/>
+<circle cx="70" cy="141" r="2.2" fill="#fde047"/>
+<!-- brow plate -->
+<path d="M110 128 L146 98 L196 96 L186 112 L156 108 L126 136Z" fill="#0a0407" stroke="#ff7a3d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M186 98 L212 84 L206 106Z" fill="#0a0407" stroke="#ff7a3d" stroke-width="1.6" stroke-linejoin="round"/>
+<!-- eye -->
+<ellipse cx="152" cy="123" rx="26" ry="11" fill="#ff5a1f" filter="url(#g2)" opacity=".85"/>
+<path d="M122 132 L158 112 L190 120 L180 132 L150 138Z" fill="url(#eye)" stroke="#3b0a05" stroke-width="1.6" stroke-linejoin="round" filter="url(#g1)"/>
+<path d="M160 113 Q163 126 158 137" stroke="#120303" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+<path d="M112 132 L158 108 L196 116" stroke="#3b0a05" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<!-- front wing -->
+<g id="wingF" style="transform-origin:252px 168px">
+<path d="M252 168 L196 18 L232 44 L238 -2 L276 40 L304 6 L312 62 L358 42 L338 100 L388 112 L328 154 L346 204 L286 186 L268 214Z" fill="url(#kw)" stroke="#ff7a3d" stroke-width="2" stroke-linejoin="round" filter="url(#g1)"/>
+<path d="M252 168 L196 18 M252 168 L238 -2 M252 168 L304 6 M252 168 L358 42 M252 168 L388 112 M252 168 L346 204" stroke="#07020a" stroke-width="3.2" stroke-linecap="round"/>
+<g fill="#e8d6b2" stroke="#4a3320" stroke-width="1"><path d="M196 18 L186 4 L206 12Z M238 -2 L238 -16 L248 -4Z M304 6 L314 -6 L312 12Z M358 42 L374 34 L366 52Z"/></g>
+</g>
+<!-- horns -->
+<path d="M178 100 C206 64 258 34 330 20 C300 40 262 68 226 106 C214 104 196 102 178 100Z" fill="url(#hn)" stroke="#4a3320" stroke-width="2" stroke-linejoin="round"/>
+<path d="M150 108 C172 88 214 74 268 70 C240 84 214 98 196 116Z" fill="url(#hn)" stroke="#4a3320" stroke-width="2" stroke-linejoin="round"/>
+<path d="M206 82 L200 94 M228 64 L222 76 M252 50 L246 62 M174 96 L170 106 M196 82 L190 92" stroke="#4a3320" stroke-width="1.6"/>
+<path d="M190 94 C220 62 266 38 322 22" stroke="rgba(255,255,255,.6)" stroke-width="1.4" fill="none"/>
+<!-- front leg -->
+<path d="M222 252 L240 280 L214 306 L186 322 L170 316 L190 296 L196 272Z" fill="url(#k)" stroke="#ff7a3d" stroke-width="1.8" stroke-linejoin="round" filter="url(#g1)"/>
+<path d="M186 322 L170 336 M176 318 L164 328 M196 316 L190 334" stroke="#fbbf77" stroke-width="3.8" stroke-linecap="round"/>
+</svg>
+</div><div class="flash" id="flash"></div>
+<div class="psh"></div><div class="warnc" id="wc"></div><div class="pet" id="pet"></div><div class="slash" id="slash"></div><div class="beam" id="beam"></div><div class="vig" id="vig"></div>
+<div class="tmr" id="tm">30</div><div class="cmb" id="cb" style="display:none"><span class="n" id="cbn">0</span><span class="l">COMBO</span><span class="cbr"><i id="cbi"></i></span></div><div class="warn" id="warn">⚠️ 흑염룡의 공격!</div>
+<div class="mhp"><div class="nm" id="pnm"></div><div class="mhb"><i id="phi"></i><b id="pht"></b></div><div class="pst" id="pst"><span>⚔️ 공격 <b id="mpA"></b></span><span>🛡️ 방어 <b id="mpD"></b></span><span>⚡ 속도 <b id="mpS"></b></span></div></div><div class="tot" id="tot" style="display:none">이번 전투 <b id="totn">0</b></div>
+<div class="res" id="res"><div class="bx"><h3 id="rt"></h3><div style="font-size:12px;color:#94a3b8" id="rs"></div><div class="big" id="rd"></div><div style="font-size:11.5px;color:#94a3b8">이번 전투에서 보스에게 준 피해</div><div class="row" id="rx"></div><button id="again">⚔️ 다시 도전</button><button id="exitb" class="ex">나가기</button></div></div></div>
+<div class="btns"><button id="atk" disabled>⚔️ 공격!<small id="atkS"></small></button><button id="sk" disabled>💦 스킬<small>피해 x3</small><i id="ski"></i></button></div>
+<button id="start">⚔️ 전투 시작 (30초)</button>
+<div class="small" id="hint"></div>
+<div class="card"><h4>내 펫 고르기</h4><div class="pk" id="pk"></div><div class="stt" id="stt"></div><div class="small" style="text-align:left;margin-top:6px" id="pinfo"></div></div>
+<div class="feed" id="feed"></div>
+<div class="card rk"><h4>📊 기여도 순위</h4><div id="rk"></div></div>
+<div class="card" style="display:none"><h4>⚙️</h4><div class="set">
+<span>보스 체력</span><input id="sHP" type="number" value="3000000">
+<span>보스 공격력</span><input id="sX" type="number" value="150">
+<span>보스 속도 (방어력 0)</span><input id="sV" type="number" step="1" value="25"><span>→ 공격 간격(초)</span><input id="sT" type="number" step="0.1" value="3.2" readonly>
+<span>전투 시간(초)</span><input id="sL" type="number" value="30">
+<span>다른 사람 속도</span><select id="sS"><option value="1">보통</option><option value="10">10배 (구경용)</option></select></div>
+<button id="rsb" style="margin-top:8px;width:100%;padding:10px;border:0;border-radius:10px;background:#334155;color:#fff;font-weight:800;font-size:13px;font-family:inherit">↺ 보스 새로 시작</button></div>
+<script>const petCv=(...a)=>parent.petCv(...a);</script>
+<script>
+const R=[1,1.15,1.3],S=[1,1.4,1.9],SR=[1,1.05,1.1],SS=[1,1.1,1.2];
+const RD=parent.RAID;const PETS=RD.myPets();
+const stats=p=>p[6];
+const $=i=>document.getElementById(i),fmt=n=>Math.round(n).toLocaleString();
+let sel=0,BH=0,BM=1,F=null,my=0,dmgNow=0,bots=[],lastAtk=0,lastSk=-1e9,combo=0,maxC=0,crits=0,skills=0,bossT=null,tickT=null,php=0,phm=0,st;
+const NAMES=[['하늘별','🦄',703],['달고나','🐉',363],['도도','🐺',636],['보라','🦊',291]];
+function mkBots(){bots=NAMES.map(n=>({n:n[0],e:n[1],d:0,dps:n[2],on:false,t:0}));}
+(function(){const g=$('gr');for(let i=0;i<14;i++){const e=document.createElement('i');e.className='ember';e.style.left=(Math.random()*100)+'%';e.style.animationDelay=(Math.random()*4)+'s';e.style.animationDuration=(3+Math.random()*3)+'s';$('arena').append(e);}})();
+
+let petEl=null;function setPetCv(){const w=$('pet');w.innerHTML='';const p=PETS[sel],c=petCv(p[0],150,132,3.9,false);c.className='bob';w.append(c);}
+function syncHp(){BM=RD.max()||1;BH=RD.hp();}
+function render(){syncHp();$('bhi').style.width=Math.max(0,BH/BM*100)+'%';$('bht').textContent=fmt(BH)+' / '+fmt(BM)+' ('+(BH/BM*100).toFixed(1)+'%)';
+ $('who').textContent='지금 '+RD.now()+'명 전투 중';
+ const L=RD.rank(),me=L.find(x=>x.me),top=L.slice(0,5);if(me&&!top.includes(me))top.push(me);
+ $('rk').innerHTML=top.length?top.map(x=>'<div class="'+(x.me?'me':'')+'"><span><b style="color:'+(['#fbbf24','#cbd5e1','#d97706'][x.r-1]||'#64748b')+'">'+x.r+'</b>&nbsp; '+(x.me?'나':esc2(x.n))+'</span><b style="color:#f87171">'+fmt(x.d)+'</b></div>').join(''):'<div style="color:#64748b">아직 아무도 공격하지 않았어요</div>';}
+const esc2=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function log(h){const f=$('feed');f.insertAdjacentHTML('afterbegin','<div>'+h+'</div>');while(f.children.length>7)f.lastChild.remove();}
+function pop(t,c,s,x,y){const e=document.createElement('div');e.className='fl';e.style.cssText+='color:'+c+';font-size:'+s+'px;left:'+x+'px;top:'+y+'px';e.textContent=t;$('arena').append(e);setTimeout(()=>e.remove(),900);}
+function setPh(){$('phi').style.width=Math.max(0,php/phm*100)+'%';$('pht').textContent=fmt(Math.max(0,php))+' / '+fmt(phm);}
+const cls=(el,c,ms)=>{el.classList.add(c);setTimeout(()=>el.classList.remove(c),ms);};
+const A=()=>$('arena'),AR=()=>A().getBoundingClientRect();
+function rel(el,fx_,fy_){const a=AR(),r=el.getBoundingClientRect();return[r.left-a.left+r.width*fx_,r.top-a.top+r.height*fy_];}
+const mouthPos=()=>rel($('boss'),.16,.4);const bossCenter=()=>rel($('boss'),.5,.45);const petCenter=()=>rel($('pet'),.5,.5);const bossBody=()=>rel($('boss'),.4,.5);
+function mk(cls,css){const e=document.createElement('div');e.className=cls;Object.assign(e.style,css);A().append(e);return e;}
+function particles(x,y,n,cols,spd,life,size,grav){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=spd*(.4+Math.random()),s=size*(.5+Math.random()),c=cols[i%cols.length];const e=mk('pt',{left:x+'px',top:y+'px',width:s+'px',height:s+'px',background:c,boxShadow:'0 0 8px '+c});const dx=Math.cos(a)*v,dy=Math.sin(a)*v;e.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+dx+'px,'+(dy+(grav||0))+'px) scale(.2)',opacity:0}],{duration:life*(.6+Math.random()*.6),easing:'cubic-bezier(.1,.7,.3,1)'}).onfinish=()=>e.remove();}}
+function ringFx(x,y,col,size,ms){const e=mk('ring',{left:x-size/2+'px',top:y-size/2+'px',width:size+'px',height:size+'px',borderColor:col,boxShadow:'0 0 20px '+col});e.animate([{transform:'scale(.2)',opacity:1},{transform:'scale(1.6)',opacity:0}],{duration:ms,easing:'ease-out'}).onfinish=()=>e.remove();}
+function flashFx(col,o,ms){const f=$('flash');f.style.background=col;f.animate([{opacity:o},{opacity:0}],{duration:ms});}
+function slashFx(x,y,col,ang,len,delay,w){const e=mk('slashx',{left:x-len/2+'px',top:y+'px',width:len+'px',height:(w||7)+'px',background:'linear-gradient(90deg,transparent,'+col+' 40%,#fff 55%,transparent)',borderRadius:'6px',boxShadow:'0 0 16px '+col,position:'absolute',zIndex:7,pointerEvents:'none',opacity:0,transform:'rotate('+ang+'deg)'});e.animate([{opacity:0,transform:'rotate('+ang+'deg) scaleX(.2)'},{opacity:1,offset:.3},{opacity:0,transform:'rotate('+ang+'deg) scaleX(1.25)'}],{duration:260,delay:delay||0,easing:'ease-out'}).onfinish=()=>e.remove();}
+function hitFx(kind){const [bx,by]=bossBody();
+ if(kind==='skill'){const [px,py]=petCenter();const orb=mk('orb',{left:px+10+'px',top:py-24+'px',width:48+'px',height:48+'px'});orb.animate([{transform:'scale(.2)',opacity:.4},{transform:'scale(1.3)',opacity:1,offset:.5},{transform:'scale(.8)',opacity:0}],{duration:260}).onfinish=()=>orb.remove();
+  const L=Math.max(120,bx-px-20),beam=mk('beamx',{left:px+30+'px',top:py-38+'px',width:L+'px',height:76+'px',borderRadius:'40px',background:'linear-gradient(90deg,rgba(125,211,252,0),#7dd3fc 18%,#fff 50%,#bae6fd 85%,rgba(125,211,252,.3))',boxShadow:'0 0 40px #38bdf8,0 0 90px #0ea5e9',zIndex:7,pointerEvents:'none',position:'absolute',transformOrigin:'left center',opacity:0});beam.animate([{opacity:0,transform:'scaleX(.05) scaleY(.4)'},{opacity:1,transform:'scaleX(1) scaleY(1)',offset:.35},{opacity:.9,transform:'scaleX(1) scaleY(1.1)',offset:.7},{opacity:0,transform:'scaleX(1) scaleY(.2)'}],{duration:620,delay:200,easing:'ease-out'}).onfinish=()=>beam.remove();
+  setTimeout(()=>{ringFx(bx,by,'#7dd3fc',150,520);ringFx(bx,by,'#fff',90,400);particles(bx,by,26,['#bae6fd','#fff','#38bdf8','#fde68a'],130,700,9);flashFx('rgba(186,230,253,.55)',.8,300);const b=$('boss');b.classList.add('back');setTimeout(()=>b.classList.remove('back'),200);cls(A(),'shake',260);},380);}
+ else{const col=kind==='crit'?'#fde047':'#e0f2fe';const a=kind==='crit'?1.3:1;slashFx(bx-6,by-24,col,-32,170*a,0,8);slashFx(bx+4,by+10,col,28,150*a,70,7);slashFx(bx-2,by-6,'#fff',-6,200*a,120,5);setTimeout(()=>{particles(bx,by,kind==='crit'?22:11,[col,'#fff','#fb923c'],kind==='crit'?120:80,520,kind==='crit'?9:6);if(kind==='crit'){ringFx(bx,by,'#fde047',120,420);flashFx('rgba(253,224,71,.4)',.7,220);}},90);}}
+function breathFx(done){const [mx,my2]=mouthPos(),[px,py]=petCenter();const dist=Math.hypot(px-mx,py-my2),ang=Math.atan2(py-my2,px-mx);
+ for(let i=0;i<22;i++){const s=34+Math.random()*34,e=mk('pt',{left:mx+'px',top:my2+'px',width:s+'px',height:s+'px',background:'radial-gradient(circle,#fff7b0,#fb923c 45%,#dc2626 70%,rgba(220,38,38,0))',zIndex:6,mixBlendMode:'screen'});const t=i/22,ox=(Math.random()-.5)*26,oy=(Math.random()-.5)*26;e.animate([{transform:'translate(0,0) scale(.3)',opacity:0},{transform:'translate('+(Math.cos(ang)*dist*.6+ox)+'px,'+(Math.sin(ang)*dist*.6+oy)+'px) scale(1.1)',opacity:1,offset:.5},{transform:'translate('+(Math.cos(ang)*dist+ox)+'px,'+(Math.sin(ang)*dist+oy)+'px) scale(1.5)',opacity:0}],{duration:380,delay:t*190}).onfinish=()=>e.remove();}
+ setTimeout(()=>{ringFx(px,py+20,'#fb923c',160,420);particles(px,py+10,26,['#fde68a','#fb923c','#ef4444','#fff'],140,650,10,60);flashFx('rgba(239,68,68,.5)',.75,320);done&&done();},330);}
+
+function dealMe(d,tag,col,sz,big){if(BH<=0)return;d=Math.min(d,BH);RD.add(d);BH=RD.hp();my+=d;dmgNow+=d;cls($('boss'),'hit',100);cls($('pet'),'atk',100);hitFx(big?'skill':tag.indexOf('치명')>=0?'crit':'n');if(big||tag.indexOf('치명')>=0){cls($('arena'),'shake',220);try{navigator.vibrate&&navigator.vibrate(big?25:12)}catch(e){}}
+ pop(tag+fmt(d),col,sz,150+Math.random()*90,70+Math.random()*80);$('totn').textContent=fmt(dmgNow);render();if(BH<=0)end('win');}
+function attack(){if(!F)return;const now=performance.now(),iv=800*100/st.spd;if(now-lastAtk<iv){$('hint').textContent='너무 빨라요! 이 펫은 '+(iv/1000).toFixed(2)+'초에 한 번';return;}lastAtk=now;$('hint').textContent='';
+ combo++;maxC=Math.max(maxC,combo);const crit=Math.random()<.15;if(crit)crits++;const d=st.atk*(.95+Math.random()*.1)*(1+Math.min(combo,30)*.01)*(crit?2:1);$('cb').style.display='block';$('cbn').textContent=combo;$('cbi').style.width=Math.min(100,combo/30*100)+'%';
+ dealMe(d,crit?'치명타! ':'',crit?'#fbbf24':'#fff',crit?30:22,false);}
+function skill(){if(!F)return;const now=performance.now();if(now-lastSk<5000)return;lastSk=now;skills++;dealMe(st.atk*3*(.95+Math.random()*.1)*(1+Math.min(combo,30)*.01),'💦 ','#7dd3fc',34,true);}
+function bossHit(){if(!F)return;const X=+$('sX').value||150,D=X*400/(400+st.def)*(.95+Math.random()*.1);$('boss').classList.remove('wind');$('warn').classList.remove('on');$('wc').classList.remove('on');
+ breathFx(()=>{if(!F&&php>0)return;php-=D;setPh();cls($('pet'),'hurt',220);cls($('vig'),'on',240);cls(A(),'shake',260);try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}pop('-'+fmt(D),'#fb923c',26,50,150);if(php<=0)end('dead');});}
+function scheduleBoss(){const T=(+$('sT').value||3)*1000,W=Math.min(700,T/2);bossT=setTimeout(()=>{if(!F)return;$('boss').classList.add('wind');$('warn').classList.add('on');{const [mx,my2]=mouthPos();const o=mk('orb',{left:mx-24+'px',top:my2-24+'px',width:48+'px',height:48+'px'});o.animate([{transform:'scale(.2)',opacity:.3},{transform:'scale(1.5)',opacity:1}],{duration:W,easing:'ease-in'}).onfinish=()=>o.remove();}const wc=$('wc');wc.classList.remove('on');void wc.offsetWidth;wc.classList.add('on');bossT=setTimeout(()=>{bossHit();if(F)scheduleBoss();},W);},Math.max(300,T-W));}
+function tick(){if(!F)return;const left=Math.max(0,F.end-performance.now());$('tm').textContent=Math.ceil(left/1000);const r=Math.max(0,1-(performance.now()-lastSk)/5000);$('ski').style.height=(r*100)+'%';$('sk').disabled=r>0;if(left<=0)end('time');else tickT=requestAnimationFrame(tick);}
+function start(){syncHp();if(BH<=0||F||RD.over())return;$('res').classList.remove('on');st=stats(PETS[sel]);php=phm=st.hp;setPh();$('pet').classList.remove('dead');F={end:performance.now()+(+$('sL').value||30)*1000};dmgNow=0;combo=0;maxC=0;crits=0;skills=0;lastAtk=0;lastSk=-1e9;$('atk').disabled=false;$('start').disabled=true;$('start').textContent='전투 중...';$('hint').textContent='';$('cb').style.display='none';$('tot').style.display='block';$('totn').textContent='0';scheduleBoss();tick();render();}
+function end(why){if(!F)return;const dn=dmgNow;F=null;clearTimeout(bossT);cancelAnimationFrame(tickT);$('atk').disabled=true;$('sk').disabled=true;$('ski').style.height=0;$('boss').classList.remove('wind');$('warn').classList.remove('on');$('wc').classList.remove('on');
+ if(why==='dead')$('pet').classList.add('dead');RD.flush();syncHp();$('start').disabled=BH<=0||RD.over();$('start').textContent=(BH<=0||RD.over())?'🎉 이벤트 종료':'⚔️ 전투 시작 ('+($('sL').value||30)+'초)';
+ $('rt').innerHTML=why==='win'?'🎉 흑염룡이 쓰러졌어요!':why==='over'?'⏹ 이벤트가 끝났어요':why==='dead'?'💀 펫이 쓰러졌어요':'⏱ 시간 끝!';$('rt').style.color=why==='win'||why==='over'?'#4ade80':why==='dead'?'#f87171':'#fbbf24';
+ $('rs').textContent=why==='dead'?'체력이 0이 되어 전투가 끝났어요':why==='win'?'공지에서 보상을 받을 수 있어요':why==='over'?'공지에서 보상을 확인하세요':'30초를 버텼어요';$('rd').textContent='-'+fmt(dn);
+ $('rx').innerHTML='<span>🔥 최고 콤보 <b>x'+maxC+'</b></span><span>💥 치명타 <b>'+crits+'번</b></span><span>💦 스킬 <b>'+skills+'번</b></span>';$('again').textContent=(BH<=0||RD.over())?'닫기':'⚔️ 다시 도전';
+ setTimeout(()=>$('res').classList.add('on'),why==='dead'?500:150);log('⚔️ 전투 종료 · 내 피해 <b style="color:#f87171">'+fmt(dn)+'</b>'+(why==='dead'?' (쓰러짐)':''));}
+function botLoop(){const k=+$('sS').value||1;bots.forEach(b=>{if(BH<=0)return;if(!b.on&&Math.random()<.03){b.on=true;b.t=performance.now()+28000/k;}
+ if(b.on){if(performance.now()>b.t){b.on=false;return;}const d=Math.min(BH,b.dps*.5*k*(.6+Math.random()*.8));BH-=d;b.d+=d;if(Math.random()<.5)log('⚔️ <b>'+b.n+'</b> '+b.e+' <b style="color:#f87171">-'+fmt(d)+'</b>');if(BH<=0){if(F)end('win');$('start').disabled=true;$('start').textContent='💀 다른 사람이 처치!';log('🎉 <b>막타!</b> '+b.n);}}});render();}
+function selUI(){$('pk').innerHTML='';PETS.forEach((p,i)=>{const d=document.createElement('div');d.className='pc'+(i===sel?' on':'');d.append(petCv(p[0],84,66,1.9,p[4]>=2));d.insertAdjacentHTML('beforeend','<b>'+p[1]+'</b><span>'+p[2]+'</span>');d.onclick=()=>{if(F)return;sel=i;selUI();setPetCv();info();};$('pk').append(d);});}
+function info(){const s=stats(PETS[sel]);$('mpA').textContent=fmt(s.atk);$('mpD').textContent=fmt(s.def);$('mpS').textContent=fmt(s.spd);$('bsA').textContent=(+$('sX').value||150);$('bsS').textContent=(+$('sV').value||25);$('pnm').textContent=PETS[sel][1]+' · '+PETS[sel][2];$('stt').innerHTML='<div>❤️ 체력<b>'+fmt(s.hp)+'</b></div><div>⚔️ 공격력<b>'+fmt(s.atk)+'</b></div><div>🛡️ 방어력<b>'+fmt(s.def)+'</b></div><div>⚡ 속도<b>'+fmt(s.spd)+'</b></div>';
+ $('atkS').textContent=(80000/s.spd/1000).toFixed(2)+'초에 한 번';$('pinfo').innerHTML='보스에게 맞는 피해 <b>'+fmt((+$('sX').value||150)*400/(400+s.def))+'</b> · 스탯은 PvP·보스전용 제곱근 환산값 (정보창 숫자와 달라요)';}
+function reset(){if(F)end('time');$('res').classList.remove('on');syncHp();my=0;dmgNow=0;$('feed').innerHTML='';$('start').disabled=BH<=0||RD.over();$('start').textContent='⚔️ 전투 시작 ('+($('sL').value||30)+'초)';$('atk').disabled=true;$('sk').disabled=true;$('hint').textContent='전투 시작을 누르고 공격 버튼을 눌러보세요';$('cb').style.display='none';$('tot').style.display='none';$('pet').classList.remove('dead');st=stats(PETS[sel]);php=phm=st.hp;setPh();$('tm').textContent=(+$('sL').value||30);info();render();}
+$('atk').addEventListener('pointerdown',e=>{e.preventDefault();attack();});$('sk').onclick=skill;$('start').onclick=start;$('rsb').onclick=reset;$('exitb').onclick=()=>RD.close();$('xb').onclick=()=>RD.close();$('again').onclick=()=>{$('res').classList.remove('on');syncHp();if(BH>0&&!RD.over())start();else RD.close();};
+selUI();setPetCv();reset();setInterval(()=>{render();if(F&&(RD.over()||BH<=0))end(BH<=0?'win':'over');},500);
+</script></body></html>
