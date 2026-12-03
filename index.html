@@ -1212,7 +1212,7 @@ function openPg(p,sub){if(p==="shop"&&(sub==="aura"||sub==="wing"||sub==="plate"
   const sec=p==="my"?pgSub:p;["wallet","dex","equip","title","bag","shop","bank","enh","ach","rank","admin","set","notice"].forEach(x=>$("s-"+x).classList.toggle("on",x===sec));
   $("pgTitle").textContent=G.t;$("pgMod").style.display="flex";try{dealBar();}catch(e){}$("pgBody").scrollTop=0;if(sec==="dex"){fTab="dex";}if(sec!=="dex")fDexOf=null;renderAll();renderShop();renderCharPick();renderGear();renderCos();renderEnh();renderAch();renderFishInfo();renderBank();renderBag();try{rwBadge();}catch(e){}if(p==="admin")renderAccLog();if(p==="notice"){const sn=ntcSeen(),u=ntcList().find(n=>n.id>sn);ntcOpen=u?u.id:null;ntcF="all";renderNotice();}}
 /* ===== 🐉 흑염룡 레이드: 12월 3일 14시 30분 자동 시작, 보스 체력 300만, 끝나면 공지에서 보상 받기 ===== */
-const rdNow=()=>{try{return bankNow();}catch(e){return Date.now();}};const RD_START=Date.parse("2026-12-03T14:30:00+09:00"),RD_MAX=3000000,RD_MIN=100000,RD_RATE=2200,RD_BURST=4000,RD_BUILD="4";
+const rdNow=()=>{try{return bankNow();}catch(e){return Date.now();}};const RD_START=Date.parse("2026-12-03T14:30:00+09:00"),RD_MAX=3000000,RD_MIN=100000,RD_RATE=2200,RD_BURST=4000,RD_BUILD="5";
 let rdCfg=null,rdHp=null,rdDmg={},rdLoaded=0,rdPend=0,rdInfl=0,rdBusy=false,rdT=0,rdOv=null,rdTried=false,rdSeen={};
 const rdOver=()=>!!(rdCfg&&rdCfg.over),rdOn=()=>!!(rdCfg&&rdCfg.id&&!rdCfg.over&&rdHp!=null&&rdHp>0);
 function rdRank(){const a=Object.keys(rdDmg||{}).map(id=>({id,n:(rdDmg[id]&&rdDmg[id].n)||"?",d:(rdDmg[id]&&rdDmg[id].d)|0,t:(rdDmg[id]&&rdDmg[id].t)|0})).filter(x=>x.d>0).sort((p,q)=>q.d-p.d||p.t-q.t);a.forEach((x,i)=>{x.r=i+1;x.me=typeof myId!=="undefined"&&x.id===myId;});return a;}
