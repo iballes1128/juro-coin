@@ -1247,7 +1247,12 @@ window.RAID=RAID;
   fdb.ref("market/raid/cfg").on("value",sn=>{rdCfg=sn.val();rdLoaded=1;rdRefresh();});
   fdb.ref("market/raid/hp").on("value",sn=>{rdHp=sn.val();if(rdHp!=null&&rdHp<=0&&rdCfg&&!rdCfg.over)rdFinish();rdRefresh();});
   fdb.ref("market/raid/dmg").on("value",sn=>{rdDmg=sn.val()||{};rdRefresh();});},500);}
-setInterval(()=>{const c=document.getElementById("rdCd");if(c)c.textContent=rdCdTxt();if(!document.hidden)rdRefresh();},1000);
+let rdBarX="";function rdBarUpd(){try{let B=document.getElementById("rdBar");const show=me&&me._loaded&&rdOn()&&!rdOv&&rdBarX!==rdCfg.id&&document.body.classList.contains("ofOn")===false;
+  if(!show){if(B)B.style.display="none";return;}
+  if(!B){B=document.createElement("div");B.id="rdBar";B.style.cssText="position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:61;background:linear-gradient(90deg,#7f1d1d,#b45309);border:1px solid #f87171;color:#fff;border-radius:14px;padding:8px 8px 8px 14px;font-size:12px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.5);align-items:center;gap:8px;white-space:nowrap;max-width:94vw";B.innerHTML='<span>🐉 지금 레이드 중!</span><button id="rdBarGo" style="background:#fde68a;color:#111;font-weight:900;border-radius:9px;padding:6px 12px">⚔️ 참여</button><button id="rdBarX" style="color:#fecaca;font-size:14px;padding:0 4px">✕</button>';document.body.appendChild(B);
+    B.querySelector("#rdBarGo").onclick=()=>{rdOpen();};B.querySelector("#rdBarX").onclick=()=>{rdBarX=rdCfg&&rdCfg.id||"";B.style.display="none";};}
+  B.style.display="flex";}catch(e){}}
+setInterval(()=>{const c=document.getElementById("rdCd");if(c)c.textContent=rdCdTxt();if(!document.hidden)rdRefresh();rdBarUpd();},1000);
 setInterval(()=>{try{if(rdTried||!rdLoaded||rdCfg||typeof fdb==="undefined"||!fdb||rdNow()<RD_START)return;rdTried=true;fdb.ref("market/raid").transaction(cur=>cur?undefined:{cfg:{id:"r1203",max:RD_MAX,t0:RD_START,over:false},hp:RD_MAX}).then(r=>{if(r&&r.committed)broadcast("🐉 흑염룡 레이드가 시작됐어요! 공지에서 참전하세요","pet");}).catch(()=>{rdTried=false;});}catch(e){rdTried=false;}},3000);
 (function(){const g=id=>document.getElementById(id);const nw=g("admRdNew"),en=g("admRdEnd");if(!nw||!en)return;
   const info=()=>{const e=g("admRdInfo");if(e)e.innerHTML=!rdCfg?"아직 시작 전이에요 (14시 30분에 자동으로 열려요)":`상태 <b>${rdCfg.over?"끝남":"진행 중"}</b> · 남은 체력 <b>${(rdHp==null?0:rdHp).toLocaleString()}</b> / ${(rdCfg.max||0).toLocaleString()} · 참전 <b>${rdRank().length}</b>명`;};setInterval(info,1500);info();
