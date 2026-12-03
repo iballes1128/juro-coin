@@ -400,12 +400,12 @@ body.evIn #evRot.on{display:flex}
 <div id="btMod" class="btBg"><div class="btBox">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><b style="font-size:15.5px">⚔️ 배틀</b><button id="btModX" style="font-size:20px;color:var(--sub);width:36px;height:36px">✕</button></div>
   <div id="btStat" style="font-size:11px;color:var(--sub);margin-bottom:8px"></div>
-  <div class="tabs2" style="margin:8px 0 4px"><button data-bg="rps" class="on">✊ 가위바위보</button><button data-bg="bb">🏀 농구</button><button data-bg="pk">⚽ 승부차기</button></div>
+  <div class="tabs2" style="margin:8px 0 4px"><button data-bg="rps" class="on">✊ 가위바위보</button><button data-bg="bb">🏀 농구</button><button data-bg="pk">⚽ 승부차기</button><button data-bg="pet">🐾 펫전</button></div>
   <div class="lbl" style="margin-top:4px">상대 (접속 중인 사람)</div><select id="btTo"></select>
   <div class="tabs2" style="margin:12px 0 8px"><button data-bk="cash" class="on">💰 돈</button><button data-bk="coin">🪙 코인</button></div>
   <div id="btCashRow"><input id="btAmt" inputmode="numeric" placeholder="판돈 (원)"></div>
   <div id="btCoinRow" style="display:none"><select id="btCoin"></select><div class="nick"><input id="btCnt" inputmode="numeric" placeholder="코인 개수"><button id="btAll">전부</button></div></div>
-  <div style="font-size:11px;color:var(--sub);line-height:1.65;margin:12px 0 8px">· 상대도 똑같은 판돈을 걸어요<br>· 신청하면 내 판돈이 먼저 보관되고, 상대가 60초 안에 수락하면 시작해요<br>· ✊ 가위바위보: 시작되면 5초 안에 가위·바위·보 중에 골라요 (안 고르면 패배)<br>· 🏀 농구: 40초 동안 각자 슛을 던져서 점수가 높은 사람이 승리 (상대 점수는 화면 위에 실시간으로 떠요)<br>· 이긴 사람이 판돈을 전부 가져가고, 비기면 돌려받아요<br>· 상대 돈·코인이 모자라거나 거절하면 성사되지 않고 판돈이 돌아와요</div>
+  <div style="font-size:11px;color:var(--sub);line-height:1.65;margin:12px 0 8px">· 상대도 똑같은 판돈을 걸어요<br>· 신청하면 내 판돈이 먼저 보관되고, 상대가 60초 안에 수락하면 시작해요<br>· ✊ 가위바위보: 시작되면 5초 안에 가위·바위·보 중에 골라요 (안 고르면 패배)<br>· 🏀 농구: 40초 동안 각자 슛을 던져서 점수가 높은 사람이 승리 (상대 점수는 화면 위에 실시간으로 떠요)<br>· 🐾 펫전: 펫 3마리로 3대3! 팀은 서로 공개, 출전 순서는 비밀이에요. 전투는 자동이고, 한쪽 펫이 쓰러지면 남은 쪽이 상대가 뭘 꺼내는지 모른 채 "그대로/교체"를 골라요 (교체한 펫은 항상 후공)<br>· 이긴 사람이 판돈을 전부 가져가고, 비기면 돌려받아요<br>· 상대 돈·코인이 모자라거나 거절하면 성사되지 않고 판돈이 돌아와요</div>
   <button class="go buy" id="btGo">⚔️ 배틀 신청</button>
 </div></div>
 <div id="btInc" class="btBg" style="z-index:46"><div class="btBox" style="text-align:center"><div style="font-size:31.5px">⚔️</div><div id="btIncT" style="font-weight:900;font-size:16.5px;margin:4px 0"></div><div id="btIncS" style="font-size:13px"></div><div id="btIncC" style="color:var(--sub);font-size:11px;margin:8px 0 12px"></div>
@@ -6045,7 +6045,7 @@ function btGive(b,n,cost){
   else me.cash+=b.amt*n;}
 function btActive(){const now=nowS();for(const id in battles){const b=battles[id];if(!b||btDone(id))continue;if(b.st==="play")return id;if(b.st==="pending"&&b.from===myId&&now-b.t<BT_REQ_MS+3000)return id;}return null;}
 
-const btReady=(b,now)=>b.game==="pk"?(()=>{const s=pkState(b,now);return s.over&&now>=s.endT+500;})():b.game==="bb"?((Number.isFinite((b.fin||{})[b.from])&&Number.isFinite((b.fin||{})[b.to]))||now>=b.startT+BBB_LEN*1000+12000):now>=b.startT+BT_PICK_MS+BT_GRACE;
+const btReady=(b,now)=>b.game==="pet"?(now>=b.startT&&now>=petSim(b).endT+600):b.game==="pk"?(()=>{const s=pkState(b,now);return s.over&&now>=s.endT+500;})():b.game==="bb"?((Number.isFinite((b.fin||{})[b.from])&&Number.isFinite((b.fin||{})[b.to]))||now>=b.startT+BBB_LEN*1000+12000):now>=b.startT+BT_PICK_MS+BT_GRACE;
 /* 상태 바꾸기 (신청 중일 때만 가능한 트랜잭션) */
 async function btSetSt(id,st,why,extra,fresh){
   try{const r=await fdb.ref(BT_PATH+"/"+id).transaction(cur=>{if(cur===null)return cur;if(cur.st!=="pending")return;if(fresh&&nowS()-cur.t>BT_REQ_MS+2000)return;cur.st=st;cur.why=why||"";if(extra)Object.assign(cur,extra);return cur;});
@@ -6057,6 +6057,8 @@ async function btResolve(id){
     if(b.game==="pk"){const s=pkState(b,nowS()),w=s.ff?(s.ff===b.from?b.to:b.from):(!s.over||s.sa===s.sb)?"draw":(s.sa>s.sb?b.from:b.to);
       const tr=await fdb.ref(BT_PATH+"/"+id+"/result").transaction(cur=>cur?undefined:{w,pa:s.sa,pb:s.sb});
       if(tr&&tr.committed)pushNotice(w==="draw"?`⚽ ${b.fromName} ${s.sa} : ${s.sb} ${b.toName}\n🤝 무승부! 판돈은 돌려받아요`:s.ff?`🏳️ ${s.ff===b.from?b.fromName:b.toName}님이 승부차기를 포기했어요\n🏆 ${w===b.from?b.fromName:b.toName}님 승리! (+${btStakeTxt(b)})`:`⚽ ${b.fromName} ${s.sa} : ${s.sb} ${b.toName}\n🏆 ${w===b.from?b.fromName:b.toName}님 승리! (+${btStakeTxt(b)})`);return;}
+    if(b.game==="pet"){const sm=petSim(b),w=sm.w,tr=await fdb.ref(BT_PATH+"/"+id+"/result").transaction(cur=>cur?undefined:{w,pa:sm.al[0],pb:sm.al[1]});
+      if(tr&&tr.committed)pushNotice(w==="draw"?`🐾 ${b.fromName} vs ${b.toName} 펫전\n🤝 무승부! 판돈은 돌려받아요`:`🐾 ${b.fromName} ${sm.al[0]} : ${sm.al[1]} ${b.toName} 펫전\n🏆 ${w===b.from?b.fromName:b.toName}님 승리! (+${btStakeTxt(b)})`);return;}
     if(b.game==="bb"){const fin=b.fin||{},bs=b.bs||{},sc=u=>Number.isFinite(fin[u])?fin[u]:(Number.isFinite(bs[u])?bs[u]:0),pa=sc(b.from),pb=sc(b.to),w=pa===pb?"draw":(pa>pb?b.from:b.to);
       const tr=await fdb.ref(BT_PATH+"/"+id+"/result").transaction(cur=>cur?undefined:{w,pa,pb});
       if(tr&&tr.committed)pushNotice(w==="draw"?`🏀 ${b.fromName} ${pa} : ${pb} ${b.toName}\n🤝 무승부! 판돈은 돌려받아요`:`🏀 ${b.fromName} ${pa} : ${pb} ${b.toName}\n🏆 ${w===b.from?b.fromName:b.toName}님 승리! (+${btStakeTxt(b)})`);return;}
@@ -6068,7 +6070,7 @@ async function btResolve(id){
 /* 신청 만들기 */
 async function btCreate(){
   if(!me||!me._loaded||!fdb)return toast("연결 중이에요");if(btActive())return toast("⚠️ 이미 진행 중인 배틀이 있어요");
-  const to=$("btTo").value;if(!to)return toast("상대를 골라 주세요");const op=players[to];if(!op||!onlineMap[to])return toast("상대가 지금 접속 중이 아니에요");
+  const to=$("btTo").value;if(!to)return toast("상대를 골라 주세요");const op=players[to];if(!op||!onlineMap[to])return toast("상대가 지금 접속 중이 아니에요");if(btGame==="pet"){if((me.pets||[]).filter(p=>p&&PET_BY[p.k]).length<3)return toast("🐾 펫이 3마리 이상 있어야 해요");if(!Array.isArray(op.pets)||op.pets.filter(p=>p&&PET_BY[p.k]).length<3)return toast("상대에게 펫이 3마리 이상 없어서 신청할 수 없어요");}
   let b;
   if(btKind==="cash"){const amt=parseInt(($("btAmt").value||"").replace(/[^0-9]/g,""),10);if(!(amt>0))return toast("⚠️ 판돈을 확인해 주세요");
     if(me.cash<amt)return toast("💸 내 잔액이 부족해요");if((op.cash||0)<amt)return toast("상대 돈이 부족해서 신청할 수 없어요");
@@ -6086,9 +6088,10 @@ async function btCreate(){
 async function btAccept(id){
   const b=battles[id];if(!b||b.st!=="pending"||b.to!==myId||!me||!me._loaded)return;
   if(nowS()-b.t>BT_REQ_MS)return toast("시간이 지난 신청이에요");const act=btActive();if(act&&act!==id)return toast("⚠️ 이미 진행 중인 배틀이 있어요");
+  if(b.game==="pet"&&((me.pets||[]).filter(p=>p&&PET_BY[p.k]).length<3)){btDismiss[id]=1;await btSetSt(id,"declined","nopet");btRender();return toast("🐾 펫이 3마리 이상 있어야 펫전을 할 수 있어요");}
   btDismiss[id]=1;const tk=btTake(b);
   if(!tk){await btSetSt(id,"declined","poor");btRender();return toast("💸 판돈이 부족해서 성사되지 않았어요");}
-  saveMe();renderHeader();const startT=nowS()+(b.game==="bb"?BBB_LEAD:b.game==="pk"?PK_LEAD:300);
+  saveMe();renderHeader();const startT=nowS()+(b.game==="bb"?BBB_LEAD:b.game==="pk"?PK_LEAD:b.game==="pet"?PB_SEL_MS:300);
   const ok=await btSetSt(id,"play","",{startT,costB:tk.cost},true);
   if(!ok){btGive(b,1,tk.cost);saveMe();renderAll();return toast("이미 취소됐거나 시간이 지난 신청이에요 (판돈은 돌려받았어요)");}
   pushNotice(`⚔️ 배틀 성사! ${b.fromName} vs ${b.toName}\n판돈 ${btStakeTxt(b)} · ${btGE(b.game)} 시작!`);try{broadcast(`⚔️ ${b.fromName} vs ${b.toName} · ${btGE(b.game)} 배틀 시작! (판돈 ${btStakeTxt(b)})`,"bt",{bsp:id});}catch(e){}
@@ -6147,11 +6150,11 @@ function btRenderPlay(id){
 function btRender(){
   if(!me||!me._loaded||!fdb)return;const now=nowS();let playId=null,inc=null,wait=null;
   for(const id in battles){const b=battles[id];if(!b)continue;
-    if(b.st==="play"&&!btClosed[id]&&now<b.startT+(b.game==="bb"?BBB_LEN*1000+40000:b.game==="pk"?PK_MAXR*PK_T+60000:25000)&&!(b.game==="pk"&&b.result&&pkState(b,now).endT<btBootS())){if(!playId||b.startT>battles[playId].startT)playId=id;}
+    if(b.st==="play"&&!btClosed[id]&&now<b.startT+(b.game==="bb"?BBB_LEN*1000+40000:b.game==="pk"?PK_MAXR*PK_T+60000:b.game==="pet"?480000:25000)&&!(b.game==="pk"&&b.result&&pkState(b,now).endT<btBootS())){if(!playId||b.startT>battles[playId].startT)playId=id;}
     else if(b.st==="pending"&&now-b.t<BT_REQ_MS){if(b.to===myId&&!btDismiss[id])inc=id;else if(b.from===myId)wait=id;}}
   if(inc){const b=battles[inc];if(!btCanPay(b)){btDismiss[inc]=1;btSetSt(inc,"declined","poor");toast(`💸 판돈이 부족해서 성사되지 않았어요\n(${b.fromName}님의 신청: ${btStakeTxt(b)})`);inc=null;}}
   btPlayId=playId;btIncId=inc;btWaitId=wait;
-  const pg=playId?battles[playId].game:"",isR=!!playId&&pg!=="bb"&&pg!=="pk";$("btPlay").style.display=isR?"flex":"none";if(isR)btRenderPlay(playId);if(pg==="bb")bbBattleSync(playId);if(pg==="pk")pkSync(playId);else pkHide();
+  const pg=playId?battles[playId].game:"",isR=!!playId&&pg!=="bb"&&pg!=="pk"&&pg!=="pet";$("btPlay").style.display=isR?"flex":"none";if(isR)btRenderPlay(playId);if(pg==="bb")bbBattleSync(playId);if(pg==="pk")pkSync(playId);else pkHide();if(pg==="pet")petSync(playId);else pbHide();
   const showInc=!playId&&inc,showWait=!playId&&wait;
   $("btInc").style.display=showInc?"flex":"none";
   if(showInc){const b=battles[inc];$("btIncT").textContent=`${b.fromName}님의 배틀 신청!`;$("btIncS").textContent=`${btGE(b.game)} · 판돈 각 ${btStakeTxt(b)} (이기면 전부)`;$("btIncC").textContent=`${Math.max(0,Math.ceil((BT_REQ_MS-(now-b.t))/1000))}초 안에 답하세요`;}
@@ -6176,6 +6179,122 @@ function btInit(){
  g("btpOk").onclick=()=>{if(btPlayId)btCl(btPlayId);btRender();};}
 
 /* ===================== ⚽ 승부차기 (배틀) ===================== */
+/*PETBT_START*/
+/* ===================== 🐾 펫전 (배틀) =====================
+   3대3 · 팀 3마리는 서로 공개, 출전 순서는 비밀 · 전투는 자동 · 누군가 쓰러지면 남은 쪽만 '그대로/교체' 선택 (교체한 펫은 항상 후공)
+   결과는 양쪽 팀·순서·선택이 같으면 어느 기기에서 계산해도 똑같이 나오게 만든 계산(시드 고정)으로 정해요 */
+const PB_SEL_MS=45000,PB_RD=700,PB_KO=1500,PB_DEC=8000,PB_MIN_D=1500,PB_CAP=80,PB_K=1.8;
+const pbMul=(a,d)=>{a=+a;d=+d;if(!(a>=0&&d>=0))return 1;if(a<5&&d<5){if(d===(a+1)%5)return 1.25;if(a===(d+1)%5)return .8;return 1;}
+  if(a===6){if(d<=1)return 1.25;if(d<=3)return .8;if(d===5)return 1.25;return 1;}
+  if(a===5){if(d>=2&&d<=3)return 1.25;if(d<=1)return .8;if(d===6)return 1.25;return 1;}
+  if(d===6){if(a<=1)return .8;if(a<=3)return 1.25;return 1;}
+  if(d===5){if(a>=2&&a<=3)return .8;if(a<=1)return 1.25;return 1;}
+  return 1;};
+const pbRng=seed=>{let t=seed>>>0;return()=>{t=(t+0x6D2B79F5)>>>0;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296;};};
+const pbHash=s=>{let h=2166136261>>>0;s=String(s);for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)>>>0;return h;};
+const pbNum=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(+v)||lo));
+const pbSnap=p=>({u:String(p.u),k:p.k,s:pbNum(p.s||1,1,3),lv:petLv(p),hp:petHp(p),atk:petAtk(p),def:petDef(p),spd:petSpd(p),at:PET_AT[p.k]|0,nm:p.nm?String(p.nm).slice(0,4):""});
+const pbOkTeam=(tm,od)=>Array.isArray(tm)&&tm.length===3&&tm.every(x=>x&&PET_BY[x.k])&&Array.isArray(od)&&od.length===3&&[0,1,2].every(i=>od.includes(i));
+/* 시작 시각부터 지금까지의 모든 전투를 한 번에 계산 */
+function petSim(b){const pb=b.pb||{},tm=pb.team||{},od=pb.ord||{},T0=b.startT,sd=[b.from,b.to];
+  const ok=sd.map(u=>pbOkTeam(tm[u],od[u]));
+  if(!ok[0]||!ok[1]){return{segs:[],final:true,forfeit:true,w:ok[0]?b.from:ok[1]?b.to:"draw",endT:T0,al:[ok[0]?3:0,ok[1]?3:0]};}
+  const T=sd.map(u=>tm[u].map(x=>({...x,hp:pbNum(x.hp,1,99999),atk:pbNum(x.atk,1,9999),def:pbNum(x.def,0,9999),spd:pbNum(x.spd,1,9999),at:pbNum(x.at,0,6)}))),O=sd.map(u=>od[u].slice()),
+    hp=T.map(t=>t.map(x=>x.hp)),cur=[O[0][0],O[1][0]],last=[false,false],segs=[],seed=pbHash(b.from+"|"+b.to+"|"+b.t);
+  let S=T0,res=null;
+  for(let n=0;n<12;n++){const rng=pbRng(seed+n*977),seg={n,S,cur:cur.slice(),hs0:hp.map(a=>a.slice()),rounds:[],ko:-1,swapped:false,c:"k"};
+    const first0=last[0]&&!last[1]?1:last[1]&&!last[0]?0:-1;
+    outer:for(let r=0;r<PB_CAP;r++){let f=first0>=0&&r===0?first0:(T[0][cur[0]].spd>T[1][cur[1]].spd?0:T[1][cur[1]].spd>T[0][cur[0]].spd?1:(r+n)%2);
+      for(const s of[f,1-f]){const a=T[s][cur[s]],o=1-s,d=T[o][cur[o]],m=pbMul(a.at,d.at),cr=rng()<.08?1.5:1,vr=.9+rng()*.2,dm=Math.max(1,Math.round(a.atk*PB_K*100/(100+d.def)*m*vr*cr));
+        hp[o][cur[o]]=Math.max(0,hp[o][cur[o]]-dm);seg.rounds.push({s,o,d:dm,m,c:cr>1,ht:hp[o][cur[o]]});if(hp[o][cur[o]]<=0){seg.ko=o;break outer;}}}
+    last[0]=last[1]=false;seg.F=seg.rounds.length*PB_RD+PB_KO;seg.decStart=S+seg.F;seg.decEnd=seg.decStart+PB_DEC;segs.push(seg);
+    if(seg.ko<0){const tot=hp.map((a,i)=>a.reduce((x,y)=>x+y,0)/T[i].reduce((x,y)=>x+y.hp,0));res=tot[0]===tot[1]?"draw":tot[0]>tot[1]?b.from:b.to;seg.nextS=seg.decStart;break;}
+    const X=seg.ko,Y=1-X,alive=i=>O[i].filter(j=>hp[i][j]>0);seg.y=Y;
+    if(!alive(X).length){res=sd[Y];seg.nextS=seg.decStart;break;}
+    const dc=((pb.d||{})["s"+n]||{})[sd[Y]];let c="k",t=seg.decEnd;if(dc&&(dc.c==="s"||dc.c==="k")){c=dc.c;if(Number.isFinite(dc.t))t=Math.max(seg.decStart+PB_MIN_D,Math.min(seg.decEnd,dc.t));}
+    seg.c=c;seg.nextS=t;cur[X]=alive(X)[0];
+    if(c==="s"){const alt=alive(Y).filter(j=>j!==cur[Y])[0];if(alt!==undefined){seg.swapTo=alt;cur[Y]=alt;last[Y]=true;seg.swapped=true;}}
+    S=t;}
+  const lastSeg=segs[segs.length-1],al=hp.map(a=>a.filter(x=>x>0).length);
+  if(!res){res="draw";}
+  return{segs,final:true,w:res,endT:lastSeg.decStart+800,al,T,O};}
+/* 지금 시각에 화면에 보여줄 상태 */
+function petAt(sm,now){if(sm.forfeit)return{end:true};let seg=sm.segs[0];for(const s of sm.segs){if(now>=s.S)seg=s;}
+  const el=Math.max(0,now-seg.S),rc=Math.min(seg.rounds.length,Math.floor(el/PB_RD)),hp=seg.hs0.map(a=>a.slice());
+  for(let i=0;i<rc;i++){const r=seg.rounds[i];hp[r.o][seg.cur[r.o]]=r.ht;}
+  const isLast=seg===sm.segs[sm.segs.length-1],ended=isLast&&now>=sm.endT;
+  return{seg,rc,hp,el,ended,ko:rc>=seg.rounds.length&&seg.ko>=0,dec:!isLast&&el>=seg.F&&now<seg.nextS,last:rc>0?seg.rounds[rc-1]:null,isLast};}
+/* ---------- 화면 ---------- */
+{const st=document.createElement("style");st.textContent=`#pbtM{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.86);display:none;align-items:center;justify-content:center;padding:10px}
+#pbtM .pbtBox{background:var(--card);border-radius:18px;border:1px solid var(--line);width:min(100%,420px);max-height:94vh;overflow:auto;padding:14px;-webkit-overflow-scrolling:touch}
+.pbtG{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-height:46vh;overflow-y:auto;margin:8px 0}
+.pbtC{position:relative;background:var(--card2);border-radius:12px;padding:5px 3px 6px;text-align:center;border:2px solid transparent;cursor:pointer}.pbtC.on{border-color:var(--acc)}.pbtC canvas{display:block;margin:0 auto}
+.pbtC .n{font-size:11.5px;font-weight:800}.pbtC .s{font-size:10px;color:var(--sub)}.pbtN{position:absolute;top:3px;left:3px;min-width:20px;height:20px;border-radius:10px;background:var(--acc);color:#111;font-weight:900;font-size:12px;line-height:20px;text-align:center;display:none}.pbtC.on .pbtN{display:block}
+.pbtP{flex:1;background:var(--card2);border-radius:14px;padding:8px 4px;text-align:center;position:relative;min-width:0}.pbtP canvas{margin:0 auto;display:block}.pbtP.flip canvas{transform:scaleX(-1)}
+.pbtHp{height:9px;border-radius:6px;background:#0b0e13;overflow:hidden;margin:4px 6px 0}.pbtHp i{display:block;height:100%;background:linear-gradient(90deg,#34d399,#10b981);transition:width .35s}
+.pbtChip{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:#2b3342;font-size:13px;border:1px solid #2c3648}.pbtChip.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.pbtChip.dead{opacity:.35;filter:grayscale(1)}
+@keyframes pbtHit{0%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}100%{transform:translateX(0)}}.pbtHit{animation:pbtHit .3s}
+.pbtDmg{position:absolute;left:50%;top:18px;transform:translateX(-50%);font-weight:900;font-size:20px;color:#fde047;text-shadow:0 2px 0 #000;pointer-events:none;opacity:0}@keyframes pbtUp{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-26px)}}.pbtDmg.go{animation:pbtUp .7s forwards}`;document.head.appendChild(st);
+ const d=document.createElement("div");d.id="pbtM";d.innerHTML='<div class="pbtBox" id="pbtBox"></div>';document.body.appendChild(d);}
+let pbBid="",pbPhase="",pbSel=[],pbCurU=["",""],pbLastRc=-1,pbLastSeg=-1;
+const pbEl=()=>document.getElementById("pbtBox"),pbMe=b=>b.from===myId?0:1;
+function pbHide(){const m=document.getElementById("pbtM");if(m&&m.style.display!=="none"){m.style.display="none";}pbBid="";pbPhase="";}
+function pbClose(){const id=pbBid;pbHide();if(id)btCl(id);}
+const pbAtB=a=>{const q=PET_AT_N[a];return q?`<span style="display:inline-block;font-size:9px;font-weight:900;padding:0 4px;border-radius:7px;line-height:13px;background:${q[2]};color:${q[3]}">${q[1]}${q[0]}</span>`:"";};
+const pbNm=x=>esc(x.nm||PET_BY[x.k][1]);
+function petSync(id){const b=battles[id];if(!b)return;const M=document.getElementById("pbtM");if(!M)return;
+  if(pbBid!==id){pbBid=id;pbPhase="";pbSel=[];pbCurU=["",""];pbLastRc=-1;pbLastSeg=-1;}
+  M.style.display="flex";const now=nowS();
+  if(now<b.startT)pbSelUI(id,b,now);else pbFightUI(id,b,now);}
+function pbSelUI(id,b,now){const box=pbEl(),mi=pbMe(b),opId=mi?b.from:b.to,opN=mi?b.fromName:b.toName,pb=b.pb||{},sub=pb.team&&pb.team[myId],opSub=pb.team&&pb.team[opId],left=Math.max(0,Math.ceil((b.startT-now)/1000));
+  const sig=sub?"sub":"pick";
+  if(pbPhase!==sig){pbPhase=sig;
+    if(sig==="sub"){const T=(pb.team[myId]||[]),oi=(pb.ord&&pb.ord[myId])||[0,1,2];
+      box.innerHTML=`<div style="font-size:16px;font-weight:900">🐾 펫전 · 준비 완료!</div><div class="sub" style="font-size:11.5px;color:var(--sub);margin:3px 0 10px">상대(${esc(opN)}님)를 기다리는 중이에요</div><div class="pbtG" style="max-height:none">${oi.map((j,k)=>{const x=T[j];return x?`<div class="pbtC on"><span class="pbtN" style="display:block">${k+1}</span><div id="pbS${k}"></div><div class="n">${pbNm(x)}</div><div class="s">${pbAtB(x.at)} ${"★".repeat(x.s)} Lv.${x.lv}</div></div>`:"";}).join("")}</div><div id="pbWait" style="text-align:center;font-size:12.5px;color:var(--sub);margin-top:6px"></div>`;
+      oi.forEach((j,k)=>{const x=T[j],h=box.querySelector("#pbS"+k);if(x&&h)h.append(petCv(x.k,76,60,1.7,x.s>=3));});}
+    else{const pets=((me.pets)||[]).filter(p=>p&&PET_BY[p.k]).slice().sort((a,b2)=>(b2.fav?1:0)-(a.fav?1:0));
+      box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">🐾 펫전 · 팀 짜기</b><span class="pill" id="pbTm" style="color:#fecaca;background:#7f1d1d"></span></div><div class="sub" style="font-size:11.5px;color:var(--sub);margin:4px 0 2px;line-height:1.5">${esc(opN)}님과 3대3! <b style="color:var(--tx)">누른 순서가 출전 순서</b>예요 (1번이 먼저 나가요).<br>팀 3마리는 상대에게 공개되지만 순서는 비밀이에요</div><div class="pbtG" id="pbG"></div><button id="pbOk" disabled style="width:100%;padding:13px 0;border-radius:12px;background:var(--acc);color:#111;font-weight:900;font-size:14px;opacity:.4">3마리를 골라 주세요</button>`;
+      const G=box.querySelector("#pbG");
+      pets.forEach(p=>{const Q=PET_BY[p.k],d=document.createElement("div");d.className="pbtC";d.dataset.u=p.u;d.innerHTML=`<span class="pbtN"></span>`;d.append(petCv(p.k,76,60,1.7,p.s>=3));d.insertAdjacentHTML("beforeend",`<div class="n">${esc(petDN(p))}</div><div class="s">${pbAtB(PET_AT[p.k])} ${"★".repeat(p.s)} Lv.${petLv(p)}</div><div class="s" style="font-size:9px">❤️${petHp(p)} ⚔️${petAtk(p)} 🛡️${petDef(p)} ⚡${petSpd(p)}</div>`);
+        d.onclick=()=>{const i=pbSel.indexOf(p.u);if(i>=0)pbSel.splice(i,1);else if(pbSel.length<3)pbSel.push(p.u);else return toast("3마리까지만 고를 수 있어요");
+          G.querySelectorAll(".pbtC").forEach(c=>{const j=pbSel.indexOf(c.dataset.u);c.classList.toggle("on",j>=0);c.querySelector(".pbtN").textContent=j>=0?j+1:"";});
+          const ok=box.querySelector("#pbOk");ok.disabled=pbSel.length!==3;ok.style.opacity=pbSel.length===3?1:.4;ok.textContent=pbSel.length===3?"⚔️ 이 순서로 확정":`${3-pbSel.length}마리 더 골라 주세요`;};G.append(d);});
+      if(!pets.length)G.innerHTML='<div style="grid-column:1/-1;text-align:center;color:var(--sub);padding:20px 0">펫이 없어요</div>';
+      box.querySelector("#pbOk").onclick=()=>{if(pbSel.length!==3)return;const cur=battles[id];if(!cur||nowS()>=cur.startT)return toast("선택 시간이 끝났어요");const mine=pbSel.map(u=>petOf(u));if(mine.some(p=>!p))return toast("펫 정보가 바뀌었어요. 다시 골라 주세요");
+        const snaps=mine.map(pbSnap),can=snaps.slice().sort((x,y)=>x.u<y.u?-1:1),ord=snaps.map(x=>can.findIndex(y=>y.u===x.u)),upd={};upd["team/"+myId]=can;upd["ord/"+myId]=ord;
+        box.querySelector("#pbOk").disabled=true;fdb.ref(BT_PATH+"/"+id+"/pb").update(upd).catch(()=>{toast("제출에 실패했어요. 다시 눌러 주세요");const o=box.querySelector("#pbOk");if(o)o.disabled=false;});};}}
+  const tm=box.querySelector("#pbTm");if(tm)tm.textContent="⏱ "+left+"초";
+  const w=box.querySelector("#pbWait");if(w)w.textContent=(opSub?"✅ 상대도 준비 완료 · ":"⏳ 상대가 고르는 중 · ")+left+"초 뒤 시작해요";}
+/* 전투 화면 */
+function pbFightUI(id,b,now){const box=pbEl(),sm=petSim(b),mi=pbMe(b),L=mi,R=1-mi;
+  if(sm.forfeit){if(pbPhase!=="ff"){pbPhase="ff";const w=sm.w;box.innerHTML=`<div style="text-align:center;padding:10px 0"><div style="font-size:30px">🏳️</div><div style="font-size:16px;font-weight:900;margin:6px 0">${w==="draw"?"둘 다 팀을 고르지 않아서 무승부예요":w===myId?"상대가 팀을 고르지 않았어요 · 승리!":"팀을 고르지 못해서 패배했어요"}</div><button id="pbX" style="width:100%;padding:12px 0;border-radius:11px;background:var(--acc);color:#111;font-weight:900;margin-top:10px">확인</button></div>`;box.querySelector("#pbX").onclick=pbClose;}return;}
+  const T=sm.T,st=petAt(sm,now),seg=st.seg,cur=seg.cur;
+  if(pbPhase!=="fight"){pbPhase="fight";pbCurU=["",""];pbLastRc=-1;pbLastSeg=-1;
+    const chips=s=>`<div id="pbCh${s}" style="display:flex;gap:4px;justify-content:${s===L?"flex-start":"flex-end"}"></div>`;
+    const panel=s=>`<div class="pbtP${s===R?" flip":""}" id="pbP${s}"><div class="pbtDmg" id="pbD${s}"></div><div id="pbN${s}" style="font-size:12px;font-weight:900;min-height:16px"></div><div id="pbCv${s}" style="height:70px"></div><div class="pbtHp"><i id="pbH${s}"></i></div><div id="pbT${s}" style="font-size:10.5px;color:var(--sub);margin-top:2px"></div></div>`;
+    box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">⚔️ 펫전</b><span class="pill" id="pbInfo" style="font-size:11px;color:var(--sub)"></span></div><div style="display:flex;justify-content:space-between;margin:8px 0 6px;gap:8px"><div><div class="sub" style="font-size:10.5px;color:var(--sub);margin-bottom:2px">${esc(mi?b.toName:b.fromName)} (나)</div>${chips(L)}</div><div style="text-align:right"><div class="sub" style="font-size:10.5px;color:var(--sub);margin-bottom:2px">${esc(mi?b.fromName:b.toName)}</div>${chips(R)}</div></div><div style="display:flex;gap:8px;align-items:center">${panel(L)}<div style="font-size:20px">⚔️</div>${panel(R)}</div><div id="pbLog" style="text-align:center;font-size:12.5px;line-height:1.6;min-height:42px;margin:10px 0 4px;color:#c9ced8"></div><div id="pbDec"></div><div id="pbEnd"></div>`;}
+  const info=box.querySelector("#pbInfo");if(info)info.textContent=`${seg.n+1}번째 전투`;
+  for(const s of[L,R]){const fi=cur[s],x=T[s][fi],cvh=box.querySelector("#pbCv"+s);
+    if(pbCurU[s]!==x.u+"|"+seg.n){pbCurU[s]=x.u+"|"+seg.n;cvh.innerHTML="";cvh.append(petCv(x.k,100,74,2.1,x.s>=3,1));box.querySelector("#pbN"+s).innerHTML=`${pbNm(x)} ${pbAtB(x.at)}`;}
+    const hv=st.hp[s][fi];box.querySelector("#pbH"+s).style.width=Math.max(0,hv/x.hp*100)+"%";box.querySelector("#pbT"+s).textContent=`${hv.toLocaleString()} / ${x.hp.toLocaleString()}`;
+    const ch=box.querySelector("#pbCh"+s);ch.innerHTML=T[s].map((y,j)=>`<span class="pbtChip${st.hp[s][j]<=0?" dead":""}${j===fi?" cur":""}" title="${esc(PET_BY[y.k][1])}">${(PET_AT_N[y.at]||["","?"])[1]}</span>`).join("");}
+  if(st.rc!==pbLastRc||seg.n!==pbLastSeg){const r=st.last;if(r&&(seg.n===pbLastSeg)&&st.rc>pbLastRc){const tg=r.o,pn=box.querySelector("#pbP"+tg),dm=box.querySelector("#pbD"+tg);if(pn){pn.classList.remove("pbtHit");void pn.offsetWidth;pn.classList.add("pbtHit");}if(dm){dm.textContent="-"+r.d;dm.classList.remove("go");void dm.offsetWidth;dm.classList.add("go");}}
+    pbLastRc=st.rc;pbLastSeg=seg.n;
+    const lg=box.querySelector("#pbLog");if(r){const a=T[r.s][seg.cur[r.s]],mt=r.m>1?` <span style="color:#4ade80;font-weight:800">상성 유리 ×${r.m}</span>`:r.m<1?` <span style="color:#f87171;font-weight:800">상성 불리 ×${r.m}</span>`:"";lg.innerHTML=`${esc(PET_BY[a.k][3])} <b>${pbNm(a)}</b>의 공격! <b style="color:#fde047">${r.d.toLocaleString()}</b>${r.c?" 💥치명타":""}${mt}`;}else lg.innerHTML='<span style="color:var(--sub)">전투 시작!</span>';}
+  const dec=box.querySelector("#pbDec"),fin=sm.final&&seg===sm.segs[sm.segs.length-1];
+  if(st.ko&&!fin&&st.el>=seg.F-PB_KO+200&&st.el<seg.F){box.querySelector("#pbLog").innerHTML+=`<br>💀 <b>${pbNm(T[seg.ko][seg.cur[seg.ko]])}</b>이(가) 쓰러졌어요!`;}
+  if(st.dec){const Y=seg.y,mine=Y===mi,chosen=((b.pb.d||{})["s"+seg.n]||{})[myId],left=Math.max(0,Math.ceil((seg.decEnd-now)/1000)),alt=sm.O[mi].filter(j=>st.hp[mi][j]>0&&j!==seg.cur[mi])[0];
+    const key=(mine?"m":"o")+seg.n+(chosen?chosen.c:"")+(alt!==undefined?"a":"");
+    if(dec.dataset.k!==key){dec.dataset.k=key;
+      dec.innerHTML=mine?`<div class="card" style="margin:6px 0;padding:10px;border:1px solid var(--acc);border-radius:12px"><div style="text-align:center;font-size:13px;font-weight:900;margin-bottom:6px">💀 상대의 펫이 쓰러졌어요! 상대가 다음 펫을 꺼내요 ❓</div>${chosen?`<div style="text-align:center;font-size:12.5px;color:#4ade80;font-weight:800;padding:8px 0">✅ ${chosen.c==="s"?"교체하기로 했어요":"그대로 싸우기로 했어요"} · 결과는 곧 공개돼요</div>`:`<div style="display:flex;gap:8px"><button id="pbKeep" style="flex:1;padding:12px 4px;border-radius:11px;background:var(--card2);font-weight:900;font-size:13px">🛡️ 그대로 싸운다</button>${alt!==undefined?`<button id="pbSwap" style="flex:1;padding:12px 4px;border-radius:11px;background:var(--acc);color:#111;font-weight:900;font-size:13px">🔄 교체한다<br><span style="font-size:10.5px;font-weight:700">${esc(pbNm(T[mi][alt]))} · 후공</span></button>`:""}</div>`}<div id="pbDecT" style="text-align:center;font-size:11px;color:var(--sub);margin-top:6px"></div></div>`:`<div style="text-align:center;font-size:12.5px;color:var(--sub);padding:12px 0">💀 내 펫이 쓰러졌어요 · 상대가 선택하는 중… <span id="pbDecT"></span></div>`;
+      const wr=c=>{fdb.ref(BT_PATH+"/"+id+"/pb/d/s"+seg.n+"/"+myId).set({c,t:firebase.database.ServerValue.TIMESTAMP}).catch(()=>toast("선택을 보내지 못했어요"));};
+      const k1=dec.querySelector("#pbKeep"),k2=dec.querySelector("#pbSwap");if(k1)k1.onclick=()=>wr("k");if(k2)k2.onclick=()=>wr("s");}
+    const tt=dec.querySelector("#pbDecT");if(tt)tt.textContent=mine?`⏱ ${left}초 · 시간이 지나면 그대로 싸워요`:`⏱ ${left}초`;}
+  else if(dec.innerHTML){dec.innerHTML="";dec.dataset.k="";if(!st.dec&&seg.swapped&&st.el<PB_RD*2){}}
+  const en=box.querySelector("#pbEnd");
+  if(sm.final&&now>=sm.endT){if(!en.dataset.d){en.dataset.d="1";const w=sm.w,win=w===myId,draw=w==="draw";en.innerHTML=`<div style="text-align:center;margin-top:8px"><div style="font-size:22px;font-weight:900">${draw?"🤝 무승부":win?"🎉 승리!":"😭 패배"}</div><div style="font-size:12.5px;color:var(--sub);margin:4px 0 10px">남은 펫 나 ${sm.al[mi]}마리 : ${sm.al[1-mi]}마리 상대 · 판돈 ${esc(btStakeTxt(b))}</div><button id="pbX" style="width:100%;padding:12px 0;border-radius:11px;background:var(--acc);color:#111;font-weight:900">확인</button></div>`;en.querySelector("#pbX").onclick=pbClose;}}}
+/*PETBT_END*/
+
 /* 👀 배틀 관전: 채팅의 관전 버튼으로 열어요. 진행 상황(점수·시간·결과)을 실시간으로 보여줘요 (가위바위보 선택은 결과 때 공개) */
 function btWatch(id){if(!fdb||!id)return;const bg=modal('<div id="bwBox"></div>');bg.style.zIndex=60;const box=bg.querySelector("#bwBox");let b=null,tm=0;
   const ref=fdb.ref(BT_PATH+"/"+id),cb=ref.on("value",sn=>{b=sn.val();draw();});
@@ -6188,6 +6307,9 @@ function btWatch(id){if(!fdb||!id)return;const bg=modal('<div id="bwBox"></div>'
       if(g==="bb"){const bs=b.bs||{},fin=b.fin||{},sc=u=>Number.isFinite(fin[u])?fin[u]:(Number.isFinite(bs[u])?bs[u]:0),t0=b.startT||0,left=Math.max(0,Math.ceil((t0+BBB_LEN*1000-now)/1000));
         mid=`<div style="display:flex;justify-content:space-around;align-items:center;margin:12px 0"><div style="text-align:center"><div style="font-size:12.5px;font-weight:800">${nm(b.from)}</div><div style="font-size:34px;font-weight:900;color:var(--acc)">${sc(b.from)}</div></div><div style="font-size:22px">🏀</div><div style="text-align:center"><div style="font-size:12.5px;font-weight:800">${nm(b.to)}</div><div style="font-size:34px;font-weight:900;color:var(--acc)">${sc(b.to)}</div></div></div>`;
         sub=r?"끝났어요":now<t0?"곧 시작해요":`⏱ 남은 시간 ${left}초`;}
+      else if(g==="pet"){const sm=petSim(b);if(sm.forfeit||now<(b.startT||0)){mid="";sub=now<(b.startT||0)?`🐾 팀을 고르는 중이에요 (${Math.max(0,Math.ceil((b.startT-now)/1000))}초)`:"팀이 준비되지 않았어요";}
+        else{const st=petAt(sm,now),T=sm.T,seg=st.seg,fa=s=>{const x=T[s][seg.cur[s]],hv=st.hp[s][seg.cur[s]];return `<div style="text-align:center;flex:1"><div style="font-size:12.5px;font-weight:800">${nm(s?b.to:b.from)}</div><div style="font-size:26px;margin-top:4px">${PET_BY[x.k][3]}</div><div style="font-size:11.5px;font-weight:800">${esc(x.nm||PET_BY[x.k][1])}</div><div class="pbtHp" style="margin:4px 8px 0"><i style="width:${Math.max(0,hv/x.hp*100)}%;display:block;height:100%;background:#10b981"></i></div><div class="sub" style="font-size:10.5px;color:var(--sub)">남은 펫 ${st.hp[s].filter(v=>v>0).length}/3</div></div>`;};
+          mid=`<div style="display:flex;gap:6px;align-items:center;margin:12px 0">${fa(0)}<div style="font-size:20px">⚔️</div>${fa(1)}</div>`;sub=r?"끝났어요":st.dec?"💀 한쪽이 쓰러졌어요 · 선택하는 중…":`${seg.n+1}번째 전투`;}}
       else if(g==="pk"){const s=pkState(b,now);mid=`<div style="display:flex;justify-content:space-around;align-items:center;margin:12px 0"><div style="text-align:center"><div style="font-size:12.5px;font-weight:800">${nm(b.from)}</div><div style="font-size:34px;font-weight:900;color:var(--acc)">${s.sa}</div></div><div style="font-size:22px">⚽</div><div style="text-align:center"><div style="font-size:12.5px;font-weight:800">${nm(b.to)}</div><div style="font-size:34px;font-weight:900;color:var(--acc)">${s.sb}</div></div></div>`;
         const last=s.rows[s.rows.length-1];sub=r?"끝났어요":now<(b.startT||0)?"곧 시작해요":`${s.rows.length+(s.over?0:1)}번째 킥${last?` · 지난 킥 ${last.goal?"⚽ 골!":"🧤 막았어요"}`:""}`;}
       else{const pk=b.pick||{},t0=b.startT||0,left=Math.max(0,Math.ceil((t0+BT_PICK_MS-now)/1000)),E=x=>x==="r"||x==="s"||x==="p"?BT_EMO[x]:"❔";
@@ -6201,7 +6323,7 @@ function btCl(id){btClosed[id]=1;try{const k=Object.keys(btClosed);if(k.length>6
 const btBootS=()=>nowS()-(Date.now()-BT_BOOT);
 const PK_PICK=5000,PK_LOCK=700,PK_ANIM=3800,PK_GAP=500,PK_T=PK_PICK+PK_LOCK+PK_ANIM+PK_GAP,PK_MAXR=20,PK_LEAD=4000;
 const pkDv=v=>v===0||v===2?v:1;
-const btGN=g=>g==="bb"?"농구":g==="pk"?"승부차기":"가위바위보",btGE=g=>g==="bb"?"🏀 농구":g==="pk"?"⚽ 승부차기":"가위바위보";
+const btGN=g=>g==="bb"?"농구":g==="pk"?"승부차기":g==="pet"?"펫전":"가위바위보",btGE=g=>g==="bb"?"🏀 농구":g==="pk"?"⚽ 승부차기":g==="pet"?"🐾 펫전":"가위바위보";
 /* 라운드마다 신청한 사람(from)과 받은 사람(to)이 번갈아 키커 · 5번씩 · 동점이면 서든데스. 시간표는 startT 기준으로 고정이라 서로 신호 없이 맞춰져요 */
 function pkState(b,now){const pk=b.pk||{},ffs=pk.ff||{},ffId=Object.keys(ffs)[0]||"",ffT=ffId?+ffs[ffId]||0:0;let sa=0,sb=0,over=false,endT=0,ffo="";const rows=[];
   for(let i=0;i<PK_MAXR;i++){const t0=b.startT+i*PK_T;if(now<t0+PK_PICK+PK_LOCK)break;if(ffT&&t0+PK_PICK+PK_LOCK>ffT)break;
