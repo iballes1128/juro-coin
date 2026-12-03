@@ -3745,7 +3745,7 @@ function pirStep(t){pirListen();const p=pirTime();
   if(pirBlk())for(const id in fOthers){const o=fOthers[id];if(!o||o.bt||(o.fa|0)!==0)continue;const bad=(x,y)=>x>=DOCK.x-4&&x<=DOCK.x+DOCK.w+4&&y<RIVER+14;if(bad(o.x,o.y)){o.y=RIVER+20;o.x=o.x<DOCK.x+DOCK.w/2?DOCK.x-8:DOCK.x+DOCK.w+8;}if(o.ty!=null&&bad(o.tx,o.ty)){o.tx=o.x;o.ty=o.y;}}
   if(p){if(!pirAnn[p.id])pirAnn[p.id]={};const A=pirAnn[p.id];
     if(p.t>=-4)pirSetup(p);
-    if(p.t>=0&&!A.b){A.b=1;toast(p.lx?"💎 황금 해적선이 나타났어요!\n경험치·좋은 물고기·낚시 속도 2배\n🥚 부화 중인 알 30분 빨라져요":"🏴‍☠️ 해적선이 나타났어요!\n경험치·좋은 물고기·낚시 속도 1.5배\n🥚 부화 중인 알 10분 빨라져요");try{petPirBoost(p);}catch(e){}}
+    if(p.t>=0&&!A.b){A.b=1;toast(p.lx?"💎 황금 해적선이 나타났어요!\n경험치·좋은 물고기·낚시 속도 2배":"🏴‍☠️ 해적선이 나타났어요!\n경험치·좋은 물고기·낚시 속도 1.5배");}
     if(pirBlk()&&fp.x>=DOCK.x-4&&fp.x<=DOCK.x+DOCK.w+4&&fp.y<RIVER+14&&fp.y>VIL_Y()-2&&!fArea&&!fBoat&&!fRide){if(fstate!=="idle"){fstate="idle";try{setFishBtn();}catch(e){}}fp.tx=null;fp.via=null;fp.y=RIVER+20;if(!A.c){A.c=1;toast("🌉 다리가 열려요! 해적선이 지나가요");}}}
   if(fdb&&me&&me._loaded&&myId&&!fArea&&!fBoat&&!fRide){const now=bankNow();for(const key in pirBank){const b=pirBank[key];if(!b||pirCap[b.e]||pirGot[key])continue;if((now-b.s)/1000-b.tb<(b.ft||1.1))continue;if(Math.hypot(fp.x-b.lx,fp.y-b.ly)<22)pirTake(key,b);}}}
 function pirDock(c,o){return pirDockX(c,o);const half=RIVER/2,h=half-(half-5)*o;
@@ -7230,8 +7230,6 @@ function petAct(){if(!petInV()||evIn)return false;if(petNearShop(fp.x,vpy())){fp
   if(st==="empty"){petPlace(i);return true;}if(p.o!==myId)return true;if(st==="egg"){if(petHtHave()){petHatchUse(i);return true;}toast(`⏳ 부화까지 ${petLeft(p.te-bankNow())} 남았어요`);return true;}petClaim(i);return true;}
 const PET_HT=[null,["hatchT1","일반가속권",600000,"10분"],["hatchT","고급가속권",1800000,"30분"],["hatchT3","최고급가속권",7200000,"2시간"]];
 const petHtHave=()=>!!me&&[1,2,3].some(g=>(me[PET_HT[g][0]]|0)>0);
-/* 🏴‍☠️ 해적선이 나타나면 부화 중인 모든 알이 빨라져요 (일반 10분, 황금 30분). 우리마다 한 번만, 먼저 본 사람이 서버에 적용 */
-function petPirBoost(p){if(!p||typeof fdb==="undefined"||!fdb)return;try{petPenListen();}catch(e){}const amt=p.lx?1800000:600000;setTimeout(()=>{for(let i=0;i<PET_PEN_N;i++){const q=petPens[i];if(!q||!q.o||q.pb===p.id||!(q.te>bankNow()))continue;fdb.ref("market/petPen/"+i).transaction(cur=>{const now=bankNow();if(!cur||!cur.o||cur.pb===p.id||!(cur.te>now))return;cur.te=Math.max(now,cur.te-amt);cur.pb=p.id;return cur;}).catch(()=>{});}},800+Math.random()*1500);}
 function petHatchUse(i){const p=petPens[i];if(!p||p.o!==myId)return;const own=[1,2,3].filter(g=>(me[PET_HT[g][0]]|0)>0);if(!own.length)return;
   if(own.length>1){const bg=modal(`<div style="font-size:16px;font-weight:900;margin-bottom:6px">⏩ 어떤 가속권을 쓸까요?</div><div style="font-size:12px;color:var(--sub);margin-bottom:12px">남은 시간 ${petLeft(p.te-bankNow())}</div><div style="display:flex;flex-direction:column;gap:8px">${own.map(g=>`<button data-phg="${g}" style="padding:12px 0;border-radius:11px;font-weight:900;${g===3?"background:linear-gradient(90deg,#a78bfa,#ec4899);color:#fff":g===2?"background:linear-gradient(90deg,#fbbf24,#f97316);color:#111":"background:var(--card2)"}">⏩ ${PET_HT[g][1]} <small style="font-weight:700;opacity:.85">${PET_HT[g][3]} 빠르게, ${me[PET_HT[g][0]]|0}장</small></button>`).join("")}</div>`);bg.style.zIndex=96;bg.onclick=e=>{if(e.target===bg)bg.remove();};bg.querySelectorAll("[data-phg]").forEach(b=>b.onclick=()=>{bg.remove();petHatchUse2(i,+b.dataset.phg);});return;}
   petHatchUse2(i,own[0]);}
