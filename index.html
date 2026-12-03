@@ -1234,9 +1234,10 @@ setInterval(newUIApply,1000);
 /* ===== 🎁 업데이트 기념 이벤트: 퀘스트 5개 → 고급 알 ===== */
 const EV_DAYS=7,evEnd=()=>updAt()+EV_DAYS*86400000,evOver=()=>ntcNow()>=evEnd();
 function evPeriod(){const a=new Date(updAt()),b=new Date(evEnd()),f=d=>`${d.getMonth()+1}월 ${d.getDate()}일 ${d.getHours()<12?"오전":"오후"} ${d.getHours()%12||12}시`,L=Math.max(0,evEnd()-ntcNow()),dd=Math.floor(L/86400000),hh=Math.floor(L%86400000/3600000),mm=Math.floor(L%3600000/60000);return {txt:`${f(a)} ~ ${f(b)}`,left:L?(dd?`${dd}일 ${hh}시간 남음`:hh?`${hh}시간 ${mm}분 남음`:`${mm}분 남음`):"끝났어요"};}
-const EVQ=[["🥚","일반 알 부화 5번","우리에 일반 알을 맡기고 데려가세요","h",5],["🎲","펫 능력 재설정 3번","펫샵 → 재설정에서 해요","r",3],["🐾","펫과 1시간 함께하기","펫을 소환하면 시간이 쌓여요","p",3600000],["🎣","낚시 100번","이벤트 시작 뒤부터 세요","f",100],["⚒️","낚싯대 강화 5번","강화 → 낚싯대에서 해요","e",5]];
+const EVQ=[["🥚","일반 알 부화 5번","우리에 일반 알을 맡기고 데려가세요","h",5],["🎲","펫 능력 재설정 3번","펫샵 → 재설정에서 해요","r",3],["🐾","펫과 1시간 함께하기","펫을 소환하고 게임 화면을 켜 두면 시간이 쌓여요","p",3600000],["🎣","낚시 100번","이벤트 시작 뒤부터 세요","f",100],["⚒️","낚싯대 강화 5번","강화 → 낚싯대에서 해요","e",5]];
 const evNow=()=>{const S=(me&&me.st)||{};return{h:S.petHatch1N|0,r:S.petResN|0,p:+S.petOnMs||0,f:(me&&me.fishN)|0,e:S.enhN|0};};
-function evTick(){try{if(!me||!me._loaded||!updOpenNow())return;if(!me.evq||!me.evq.b){me.evq={b:evNow(),t:Date.now()};saveMe();}if(!document.hidden&&petOn()){me.st=me.st||{};me.st.petOnMs=(+me.st.petOnMs||0)+5000;}}catch(e){}}
+function evTick(){try{if(!me||!me._loaded||!updOpenNow())return;if(!me.evq||!me.evq.b){me.evq={b:evNow(),t:Date.now()};saveMe();}if(!document.hidden&&petOn()){me.st=me.st||{};me.st.petOnMs=(+me.st.petOnMs||0)+5000;evDirty=1;}if(evDirty&&Date.now()-evSaveT>60000){evDirty=0;evSaveT=Date.now();saveMe();}}catch(e){}}
+let evDirty=0,evSaveT=Date.now();document.addEventListener("visibilitychange",()=>{if(document.hidden&&evDirty){evDirty=0;evSaveT=Date.now();try{saveMe();}catch(e){}}});
 setInterval(evTick,5000);
 function evProg(){const b=(me&&me.evq&&me.evq.b)||evNow(),n=evNow();return EVQ.map(q=>Math.max(0,Math.min(q[4],n[q[3]]-(b[q[3]]||0))));}
 function evPanel(){const pr=evProg(),done=pr.filter((v,i)=>v>=EVQ[i][4]).length,all=done===EVQ.length,got=!!(me&&me.evq&&me.evq.got);
