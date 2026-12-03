@@ -1,0 +1,31 @@
+<svg viewBox="-20 -30 480 440" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="md" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffef0"/><stop offset=".5" stop-color="#fde68a"/><stop offset="1" stop-color="#d9a21b"/></linearGradient>
+<radialGradient id="ey" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#7dd3fc"/><stop offset="1" stop-color="#1d4ed8"/></radialGradient>
+<linearGradient id="cut" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(255,255,255,0)"/><stop offset="1" stop-color="rgba(255,250,200,.95)"/></linearGradient>
+<filter id="gl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="8"/></filter></defs>
+<ellipse cx="260" cy="200" rx="200" ry="190" fill="rgba(253,224,71,.16)"/>
+<!-- light beams from the cut edge -->
+<g fill="url(#cut)" opacity=".9"><path d="M290 40 L440 -10 L440 60Z"/><path d="M290 120 L440 80 L440 160Z"/><path d="M290 200 L440 170 L440 240Z"/><path d="M290 280 L440 250 L440 330Z"/><path d="M290 360 L440 330 L440 410Z"/></g>
+<!-- aura -->
+<path d="M290 6 A194 194 0 0 0 290 394Z" fill="#fde047" opacity=".55" filter="url(#gl)"/>
+<!-- rays -->
+<path d="M303.0 385.5 L290.0 408.0 L277.0 385.5Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M270.6 385.0 L250.4 424.5 L245.0 380.5Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M238.7 378.8 L218.9 395.5 L214.3 369.9Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M208.5 367.2 L176.0 397.5 L186.0 354.2Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M180.7 350.5 L156.3 359.3 L160.8 333.8Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M156.2 329.2 L115.3 346.6 L139.5 309.3Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M135.8 304.0 L109.9 304.0 L122.8 281.5Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M120.1 275.7 L75.8 278.0 L111.2 251.3Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M109.5 245.0 L85.2 236.1 L105.0 219.4Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M104.5 213.0 L62.0 200.0 L104.5 187.0Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M105.0 180.6 L85.2 163.9 L109.5 155.0Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M111.2 148.7 L75.8 122.0 L120.1 124.3Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M122.8 118.5 L109.9 96.0 L135.8 96.0Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M139.5 90.7 L115.3 53.4 L156.2 70.8Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M160.8 66.2 L156.3 40.7 L180.7 49.5Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M186.0 45.8 L176.0 2.5 L208.5 32.8Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M214.3 30.1 L218.9 4.5 L238.7 21.2Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M245.0 19.5 L250.4 -24.5 L270.6 15.0Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/><path d="M277.0 14.5 L290.0 -8.0 L303.0 14.5Z" fill="#fff" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/>
+<!-- armor rim -->
+<path d="M290 6 A194 194 0 0 0 290 394Z" fill="#b8860b" stroke="#6b4a06" stroke-width="5" stroke-linejoin="round"/>
+<!-- half-moon body -->
+<path d="M290 22 A178 178 0 0 0 290 378Z" fill="url(#md)" stroke="#a16207" stroke-width="5" stroke-linejoin="round"/>
+<path d="M290 22 L290 378" stroke="#fff" stroke-width="10" opacity=".9"/><path d="M290 22 L290 378" stroke="#fde047" stroke-width="3"/>
+<path d="M262 40 A160 160 0 0 0 262 360" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/>
+<!-- craters -->
+<g fill="#f1d36a" stroke="#c99a1b" stroke-width="2.6"><ellipse cx="170" cy="304" rx="24" ry="16"/><ellipse cx="236" cy="104" rx="18" ry="12"/><ellipse cx="128" cy="130" rx="14" ry="10"/><ellipse cx="236" cy="338" rx="14" ry="8"/></g>
+<g fill="#fffbe0" opacity=".85"><ellipse cx="166" cy="300" rx="11" ry="6"/><ellipse cx="232" cy="101" rx="8" ry="4.5"/></g>
+<!-- face -->
+<path d="M96 176 L190 202 L184 226 L106 210Z M270 170 L204 202 L212 224 L266 204Z" fill="#1e1b4b" stroke="#a16207" stroke-width="3.4" stroke-linejoin="round"/>
+<ellipse cx="170" cy="210" rx="17" ry="10" fill="url(#ey)" transform="rotate(10 170 210)"/><ellipse cx="238" cy="210" rx="14" ry="9" fill="url(#ey)" transform="rotate(-10 238 210)"/>
+<ellipse cx="168" cy="211" rx="3.4" ry="8" fill="#0b1020"/><ellipse cx="236" cy="211" rx="3.2" ry="7" fill="#0b1020"/>
+<path d="M88 160 L196 196 M278 156 L204 192" stroke="#a16207" stroke-width="9" stroke-linecap="round"/>
+<path d="M132 272 C164 306 222 306 256 272 C246 322 148 322 132 272Z" fill="#7c2d12" stroke="#a16207" stroke-width="3.6"/><path d="M148 278 l9 16 l10 -14 l10 14 l10 -14 l10 14 l10 -14 l10 14" fill="#fff"/>
+<!-- horns of light -->
+<path d="M160 60 L110 -2 L196 38Z M228 28 L222 -6 L252 24Z" fill="#fff" stroke="#d4a017" stroke-width="3.4" stroke-linejoin="round"/>
+<g fill="#fff" stroke="#fde047" stroke-width="2"><path d="M60 80 l6 -16 l6 16 l16 6 l-16 6 l-6 16 l-6 -16 l-16 -6Z"/><path d="M40 300 l5 -13 l5 13 l13 5 l-13 5 l-5 13 l-5 -13 l-13 -5Z"/><path d="M360 120 l4 -10 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4Z"/></g>
+</svg>

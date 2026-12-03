@@ -1,0 +1,44 @@
+<svg viewBox="0 0 440 400" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="rk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9ad99"/><stop offset=".5" stop-color="#7d7466"/><stop offset="1" stop-color="#3f3a33"/></linearGradient>
+<linearGradient id="rk2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a7f6c"/><stop offset=".6" stop-color="#4e473b"/><stop offset="1" stop-color="#26221b"/></linearGradient>
+<linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7b0"/><stop offset=".45" stop-color="#fb923c"/><stop offset="1" stop-color="#b91c1c"/></linearGradient>
+<linearGradient id="ky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+<filter id="gl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+<ellipse cx="225" cy="215" rx="215" ry="180" fill="rgba(217,119,6,.14)"/>
+<!-- floating rocks -->
+<g fill="url(#rk2)" stroke="#14110c" stroke-width="3.4" stroke-linejoin="round"><path d="M40 90 L72 78 L88 104 L60 124 L38 112Z"/><path d="M372 60 L404 54 L412 84 L384 96Z"/><path d="M394 150 L420 146 L424 176 L400 182Z"/><path d="M20 190 L44 182 L52 208 L28 216Z"/></g>
+<!-- ground -->
+<path d="M10 396 L70 372 L140 388 L240 368 L330 386 L430 366 L440 400 L0 400Z" fill="#33302a" stroke="#14110c" stroke-width="3.4"/>
+<g stroke="url(#cr)" stroke-width="3.6" fill="none" stroke-linecap="round" filter="url(#gl)"><path d="M70 380 L120 392 M250 376 L300 392"/></g>
+<!-- legs -->
+<g stroke="#14110c" stroke-width="4.4" stroke-linejoin="round"><path d="M172 316 L140 312 L124 380 L196 392 L212 330Z" fill="url(#rk)"/><path d="M266 316 L310 322 L326 384 L250 392 L238 330Z" fill="url(#rk)"/></g>
+<!-- back arm -->
+<path d="M304 176 L366 166 L396 226 L378 290 L338 306 L316 252Z" fill="url(#rk2)" stroke="#14110c" stroke-width="4.4" stroke-linejoin="round"/>
+<path d="M338 300 L396 292 L412 340 L376 376 L326 356Z" fill="url(#rk)" stroke="#14110c" stroke-width="4.4" stroke-linejoin="round"/>
+<g fill="url(#ky)" stroke="#78350f" stroke-width="2.6" stroke-linejoin="round"><path d="M360 168 L372 120 L388 172Z M384 188 L412 150 L408 204Z"/></g>
+<!-- torso -->
+<path d="M164 160 L252 140 L318 172 L338 252 L304 330 L212 340 L160 296 L146 212Z" fill="url(#rk)" stroke="#14110c" stroke-width="5" stroke-linejoin="round"/>
+<g stroke="#14110c" stroke-width="3.2" fill="none" stroke-linejoin="round"><path d="M182 190 L226 206 L216 256 L172 270"/><path d="M262 174 L290 214 L262 256"/><path d="M196 296 L248 276 L286 308"/></g>
+<g stroke="url(#cr)" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#gl)"><path d="M182 190 L226 206 L216 256 L172 270"/><path d="M262 174 L290 214 L262 256"/><path d="M196 296 L248 276 L286 308"/></g>
+<g stroke="#fff7b0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M182 190 L226 206 L216 256 L172 270"/><path d="M262 174 L290 214 L262 256"/><path d="M196 296 L248 276 L286 308"/></g>
+<!-- core crystal -->
+<path d="M222 224 L242 244 L222 276 L202 244Z" fill="url(#ky)" stroke="#fff7b0" stroke-width="2.4"/><ellipse cx="222" cy="250" rx="22" ry="28" fill="#fbbf24" opacity=".5" filter="url(#gl)"/>
+<!-- head -->
+<path d="M190 148 L210 98 L266 92 L292 134 L276 168 L212 174Z" fill="url(#rk)" stroke="#14110c" stroke-width="5" stroke-linejoin="round"/>
+<path d="M210 98 L224 62 L244 96 M246 94 L268 56 L270 94" fill="url(#rk2)" stroke="#14110c" stroke-width="3.6" stroke-linejoin="round"/>
+<path d="M204 124 L240 134 L240 148 L204 142Z" fill="#0c0a07"/><path d="M254 132 L282 126 L280 144 L254 148Z" fill="#0c0a07"/>
+<g filter="url(#gl)"><path d="M208 128 L236 136 L236 144 L208 140Z" fill="#fb923c"/><path d="M256 134 L278 130 L276 142 L256 146Z" fill="#fb923c"/></g>
+<path d="M208 128 L236 136 L236 144 L208 140Z" fill="#fff7b0"/><path d="M256 134 L278 130 L276 142 L256 146Z" fill="#fff7b0"/>
+<path d="M200 112 L240 124 M254 120 L286 114" stroke="#14110c" stroke-width="7" stroke-linecap="round"/>
+<path d="M218 160 L230 152 L242 160 L254 152 L266 160" stroke="#14110c" stroke-width="3.4" fill="none"/>
+<!-- shoulders w/ crystals -->
+<path d="M150 176 L204 148 L216 202 L166 228 L136 206Z" fill="url(#rk)" stroke="#14110c" stroke-width="5" stroke-linejoin="round"/>
+<path d="M280 148 L336 160 L346 208 L298 214 L272 188Z" fill="url(#rk)" stroke="#14110c" stroke-width="5" stroke-linejoin="round"/>
+<g fill="url(#ky)" stroke="#78350f" stroke-width="2.6" stroke-linejoin="round"><path d="M156 172 L142 126 L178 160Z M178 164 L176 112 L202 156Z M298 150 L304 104 L326 156Z M326 160 L346 118 L342 170Z"/></g>
+<!-- front fist arm -->
+<path d="M166 200 L122 220 L92 272 L118 300 L160 272 L188 232Z" fill="url(#rk)" stroke="#14110c" stroke-width="5" stroke-linejoin="round"/>
+<path d="M116 292 L66 284 L30 306 L24 354 L56 392 L118 386 L148 346 L144 304Z" fill="url(#rk)" stroke="#14110c" stroke-width="5" stroke-linejoin="round"/>
+<g stroke="#14110c" stroke-width="3.4" fill="none"><path d="M30 316 L84 322 L90 366"/><path d="M52 390 L78 340 L132 346"/></g>
+<path d="M84 322 L90 366" stroke="url(#cr)" stroke-width="5" fill="none" filter="url(#gl)"/>
+<g fill="url(#ky)" stroke="#78350f" stroke-width="2.4"><path d="M64 288 L50 252 L82 284Z M96 290 L92 250 L112 292Z"/></g>
+</svg>
