@@ -1,40 +1,4 @@
 {
- "umww1wznbky1xax": {
-  "ac": "goldshoes+herosword+lollipop+visor+gamingset|c_galaxy",
-  "ak": 3,
-  "au": "cosmos",
-  "av": 23,
-  "bt": 0,
-  "ch": 11,
-  "cn": 1,
-  "fa": 0,
-  "fc": {
-   "i": 38,
-   "n": "고등어🐟",
-   "t": 1796384787396,
-   "v": 900
-  },
-  "fd": -1,
-  "fo": "",
-  "fs": "idle",
-  "fx": 241,
-  "fy": -233,
-  "lv": 21,
-  "mo": 0,
-  "mr": "",
-  "name": "헥산",
-  "np": "legend",
-  "od": 0,
-  "ox": 0,
-  "oy": 0,
-  "pt": "treant,1",
-  "rl": 55,
-  "sk": 1,
-  "t": 1796384788789,
-  "tt": "대기업 회장",
-  "wg": "seraph",
-  "wh": ""
- },
  "umx1y52cughda33": {
   "ac": "",
   "ak": 0,
@@ -108,19 +72,5 @@
   "tt": "",
   "wg": "",
   "wh": ""
- },
- "umx29yi5s4hbzn0": {
-  "ac": "",
-  "ak": 0,
-  "au": "",
-  "av": 23,
-  "ch": 7,
-  "cn": 1,
-  "lv": 12,
-  "name": "난구",
-  "np": "",
-  "t": 1796384789825,
-  "tt": "",
-  "wg": ""
  }
 }
