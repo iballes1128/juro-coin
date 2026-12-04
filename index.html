@@ -6251,6 +6251,7 @@ function petSim(b){const pb=b.pb||{},tm=pb.team||{},od=pb.ord||{},T0=b.startT,sd
     const X=seg.ko,Y=1-X,alive=i=>O[i].filter(j=>hp[i][j]>0);seg.y=Y;
     if(!alive(X).length){res=sd[Y];seg.nextS=seg.decStart;break;}
     const dc=((pb.d||{})["s"+n]||{})[sd[Y]];let c="k",t=seg.decEnd;if(dc&&(dc.c==="s"||dc.c==="k")){c=dc.c;if(Number.isFinite(dc.t))t=Math.max(seg.decStart+PB_MIN_D,Math.min(seg.decEnd,dc.t));}
+    if(!alive(Y).some(j=>j!==cur[Y])){c="k";t=seg.decStart;}/* 남은 펫이 한 마리뿐이면 교체할 수 없으니 기다리지 않고 바로 다음 전투 */
     seg.c=c;seg.nextS=t;cur[X]=alive(X)[0];
     if(c==="s"){const alt=alive(Y).filter(j=>j!==cur[Y])[0];if(alt!==undefined){seg.swapTo=alt;cur[Y]=alt;last[Y]=true;seg.swapped=true;}}
     S=t;}
@@ -6281,7 +6282,9 @@ function pbHide(){const m=document.getElementById("pbtM");if(m&&m.style.display!
 function pbClose(){const id=pbBid;pbHide();if(id)btCl(id);}
 const pbAtB=a=>{const q=PET_AT_N[a];return q?`<span style="display:inline-block;font-size:9px;font-weight:900;padding:0 4px;border-radius:7px;line-height:13px;background:${q[2]};color:${q[3]}">${q[1]}${q[0]}</span>`:"";};
 const pbNm=x=>esc(x.nm||PET_BY[x.k][1]);
-function petSync(id){const b=battles[id];if(!b)return;const M=document.getElementById("pbtM");if(!M)return;
+const pbEarlyT={};
+function pbEarly(id,b){try{if(!fdb||!b||b.game!=="pet"||b.st!=="play"||b.result)return;const pb=b.pb||{},tm=pb.team||{},od=pb.ord||{};if(!pbOkTeam(tm[b.from],od[b.from])||!pbOkTeam(tm[b.to],od[b.to]))return;const nt=nowS()+3000;if(!(b.startT>nt+1500))return;if(pbEarlyT[id]&&Date.now()-pbEarlyT[id]<4000)return;pbEarlyT[id]=Date.now();fdb.ref(BT_PATH+"/"+id+"/startT").transaction(c=>(typeof c==="number"&&c>nt+1500)?nt:undefined).catch(()=>{});}catch(e){}}
+function petSync(id){const b=battles[id];if(!b)return;const M=document.getElementById("pbtM");if(!M)return;pbEarly(id,b);
   if(pbBid!==id){pbBid=id;pbPhase="";pbSel=[];pbCurU=["",""];pbLastRc=-1;pbLastSeg=-1;}
   M.style.display="flex";const now=nowS();
   if(now<b.startT)pbSelUI(id,b,now);else pbFightUI(id,b,now);}
