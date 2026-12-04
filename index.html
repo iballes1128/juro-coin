@@ -7480,7 +7480,8 @@ function petVillageDeco(c,t){const SH=FH-RV1;
   for(const r of PV_PATH)pvStones(c,r[0],r[1],r[2],r[3]);
   for(let y=FH-RV1-14;y>318;y-=15)pvPaw(c,DOCK.x+DOCK.w/2+((y/15|0)%2?-6:6),y,1.7,0);
   for(let x=DOCK.x+DOCK.w;x<PET_SHOP.x+30;x+=15)pvPaw(c,x,364+((x/15|0)%2?-3:3),1.6,Math.PI/2);
-  /* 위쪽: 울타리 덤불 + 꽃밭 */
+  /* 위쪽: 울타리 덤불 + 꽃밭 (맨 위 우리 줄이 생겨서 64px 위로 옮김) */
+  c.save();c.translate(0,-64);
   c.fillStyle="#7dba5e";c.fillRect(0,0,FW,16);for(let x=0;x<=FW;x+=16){c.fillStyle="#86c366";c.beginPath();c.arc(x,15,11,0,7);c.fill();c.fillStyle="#98cf76";c.beginPath();c.arc(x-3,11,6,0,7);c.fill();}
   for(let x=8;x<FW;x+=13)pvFlower(c,x,18+(x%3)*2,["#f9a8d4","#fff","#fde68a","#c4b5fd"][(x/13|0)%4],.9);
   c.fillStyle="#fffaf0";for(let x=4;x<FW;x+=11){c.beginPath();c.moveTo(x,46);c.lineTo(x+2.5,41);c.lineTo(x+5,46);c.lineTo(x+5,60);c.lineTo(x,60);c.fill();}c.fillRect(0,48,FW,2.5);c.fillRect(0,55,FW,2.5);
@@ -7492,6 +7493,7 @@ function petVillageDeco(c,t){const SH=FH-RV1;
   {const x=FW/2,y=64;c.fillStyle="#7c4a21";c.fillRect(x-46,y-8,4,14);c.fillRect(x+42,y-8,4,14);c.fillStyle="rgba(0,0,0,.18)";c.beginPath();c.roundRect(x-56,y-21,112,20,7);c.fill();
     c.fillStyle="#b7793f";c.beginPath();c.roundRect(x-56,y-23,112,20,7);c.fill();c.fillStyle="#d29a5c";c.beginPath();c.roundRect(x-53,y-21,106,16,5);c.fill();
     c.font="bold 10px 'Noto Sans KR',sans-serif";c.textAlign="center";c.fillStyle="#5b2f0e";c.fillText("🐾 주로 펫 마을 🐾",x,y-9.5);}
+  c.restore();
 }
 function pvTree(c,x,y,kind,t){c.fillStyle="rgba(0,0,0,.18)";c.beginPath();c.ellipse(x,y+2,13,4.5,0,0,7);c.fill();c.fillStyle="#8b5a2b";c.fillRect(x-3,y-14,6,15);
   if(kind===0){for(const[dx,dy,r,cl]of[[0,-22,14,"#f9a8d4"],[-7,-27,9,"#fbcfe8"],[7,-25,9,"#f472b6"],[-2,-31,7,"#fce7f3"]]){c.fillStyle=cl;c.beginPath();c.arc(x+dx,y+dy,r,0,7);c.fill();}
