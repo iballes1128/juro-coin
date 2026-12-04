@@ -845,7 +845,7 @@ function renderWallet(){if(!me)return;$("wName").textContent=myName();$("wLv").t
     html+=`<div class="hold" data-ci="${ci}"><div class="t"><span>${n}${M.coins[ci].delisted?' <span class="badge b-dead">상폐</span>':''}</span><span class="${pf>=0?'up':'down'}">${pf>=0?'+':''}${pr}%</span></div><div class="s"><span>보유</span><span>${formatCoinReadable(h.count)}</span><span>평단가</span><span>${formatCoinPrice(Math.round(h.cost/h.count))}</span><span>평가금액</span><span>${formatMoneyReadable(ev)}</span><span>평가손익</span><span class="${pf>=0?'up':'down'}">${pf>=0?'+':''}${formatMoneyReadable(pf)}</span></div></div>`;}
   if(!html)html='<div class="muted">보유 중인 코인이 없어요.<br>코인에서 코인을 눌러 사 보세요!</div>';else{const pf=te-tc;html+=`<div class="hold"><div class="t"><span>총 평가자산</span><span>${formatMoneyReadable(te)}</span></div><div class="s"><span>총 평가손익</span><span class="${pf>=0?'up':'down'}">${pf>=0?'+':''}${formatMoneyReadable(pf)} (${tc?((pf/tc*100).toFixed(1)):'0.0'}%)</span></div></div>`;}
   $("holdings").innerHTML=html;$("holdings").querySelectorAll(".hold[data-ci]").forEach(e=>e.onclick=()=>openSheet(+e.dataset.ci));
-  const sel=$("sendTo"),v=sel.value;sel.innerHTML='<option value="">받는 사람 선택</option>'+Object.entries(players).filter(([id,p])=>id!==myId&&cnOf(p&&p.cn)===myCn).map(([id,p])=>`<option value="${id}">${esc(p.name||'이름없음')}</option>`).join("");sel.value=v;}
+  const sel=$("sendTo"),v=sel.value,_sh='<option value="">받는 사람 선택</option>'+Object.entries(players).filter(([id,p])=>id!==myId&&cnOf(p&&p.cn)===myCn).map(([id,p])=>`<option value="${id}">${esc(p.name||'이름없음')}</option>`).join("");if(sel._h!==_sh&&document.activeElement!==sel){sel.innerHTML=_sh;sel._h=_sh;sel.value=v;}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* ===================== 화면: 순위 ===================== */
@@ -2143,8 +2143,8 @@ function renderAdmPlayers(){const box=$("admPlayers");if(!box)return;const all={
   const cnt={};for(const p of Object.values(all)){const n=(p&&p.name)||"이름없음";cnt[n]=(cnt[n]||0)+1;}
   const isOn=id=>{const v=onlineRaw&&onlineRaw[id];return id===myId||!!(v&&Date.now()-(v.t||0)<=180000);};
   const list=Object.entries(all).filter(([,p])=>p).sort((a,b)=>(isOn(b[0])-isOn(a[0]))||((b[1].t||0)-(a[1].t||0))||((a[1].name||"")+"").localeCompare(b[1].name||""));
-  box.innerHTML=list.length?list.map(([id,p])=>{const n=p.name||"이름없음",dup=cnt[n]>1,on=isOn(id),armed=delArm[id]&&Date.now()-delArm[id]<4000;
-    return `<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)"><div style="flex:1;min-width:0"><div style="font-weight:700">${on?'🟢 ':''}${esc(n)}${id===myId?' (나)':''}${dup?' <small style="color:#ffb020">중복</small>':''}</div><div style="font-size:10px;color:var(--sub)">Lv.${lvOf(p)} · ${formatMoneyReadable(Math.round(assetOf(p)))} · 마지막 활동 ${agoTxt(p.t)}</div></div>${id===myId?'':`<button class="a ${armed?'r':''}" data-del="${id}" style="padding:6px 10px;font-size:11px">${armed?'정말 삭제':'삭제'}</button>`}</div>`;}).join(""):'<div style="color:var(--sub)">플레이어가 없어요</div>';
+  const _ah=list.length?list.map(([id,p])=>{const n=p.name||"이름없음",dup=cnt[n]>1,on=isOn(id),armed=delArm[id]&&Date.now()-delArm[id]<4000;
+    return `<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)"><div style="flex:1;min-width:0"><div style="font-weight:700">${on?'🟢 ':''}${esc(n)}${id===myId?' (나)':''}${dup?' <small style="color:#ffb020">중복</small>':''}</div><div style="font-size:10px;color:var(--sub)">Lv.${lvOf(p)} · ${formatMoneyReadable(Math.round(assetOf(p)))} · 마지막 활동 ${agoTxt(p.t)}</div></div>${id===myId?'':`<button class="a ${armed?'r':''}" data-del="${id}" style="padding:6px 10px;font-size:11px">${armed?'정말 삭제':'삭제'}</button>`}</div>`;}).join(""):'<div style="color:var(--sub)">플레이어가 없어요</div>';if(box._h===_ah)return;box._h=_ah;box.innerHTML=_ah;
   box.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{const id=b.dataset.del;if(!(delArm[id]&&Date.now()-delArm[id]<4000)){delArm[id]=Date.now();renderAdmPlayers();setTimeout(renderAdmPlayers,4100);return;}
     delete delArm[id];const nm=(players[id]&&players[id].name)||"";try{try{await bkSnap(id);}catch(_e){}await fdb.ref("market/kicked/"+id).set(Date.now());await fdb.ref("players/"+id).remove();await fdb.ref("online/"+id).remove();toast(`${nm}님 삭제 완료`);}catch(e){toast("삭제 실패");}});}
 
@@ -2173,7 +2173,14 @@ let rtN=0;function renderTick(){rtN++;const on=id=>{const e=$(id);return e&&e.cl
 /* 채팅의 📺 관전 버튼: 경주가 끝나면 없어짐 */
 setInterval(()=>{const bs=document.querySelectorAll("#chatLog button.hrw");if(!bs.length||typeof hrListen!=="function")return;hrListen();if(!hr.roomsLoaded||!hr.liveLoaded)return;
   bs.forEach(b=>{const k=b.dataset.k,isR=b.dataset.r==="1",r=isR?hr.rooms[k]:hr.live[k];let end=!r||(isR&&!r.horses);if(!end&&r.order&&r.t0&&r.plan)end=nowS()-r.t0>=hrDur(r);if(end)b.remove();});},1500);
-function renderAll(){renderAttBar();renderHeader();renderMarket();renderWallet();renderRank();renderSheet();renderAdmin();showNotices();renderFishInfo();renderFTicker();}
+/* 폰에서 손가락으로 목록을 내리는 동안 그 목록을 다시 그리면 스크롤이 끊겨요 → 스크롤 중(+잠깐)에는 목록 다시 그리기를 쉬어요 */
+var uiScrollT=0,uiTouchT=0,uiMoved=false;
+document.addEventListener("touchstart",()=>{uiTouchT=Date.now();uiMoved=false;},{passive:true,capture:true});
+document.addEventListener("touchmove",()=>{uiMoved=true;uiScrollT=uiTouchT=Date.now();},{passive:true,capture:true});
+document.addEventListener("touchend",()=>{if(uiMoved)uiScrollT=Date.now();},{passive:true,capture:true});
+document.addEventListener("scroll",()=>{if(Date.now()-uiTouchT<4000)uiScrollT=Date.now();},{passive:true,capture:true});
+function uiBusy(){return Date.now()-(uiScrollT||0)<800;}
+function renderAll(){if(uiBusy()){try{renderHeader();}catch(e){}return;}renderAttBar();renderHeader();renderMarket();renderWallet();renderRank();renderSheet();renderAdmin();showNotices();renderFishInfo();renderFTicker();}
 function renderFTicker(){const T=$("fTicker");if(!T||!$("s-fish").classList.contains("on"))return;T.innerHTML=COINS.map(([n],ci)=>{const c=M.coins[ci];if(c.delisted)return `<span>${n}<b>상폐</b></span>`;const r=c.rate||0;return `<span><small>${n}<em class="${r>0?"up":r<0?"down":"flat"}">${r>0?"▲":r<0?"▼":""}${Math.abs(r)}%</em></small><b>${formatCoinPrice(c.price).replace("원","")}</b></span>`;}).join("");}
 
 /* ===================== 접속자 ===================== */
