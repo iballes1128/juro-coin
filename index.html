@@ -1411,7 +1411,7 @@ function r5Result(i){const g=RW_PICK[i],L=r5Sum().left;const bg=modal(`<div styl
 function r5Spin(){if(r5Busy)return;if(!me||!me._loaded)return toast("닉네임부터 정해 주세요");if(!r5Open())return toast("12월 5일 0시에 시작해요");if(r5Done())return toast("이벤트가 끝났어요");if(!me.r5||!me.r5.b){r5Tick();if(!me.r5)return;}
   if(r5Sum().left<1)return toast("룰렛 기회가 없어요\n미션 5단계를 깨면 1회 생겨요");
   r5Busy=1;const i=r5Pick(),g=RW_PICK[i];me.r5.u=(me.r5.u|0)+1;me.r5.got=me.r5.got||{};me.r5.got[i]=(me.r5.got[i]|0)+1;rwGiveG(g);try{stAdd("r5SpinN");stAdd("r5Got"+i);}catch(e){}saveMe();try{renderHeader();}catch(e){}try{renderBag();}catch(e){}
-  const fin=()=>{r5Busy=0;r5Refresh(1);r5Result(i);if(g.k==="egg2")try{broadcast(`🎰 ${myName()}님이 555 룰렛에서 ✨ 고급 알에 당첨됐어요!`,"pet");}catch(e){}};
+  const fin=()=>{r5Busy=0;r5Refresh(1);r5Result(i);try{broadcast(`🎰 ${myName()}님이 555 룰렛에서 ${g.ic} ${g.nm}${g.k==="egg2"?"에 당첨됐어요! 🎉":" 당첨!"}`,"pet");}catch(e){}};
   const W=document.getElementById("r5Wheel");if(!W||!W.offsetParent){fin();return;}
   const sl=360/RW_PICK.length,c=(i+.5)*sl+(Math.random()-.5)*sl*.6,base=r5Rot+360*6,R=base+((((-c-base)%360)+360)%360);
   W.style.transition="transform 4.2s cubic-bezier(.12,.72,.14,1)";requestAnimationFrame(()=>{W.style.transform=`rotate(${R}deg)`;});r5Rot=R;
