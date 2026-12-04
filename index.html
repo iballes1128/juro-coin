@@ -2001,8 +2001,10 @@ function renderNts(){const d=$("ntsMod");if(!d)return;const all=anonAll({...play
     `<div style="font-size:10px;color:var(--sub);margin-top:10px;text-align:center">${taxAll.backfilled?"이전 세금은 남아 있는 거래 기록으로 추정해서 합쳤어요":"이번 업데이트부터 걷힌 세금이 집계돼요"}</div>`;
   const outHtml=`<div style="text-align:center;margin:8px 0 2px"><div style="font-size:11px;color:var(--sub)">지금 쓸 수 있는 재원</div><div style="font-size:24px;font-weight:900;color:var(--acc)">${taxAll.total==null?"불러오는 중…":formatMoneyReadable(welAvail())}</div></div>`+welHtml()+lottoHtml()+scNtsHtml()+
     `<div style="font-size:10px;color:var(--sub);margin-top:10px;text-align:center">걷힌 세금은 이렇게 다시 돌아가요</div>`;
-  d.innerHTML=`<div class="btBox"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:15.5px">🏛️ 국세청</b><button id="ntsX" style="font-size:20px;color:var(--sub);width:36px;height:36px">✕</button></div>
+  const _h=`<div class="btBox"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:15.5px">🏛️ 국세청</b><button id="ntsX" style="font-size:20px;color:var(--sub);width:36px;height:36px">✕</button></div>
     <div style="display:flex;gap:6px;margin:8px 0 4px">${tb("in","💰 걷힌 세금")}${tb("out","🎁 세금 쓰임새")}</div>`+(ntsTab==="out"?outHtml:inHtml)+`</div>`;
+  /* 세금·지급 기록이 바뀔 때마다 다시 그려도 보던 스크롤 위치 그대로 (맨 위로 튀지 않게) */
+  if(d._h===_h&&d.querySelector(".btBox"))return;const _ob=d.querySelector(".btBox"),_sc=_ob?_ob.scrollTop:0;d._h=_h;d.innerHTML=_h;{const nb=d.querySelector(".btBox");if(nb&&_sc)nb.scrollTop=_sc;}
   $("ntsX").onclick=()=>d.style.display="none";d.querySelectorAll("[data-ntab]").forEach(b=>b.onclick=()=>{ntsTab=b.dataset.ntab;renderNts();const bx=d.querySelector(".btBox");if(bx)bx.scrollTop=0;});const wb=$("welBtn");if(wb)wb.onclick=claimWelfare;}
 function taxInfo(raw,asset){const T=[[1e14,40],[1e13,35],[1e12,30],[1e11,25],[1e10,20],[1e9,15],[1e8,10]];if(asset>1e15)return{fee:Math.round(raw*.4)+2e13,name:"40% + 복권·로또 각 10조"};for(const[a,r]of T)if(asset>a)return{fee:Math.round(raw*r/100),name:r+"%"};return{fee:Math.round(raw*.05),name:"5% · 자산 1억 이하"};}
 function renderSheet(){if(curCoin<0||!me)return;const ci=curCoin,c=M.coins[ci],[n,base,mn,mx,col]=COINS[ci],p=priceOf(ci);
