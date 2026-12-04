@@ -5165,7 +5165,7 @@ function bbDown(){const ph=bb.phase;
   if(ph==="play"&&!bb.ball&&!bb.ch.on&&performance.now()>=bb.cool&&bbLeft()>0){bb.ch={on:true,t0:performance.now()};}}
 function bbUp(){if(!bb.ch.on)return;const p=Math.min(1,(performance.now()-bb.ch.t0)/BB_FILL);bb.ch.on=false;if(bb.phase!=="play"||bb.ball)return;
   const t0=performance.now(),r=bbSim(p,bb.round===3?(t=>bbHoop3((t0-bb.t0)/1000+t)):bb.hx),fire=bb.bon>0;if(fire)bb.bon--;bb.ball={...r,t0:performance.now(),got:false,fin:0,fire};stAdd("bbShots");
-  if(fire){if(bb.bon===0){bb.cs=0;bb.ms=0;}}else{if(r.pts>0)bb.ms++;else bb.ms=0;if(r.pts===3)bb.cs++;else bb.cs=0;if(bb.cs>=5||bb.ms>=10){bb.bon=BB_FIRE;bb.cs=0;bb.ms=0;bb.fireAt=performance.now();}}if(!bb.battle){bbSN++;liveSet({sn:bbSN,sp:p,sx:bb.hx,el:(t0-bb.t0)/1000,st:nowS(),f:fire?1:0,bon:bb.bon,cs:bb.cs,ms:bb.ms});}}
+  if(fire){if(bb.bon===0){bb.cs=0;bb.ms=0;}}else{if(r.pts>0)bb.ms++;else bb.ms=0;if(r.pts===3)bb.cs++;else bb.cs=0;if(bb.cs>=5||bb.ms>=10){bb.bon=BB_FIRE;bb.cs=0;bb.ms=0;bb.fireAt=performance.now();}}if(!bb.battle){bbSN++;liveSet({sn:bbSN,sp:p,sx:bb.hx,el:(t0-bb.t0)/1000,st:nowS(),f:fire?1:0,bon:bb.bon,cs:bb.cs,ms:bb.ms});}else{bbSN++;try{fdb.ref(BT_PATH+"/"+bb.battle+"/lv/"+myId).set({sn:bbSN,sp:p,el:(t0-bb.t0)/1000,st:nowS(),f:fire?1:0,bon:bb.bon,cs:bb.cs,ms:bb.ms}).catch(()=>{});}catch(e){}}}
 const bbLeft=()=>(bb.len||BB_LEN)-(performance.now()-bb.t0)/1000;
 function bbStart(){if(bbBusy())return;if(!me||!me._loaded||sessBlocked)return toast("지금은 할 수 없어요");if(typeof casCanBet==="function"&&!casCanBet(BB_COST))return;if((me.cash|0)<BB_COST)return toast("돈이 모자라요");
   me.cash-=BB_COST;saveMe();renderHeader();bb.round=0;bb.total=0;bb.last=null;bbRound();}
@@ -5215,8 +5215,8 @@ function bbDraw(now,S,cvId){S=S||bb;const cv=$(cvId||"bbCv");if(!cv)return;const
   c.strokeStyle="rgba(255,255,255,.35)";c.lineWidth=1;for(let k=1;k<10;k++){c.beginPath();c.moveTo(gx+gw*k/10,gy);c.lineTo(gx+gw*k/10,gy+gh);c.stroke();}c.strokeRect(gx,gy,gw,gh);
   /* HUD */
   c.textAlign="left";c.fillStyle="#fff";c.font="900 15px 'Noto Sans KR',sans-serif";
-  if(S.battle){c.fillStyle="#fb923c";c.font="900 14px 'Noto Sans KR',sans-serif";c.fillText(`⚔️ ${String(S.opN||"?").slice(0,6)} ${S.opS|0}점`,12,24);c.font="700 11px 'Noto Sans KR',sans-serif";c.fillStyle="#cbd5e1";c.fillText(S.rs>S.opS?"내가 앞서는 중!":S.rs<S.opS?"뒤지는 중!":"동점",12,42);
-    c.textAlign="right";c.fillStyle="#fde047";c.font="900 20px 'Noto Sans KR',sans-serif";c.fillText(`나 ${S.rs}점`,B.W-12,26);
+  if(S.battle){c.fillStyle="#fb923c";c.font="900 14px 'Noto Sans KR',sans-serif";c.fillText(`⚔️ ${String(S.opN||"?").slice(0,6)} ${S.opS|0}점`,12,24);c.font="700 11px 'Noto Sans KR',sans-serif";c.fillStyle="#cbd5e1";c.fillText(S.rs>S.opS?(S.lbl?"앞서는 중!":"내가 앞서는 중!"):S.rs<S.opS?"뒤지는 중!":"동점",12,42);
+    c.textAlign="right";c.fillStyle="#fde047";c.font="900 20px 'Noto Sans KR',sans-serif";c.fillText(`${S.lbl?String(S.lbl).slice(0,6):"나"} ${S.rs}점`,B.W-12,26);
     if(play){const left=Math.max(0,bbLeftS(S,now));c.font="900 24px 'Noto Sans KR',sans-serif";c.fillStyle=left<10?"#f87171":"#fff";c.textAlign="center";c.fillText(left.toFixed(1),B.W/2,28);c.font="700 10px 'Noto Sans KR',sans-serif";c.fillStyle="#94a3b8";c.fillText("남은 시간(초)",B.W/2,41);}}
   else if(S.phase==="idle"){c.fillText("🏀 농구",12,24);}
   else{const need=BB_NEED[Math.min(2,Math.max(0,S.round-1))],cum=S.total+(play?S.rs:0);c.fillText(`R${S.round}/3`,12,24);c.font="700 12px 'Noto Sans KR',sans-serif";c.fillStyle="#cbd5e1";c.fillText(S.round<3?`목표 누적 ${need}점`:"골대가 움직여요!",12,42);
@@ -6395,7 +6395,7 @@ function pbFightUI(id,b,now){const box=pbEl(),sm=petSim(b),mi=pbMe(b),L=mi,R=1-m
 /*PETBT_END*/
 
 /* 👀 배틀 관전: 채팅의 관전 버튼으로 열어요. 진행 상황(점수·시간·결과)을 실시간으로 보여줘요 (가위바위보 선택은 결과 때 공개) */
-function btWatch(id){if(!fdb||!id)return;const bg=modal('<div id="bwBox"></div>');bg.style.zIndex=60;const box=bg.querySelector("#bwBox");let b=null,tm=0;
+function btWatch0(id){if(!fdb||!id)return;const bg=modal('<div id="bwBox"></div>');bg.style.zIndex=60;const box=bg.querySelector("#bwBox");let b=null,tm=0;
   const ref=fdb.ref(BT_PATH+"/"+id),cb=ref.on("value",sn=>{b=sn.val();draw();});
   const cl=()=>{try{ref.off("value",cb);}catch(e){}clearInterval(tm);try{bg.remove();}catch(e){}};bg.onclick=e=>{if(e.target===bg||e.target.id==="bwX")cl();};
   const nm=u=>esc(u===b.from?b.fromName:b.toName);
@@ -6418,6 +6418,79 @@ function btWatch(id){if(!fdb||!id)return;const bg=modal('<div id="bwBox"></div>'
     const res=r?(r.w==="draw"?"🤝 무승부":`🏆 ${nm(r.w)}님 승리!`):"";
     box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">👀 배틀 관전</b><span class="pill" style="font-size:11px;color:var(--sub)">${btGE(g)}</span></div><div class="sub" style="margin-top:2px;font-size:12px;color:var(--sub)">판돈 ${esc(btStakeTxt(b))}</div>${mid||`<div style="text-align:center;font-size:14px;font-weight:800;margin:18px 0">${nm(b.from)} <span style="color:var(--sub)">vs</span> ${nm(b.to)}</div>`}<div style="text-align:center;font-size:13px;color:var(--sub);margin-bottom:${res?4:12}px">${sub}</div>${res?`<div style="text-align:center;font-size:17px;font-weight:900;color:var(--acc);margin-bottom:12px">${res}</div>`:""}<button id="bwX" style="width:100%;padding:11px 0;border-radius:11px;background:var(--card2);font-weight:800">닫기</button>`;}
   tm=setInterval(draw,500);draw();}
+/* 👀 배틀 관전 (화면): 농구는 두 사람 코트를 한 화면에 나란히, 승부차기는 경기 화면 그대로, 펫전은 양쪽 팀·순서·선택이 다 보이는 전지적 시점 */
+const BS={id:"",b:null,ref:null,cb:null,raf:0,el:null,g:"",SS:[null,null],key:"",pk:null};
+function btWatch(id){if(!fdb||!id)return;fdb.ref(BT_PATH+"/"+id).once("value").then(sn=>{const b=sn.val();
+  if(b&&(b.from===myId||b.to===myId)&&b.st==="play"&&!b.result)return toast("내가 하고 있는 배틀이에요");
+  const g=b&&(b.game||"rps");if(b&&b.st==="play"&&!b.result&&(g==="bb"||g==="pk"||g==="pet"))bsOpen(id,b);else btWatch0(id);}).catch(()=>btWatch0(id));}
+function bsClose(){cancelAnimationFrame(BS.raf);BS.raf=0;try{if(BS.ref)BS.ref.off("value",BS.cb);}catch(e){}BS.ref=null;if(BS.el){try{BS.el.remove();}catch(e){}}BS.el=null;BS.id="";BS.b=null;BS.SS=[null,null];BS.key="";}
+function bsOpen(id,b0){bsClose();BS.id=id;BS.b=b0;bsPetKey.k="";BS.g=b0.game||"rps";
+  const d=document.createElement("div");d.id="bsM";d.style.cssText="position:fixed;inset:0;z-index:63;background:#0b1020;display:flex;flex-direction:column;align-items:center;color:#e2e8f0";
+  d.innerHTML=`<div style="width:100%;max-width:780px;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top)) 12px 6px;display:flex;align-items:center;justify-content:space-between;flex:none"><b style="font-size:15.5px">👀 ${btGE(BS.g)} 관전</b><button id="bsX" style="font-size:20px;color:#94a3b8;width:38px;height:38px">✕</button></div><div id="bsHead" style="width:100%;max-width:780px;box-sizing:border-box;padding:0 12px;flex:none"></div><div id="bsBody" style="flex:1;min-height:0;width:100%;max-width:780px;box-sizing:border-box;padding:6px 10px;overflow:auto;-webkit-overflow-scrolling:touch"></div><div id="bsFoot" style="width:100%;max-width:780px;box-sizing:border-box;padding:6px 12px calc(12px + env(safe-area-inset-bottom));flex:none;text-align:center;font-size:12.5px"></div>`;
+  document.body.appendChild(d);BS.el=d;d.querySelector("#bsX").onclick=bsClose;d.addEventListener("keydown",e=>e.stopPropagation());
+  const body=d.querySelector("#bsBody");
+  if(BS.g==="bb")body.innerHTML=`<div style="display:flex;gap:6px;align-items:flex-start">${[0,1].map(k=>`<div style="flex:1;min-width:0"><canvas id="bsCv${k}" width="720" height="840" style="width:100%;display:block;border-radius:12px;background:#0f172a"></canvas></div>`).join("")}</div>`;
+  else if(BS.g==="pk"){body.style.overflow="hidden";body.innerHTML=`<canvas id="bsPk" width="720" height="1180" style="width:100%;height:100%;object-fit:contain;display:block"></canvas>`;}
+  BS.ref=fdb.ref(BT_PATH+"/"+id);BS.cb=BS.ref.on("value",sn=>{const v=sn.val();if(v)BS.b=v;});
+  BS.raf=requestAnimationFrame(bsLoop);}
+const bsNm=(b,u)=>String(u===b.from?b.fromName:b.toName||"?");
+const bsH=u=>{try{const H=chOf(u)||{};return{hue:H.hue|0,ch:H.ch||0,au:H.au||"",wg:H.wg||"",np:H.np||"",ak:H.ak|0,ac:H.ac||""};}catch(e){return null;}};
+function bsResTxt(b){const r=b.result;if(!r)return "";return r.w==="draw"?"🤝 무승부!":`🏆 <b style="color:#fbbf24">${esc(bsNm(b,r.w))}</b>님 승리!`;}
+function bsSet(head,foot){const k=head+"|"+foot;if(k===BS.key)return;BS.key=k;const h=document.getElementById("bsHead"),f=document.getElementById("bsFoot");if(h)h.innerHTML=head;if(f)f.innerHTML=foot;}
+let bsPetT=0;function bsLoop(){if(!BS.el)return;BS.raf=requestAnimationFrame(bsLoop);const b=BS.b;if(!b)return;try{if(BS.g==="bb")bsBb(b);else if(BS.g==="pk")bsPk(b);else if(BS.g==="pet"){const t=performance.now();if(t-bsPetT>200){bsPetT=t;bsPet(b);}}}catch(e){console.error(e);}}
+/* ---------- 🏀 농구: 두 코트 나란히 ---------- */
+function bsBb(b){const ns=nowS(),pf=performance.now(),U=[b.from,b.to],fin=b.fin||{},bs=b.bs||{},lv=b.lv||{},sc=u=>Number.isFinite(fin[u])?fin[u]:(bs[u]|0);
+  const ph=ns<b.startT?"count":ns<b.startT+BBB_LEN*1000?"play":"end";
+  U.forEach((u,k)=>{let S=BS.SS[k];const o=U[1-k];
+    if(!S){S=BS.SS[k]={phase:ph,round:3,total:0,rs:0,ball:null,ch:{on:false,t0:0},bon:0,cs:0,ms:0,pop:[],top:[],hx:BB_HX,hx0:BB_HX,hx1:BB_HX,sl:0,t0:0,cd:0,battle:b.id||BS.id,len:BBB_LEN,sn:(lv[u]||{}).sn};}
+    S.n=bsNm(b,u);S.lbl=S.n;S.H=S.H||bsH(u);S.opN=bsNm(b,o);S.opS=sc(o);S.rs=sc(u);S.phase=ph;S.cd=pf+(b.startT-ns);S.t0=pf-(ns-b.startT);
+    const L=lv[u];if(L&&L.sn!==S.sn){S.sn=L.sn;const age=ns-(L.st||0);S.bon=L.bon|0;S.cs=L.cs|0;S.ms=L.ms|0;if(L.sp!=null&&age<4000){const el=+L.el||0,r=bbSim(L.sp,t=>bbHoop3(el+t));S.ball={...r,t0:pf-Math.max(0,age),got:false,fin:0,fire:!!L.f};}}
+    if(ph!=="play"&&!S.ball)S.hx=BB_HX;lvBbUpdate(S,pf);bbDraw(pf,S,"bsCv"+k);});
+  const a=sc(b.from),c=sc(b.to),left=Math.max(0,Math.ceil((b.startT+BBB_LEN*1000-ns)/1000));
+  bsSet(`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 2px 2px"><div style="font-size:13px;font-weight:900;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(bsNm(b,b.from))} <span style="font-size:24px;color:${a>c?"#4ade80":"#e2e8f0"}">${a}</span></div><div style="font-size:12px;color:#fbbf24;font-weight:900">${ph==="count"?"곧 시작":ph==="play"?"⏱ "+left+"초":"종료"}</div><div style="font-size:13px;font-weight:900;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right"><span style="font-size:24px;color:${c>a?"#4ade80":"#e2e8f0"}">${c}</span> ${esc(bsNm(b,b.to))}</div></div>`,
+    b.result?`<div style="font-size:17px;font-weight:900">${bsResTxt(b)}</div>`:`<span style="color:#94a3b8">두 사람이 동시에 던지는 모습이에요 · 구경만 할 수 있어요</span>`);}
+/* ---------- ⚽ 승부차기: 경기 화면 그대로 ---------- */
+function bsPk(b){const cv=document.getElementById("bsPk");if(!cv)return;const cx=cv.getContext("2d"),now=nowS(),nm=u=>bsNm(b,u).slice(0,8);
+  let ph="wait",r=0,el=0,rows=[],fullOver=false;
+  if(now>=b.startT){r=Math.floor((now-b.startT)/PK_T);el=now-b.startT-r*PK_T;const full=pkState(b,b.startT+(r+1)*PK_T-1);rows=full.rows;fullOver=full.over;
+    if(r>=rows.length){ph="end";r=rows.length-1;el=PK_T;}else ph=el<PK_PICK?"pick":el<PK_PICK+PK_LOCK?"lock":el<PK_PICK+PK_LOCK+PK_ANIM?"anim":"gap";}
+  const st0=now>=b.startT?pkState(b,now):null;if(st0&&st0.ff){ph="end";r=rows.length-1;}
+  const aT=PK_PICK+PK_LOCK,animT=ph==="anim"?(el-aT)/PK_ANIM:(ph==="gap"||ph==="end")?1:-1;
+  const cur=r>=0?rows[r]:null,showCur=!!cur&&(ph==="gap"||ph==="end"||(ph==="anim"&&animT>.72));
+  let sa=0,sb=0;const dots={};dots[b.from]=[];dots[b.to]=[];
+  for(let i=0;i<rows.length;i++){if(i===r&&!showCur&&ph!=="wait")continue;if(i>r&&r>=0)continue;const x=rows[i];if(x.goal){if(x.kick===b.from)sa++;else sb++;}dots[x.kick].push(x.goal?"⚽":"🧤");}
+  const kickId=cur&&ph!=="wait"?cur.kick:((r<0?0:r)%2===0?b.from:b.to),keepId=kickId===b.from?b.to:b.from;
+  cx.save();pkScene(cx,{t:ph==="wait"||ph==="pick"||ph==="lock"||!cur?-1:animT,dk:cur?cur.dk:1,dv:cur?cur.dv:1,goal:cur?cur.goal:true,kn:nm(kickId),vn:nm(keepId),kMe:false,vMe:false,now:performance.now()});cx.restore();
+  const slots=Math.max(5,dots[b.from].length,dots[b.to].length),row=(a,who)=>{let s="";for(let i=0;i<slots;i++)s+=`<span style="display:inline-block;width:20px;text-align:center;opacity:${a[i]?1:.3}">${a[i]||"▫️"}</span>`;return `<div style="display:flex;align-items:center;gap:6px;font-size:11px"><span style="width:44px;text-align:right;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(who)}</span><span>${s}</span></div>`;};
+  const kn=Math.floor((r<0?0:r)/2)+1,rl=ph==="wait"?"곧 시작":kn>5?"서든데스":kn+" / 5";
+  const head=`<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:14px;font-weight:900">${esc(nm(b.from))} <span style="font-size:24px;color:${sa>sb?"#4ade80":"#e2e8f0"}">${sa}</span></div><div style="font-size:12px;color:#fbbf24;font-weight:900">⚽ ${rl}</div><div style="font-size:14px;font-weight:900"><span style="font-size:24px;color:${sb>sa?"#4ade80":"#e2e8f0"}">${sb}</span> ${esc(nm(b.to))}</div></div><div style="display:flex;justify-content:space-between;margin-top:2px">${row(dots[b.from],nm(b.from).slice(0,6))}${row(dots[b.to],nm(b.to).slice(0,6))}</div>`;
+  const finalShow=ph==="end"||(ph==="gap"&&fullOver&&r===rows.length-1);let foot="";
+  if(ph==="wait")foot=`<div style="font-size:15px;font-weight:900;padding:8px 0">${Math.max(0,Math.ceil((b.startT-now)/1000))}초 뒤 시작해요</div>`;
+  else if(finalShow)foot=b.result?`<div style="font-size:18px;font-weight:900;padding:6px 0">${bsResTxt(b)}</div>`:`<div style="color:#94a3b8;padding:8px 0">결과 정리 중…</div>`;
+  else if(ph==="pick")foot=`<div style="font-size:13.5px;font-weight:800;padding:6px 0">⚽ <b>${esc(nm(kickId))}</b> 슛 방향, 🧤 <b>${esc(nm(keepId))}</b> 막을 방향 고르는 중 <span style="color:#fbbf24;font-size:18px">${Math.max(0,Math.ceil((PK_PICK-el)/1000))}</span></div>`;
+  else foot=`<div style="font-size:14px;font-weight:900;padding:8px 0;color:#94a3b8">${ph==="lock"?"…":ph==="anim"&&animT<.38?"슛!":"&nbsp;"}</div>`;
+  bsSet(head,foot+`<div style="font-size:11px;color:#64748b">구경만 할 수 있어요</div>`);}
+/* ---------- 🐾 펫전: 전지적 시점 ---------- */
+const bsPetKey={k:""};
+function bsPetCard(x,num,hp,cur,dead){return `<div style="display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:10px;background:${cur?"rgba(245,180,0,.16)":"rgba(255,255,255,.05)"};border:1px solid ${cur?"var(--acc)":"transparent"};opacity:${dead?.4:1};margin-bottom:4px"><span style="flex:none;width:20px;height:20px;border-radius:10px;background:${cur?"var(--acc)":"#334155"};color:${cur?"#111":"#e2e8f0"};font-weight:900;font-size:11.5px;line-height:20px;text-align:center">${num}</span><span data-pc="${x.k}|${x.s>=3?1:0}" style="flex:none;width:44px;height:36px"></span><div style="flex:1;min-width:0;font-size:11px;line-height:1.35"><div style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${pbNm(x)} ${pbAtB(x.at)}</div><div style="color:#94a3b8">Lv.${x.lv} ${"★".repeat(x.s)} ⚔️${x.atk} 🛡️${x.def} ⚡${x.spd}</div>${hp!=null?`<div class="pbtHp" style="margin:3px 0 0"><i style="width:${Math.max(0,hp/x.hp*100)}%"></i></div><div style="color:#94a3b8;font-size:10px">${dead?"쓰러짐":hp.toLocaleString()+" / "+x.hp.toLocaleString()}</div>`:""}</div></div>`;}
+function bsPetPaint(box){box.querySelectorAll("[data-pc]").forEach(h=>{const[k,s3]=h.dataset.pc.split("|");if(PET_BY[k])h.append(petCv(k,44,36,1.05,s3==="1"));});}
+function bsPet(b){const body=document.getElementById("bsBody");if(!body)return;const now=nowS(),pb=b.pb||{},tm=pb.team||{},od=pb.ord||{},U=[b.from,b.to];let html="",head="",foot="";
+  if(now<b.startT){const left=Math.max(0,Math.ceil((b.startT-now)/1000));
+    head=`<div style="text-align:center;font-size:13px;font-weight:900;padding:2px 0 6px">🐾 팀 짜는 중 <span style="color:#fbbf24">${left}초</span></div>`;
+    html=`<div style="display:flex;gap:8px">${U.map(u=>{const ok=pbOkTeam(tm[u],od[u]);return `<div style="flex:1;min-width:0;background:var(--card);border-radius:14px;padding:8px"><div style="font-size:12.5px;font-weight:900;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(bsNm(b,u))} ${ok?'<span style="color:#4ade80">✅ 준비 완료</span>':'<span style="color:#94a3b8">⏳ 고르는 중</span>'}</div>${ok?od[u].map((j,n)=>bsPetCard(tm[u][j],n+1,null,false,false)).join(""):'<div style="padding:18px 0;text-align:center;color:#64748b;font-size:11.5px">아직 안 골랐어요</div>'}</div>`;}).join("")}</div><div style="text-align:center;font-size:11px;color:#94a3b8;margin-top:8px">숫자가 출전 순서예요 · 관전하는 사람만 양쪽 순서를 다 볼 수 있어요</div>`;}
+  else{const sm=petSim(b);
+    if(sm.forfeit){html=`<div style="text-align:center;padding:30px 0;font-size:15px;font-weight:900">🏳️ ${sm.w==="draw"?"둘 다 팀을 고르지 않았어요":esc(bsNm(b,sm.w===b.from?b.to:b.from))+"님이 팀을 고르지 않았어요"}</div>`;foot=b.result?`<div style="font-size:17px;font-weight:900">${bsResTxt(b)}</div>`:"";}
+    else{const T=sm.T,O=sm.O,st=petAt(sm,now),seg=st.seg;
+      head=`<div style="text-align:center;font-size:12.5px;font-weight:900;padding:2px 0 6px">⚔️ ${seg.n+1}번째 전투</div>`;
+      html=`<div style="display:flex;gap:8px">${[0,1].map(s=>`<div style="flex:1;min-width:0;background:var(--card);border-radius:14px;padding:8px"><div style="font-size:12.5px;font-weight:900;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(bsNm(b,U[s]))} <span style="color:#94a3b8;font-size:11px">남은 펫 ${st.hp[s].filter(v=>v>0).length}</span></div>${O[s].map((j,n)=>bsPetCard(T[s][j],n+1,st.hp[s][j],j===seg.cur[s]&&!st.ended&&st.hp[s][j]>0,st.hp[s][j]<=0)).join("")}</div>`).join("")}</div>`;
+      let log="";const r=st.last;if(r&&!st.dec){const a=T[r.s][seg.cur[r.s]],mt=r.m>1?` <span style="color:#4ade80;font-weight:800">상성 유리 ×${r.m}</span>`:r.m<1?` <span style="color:#f87171;font-weight:800">상성 불리 ×${r.m}</span>`:"";log=`${esc(PET_BY[a.k][3])} <b>${esc(bsNm(b,U[r.s]))}</b>의 <b>${pbNm(a)}</b> 공격! <b style="color:#fde047">${r.d.toLocaleString()}</b>${r.c?" 💥치명타":""}${mt}`;}
+      if(st.dec&&seg.y!=null){const Y=U[seg.y],dc=((pb.d||{})["s"+seg.n]||{})[Y],ln=Math.max(0,Math.ceil((seg.decEnd-now)/1000));log=dc&&(dc.c==="s"||dc.c==="k")?`🔎 <b>${esc(bsNm(b,Y))}</b>님이 <b style="color:#fbbf24">${dc.c==="s"?"교체":"그대로"}</b>를 골랐어요`:`🤔 <b>${esc(bsNm(b,Y))}</b>님이 그대로 갈지 교체할지 고르는 중 <span style="color:#fbbf24">${ln}초</span>`;}
+      if(st.ended)log=bsResTxt(b)||"결과 정리 중…";
+      html+=`<div style="text-align:center;font-size:12.5px;line-height:1.6;min-height:42px;margin:10px 0 4px;color:#c9ced8">${log}</div>`;
+      if(st.ended&&b.result)foot=`<div style="font-size:17px;font-weight:900">${bsResTxt(b)}</div>`;}}
+  foot+=`<div style="font-size:11px;color:#64748b;margin-top:2px">구경만 할 수 있어요</div>`;
+  const k=head+html+foot;if(k===bsPetKey.k)return;bsPetKey.k=k;const hh=document.getElementById("bsHead"),ff=document.getElementById("bsFoot");if(hh)hh.innerHTML=head;if(ff)ff.innerHTML=foot;body.innerHTML=html;bsPetPaint(body);}
+
 function btCl(id){btClosed[id]=1;try{const k=Object.keys(btClosed);if(k.length>60)k.slice(0,k.length-60).forEach(x=>delete btClosed[x]);localStorage.setItem("jc_btc",JSON.stringify(btClosed));}catch(e){}}
 const btBootS=()=>nowS()-(Date.now()-BT_BOOT);
 const PK_PICK=5000,PK_LOCK=700,PK_ANIM=3800,PK_GAP=500,PK_T=PK_PICK+PK_LOCK+PK_ANIM+PK_GAP,PK_MAXR=20,PK_LEAD=4000;
@@ -6634,7 +6707,7 @@ function askSetPin(){const bg=modal(`<div style="font-size:15.5px;font-weight:90
   sessStart();
   btInit();
   const L=$("chatLog");
-  let chatCb=s=>{const m=s.val()||{};if(!(m.cn===0||(m.cn===2?2:1)===myCn))return;if(m.sys)addMsg({sys:true,t:m.t,text:String(m.text||"").slice(0,300),hr:m.hr?String(m.hr).slice(0,40):"",hrR:!!m.hrR});else{addMsg({me:m.from===myId,from:m.from,t:m.t,loc:m.loc==="fish"?"fish":(m.loc==="coin"?"coin":""),name:String(m.name||"?").slice(0,12),lv:m.lv,text:String(m.text||"").slice(0,80)});if(m.t&&Math.abs(Date.now()-m.t)<30000)fishBubble(m.from,String(m.text||"").slice(0,80));}};
+  let chatCb=s=>{const m=s.val()||{};if(!(m.cn===0||(m.cn===2?2:1)===myCn))return;if(m.sys)addMsg({sys:true,t:m.t,text:String(m.text||"").slice(0,300),hr:m.hr?String(m.hr).slice(0,40):"",hrR:!!m.hrR,bsp:m.bsp?String(m.bsp).slice(0,40):""});else{addMsg({me:m.from===myId,from:m.from,t:m.t,loc:m.loc==="fish"?"fish":(m.loc==="coin"?"coin":""),name:String(m.name||"?").slice(0,12),lv:m.lv,text:String(m.text||"").slice(0,80)});if(m.t&&Math.abs(Date.now()-m.t)<30000)fishBubble(m.from,String(m.text||"").slice(0,80));}};
   window.chatAttach=clr=>{fdb.ref("chat").off("child_added",chatCb);if(clr)$("chatLog").innerHTML="";fdb.ref("chat").limitToLast(60).on("child_added",chatCb);};chatAttach(0);window._chatCbT=chatCb;
   setInterval(()=>{fdb.ref("chat").orderByChild("t").endAt(Date.now()-86400000).limitToFirst(50).once("value",s=>{const v=s.val();if(v)for(const k in v)fdb.ref("chat/"+k).remove().catch(()=>{});});},300000);
   showNotices();renderAll();
