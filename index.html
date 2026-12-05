@@ -1806,7 +1806,7 @@ function mrPick(c){const g=mrG;if(!g||g.st!=="pick"||!g.pl||!g.pl[myId]||g.pl[my
 /* 화면 */
 function mrNames(g,L){return L.map(u=>esc(String((g.pl[u]&&g.pl[u].nm)||"?").slice(0,8)));}
 function mrHtml(){const g=mrG,now=nowS(),P=g.pl||{},inG=!!P[myId],meOut=inG&&P[myId].out,rw=bdItemsTxt(g.rw||{}),cd=t=>Math.max(0,Math.ceil((t-now)/1000)),A=mrAlive(g);
-  const head=`<div style="font-size:40px;line-height:1.1">✊✌️🖐️</div><div style="font-size:20px;font-weight:900;margin:4px 0 2px">다같이 가위바위보!</div>`,rwB=`<div class="mrRw">🏆 우승 보상<br><b>${rw||"없음"}</b></div>`;
+  const head=`<div style="font-size:40px;line-height:1.1">✊✌️🖐️</div><div style="font-size:20px;font-weight:900;margin:4px 0 2px">다같이 가위바위보!</div>`,rwB=`<div class="mrRw">🏆 우승 보상<br><b>${g.st==="end"?(rw||"없음"):"❓❓❓"}</b></div>`;
   if(g.st==="join"){const n=Object.keys(P).length;return head+`<div class="mrSub">마지막 한 명이 남을 때까지 해요 · 한 판에 5초<br>3명 이상 모이면 시작해요</div>${rwB}<div class="mrCd">${cd(g.tj)}</div><div class="mrSub">초 뒤에 시작해요 · 지금 <b>${n}명</b> 참가</div>`+
     (inG?`<div class="mrOk">✋ 참가 완료! 시작을 기다려요</div><div class="mrPl">${mrNames(g,Object.keys(P)).map(n=>`<span>${n}</span>`).join("")}</div>`:`<div class="mrBtns"><button id="mrNo">안 할래요</button><button id="mrYes" class="y">✋ 참가하기</button></div>`);}
   if(g.st==="pick"){const K=mrPicks(g,g.r),mine=K[myId];return `<div class="mrSub">${g.r}판째 · 남은 사람 <b>${A.length}명</b></div><div style="font-size:19px;font-weight:900;margin-top:4px">${inG&&!meOut?"무엇을 낼까요?":"구경 중이에요"}</div><div class="mrCd">⏱ ${cd(g.tp-600)}</div>`+
@@ -1855,7 +1855,7 @@ function mrAdmInfo(){const E=$("mrAdmSt");if(!E||!isOwner)return;const g=mrG,liv
   const s=h+"|"+live;if(E._s===s)return;E._s=s;E.innerHTML=h;$("mrAdmGo").style.display=live?"none":"";$("mrAdmStop").style.display=live?"":"none";}
 (function(){const go=$("mrAdmGo");if(!go)return;mrAdmRender();$("mrAdmAdd").onclick=()=>{mrAdmIt.push(["t",1]);mrAdmRender();};
   go.onclick=()=>{if(!isOwner||!fdb)return;if(mrG&&(mrG.st==="join"||mrG.st==="pick"||mrG.st==="show"))return toast("이미 진행 중이에요");const rw={};for(const[k,v]of mrAdmIt)if(v>0)rw[k]=(rw[k]||0)+v;
-    petConfirm("✊ 다같이 가위바위보",`접속 중인 모두에게 참가 창을 띄울까요?<br>10초 뒤 시작 · 한 판에 5초<br>🏆 우승 보상: ${bdItemsTxt(rw)||"없음"}`,"시작",()=>{const t=nowS();fdb.ref(MR_PATH).set({id:"m"+t,st:"join",t0:t,tj:t+MR_JOIN,rw,by:myId}).then(()=>{mrNo="";toast("✊ 참가 창을 띄웠어요");try{broadcast(`✊ 다같이 가위바위보 참가 받는 중! 10초 안에 참가하세요 🏆 ${bdItemsTxt(rw)}`,"",{glob:true});}catch(e){}}).catch(()=>toast("⚠️ 시작하지 못했어요"));});};
+    petConfirm("✊ 다같이 가위바위보",`접속 중인 모두에게 참가 창을 띄울까요?<br>10초 뒤 시작 · 한 판에 5초<br>🏆 우승 보상: ${bdItemsTxt(rw)||"없음"}`,"시작",()=>{const t=nowS();fdb.ref(MR_PATH).set({id:"m"+t,st:"join",t0:t,tj:t+MR_JOIN,rw,by:myId}).then(()=>{mrNo="";toast("✊ 참가 창을 띄웠어요");try{broadcast(`✊ 다같이 가위바위보 참가 받는 중! 10초 안에 참가하세요 🏆 우승 보상 ???`,"",{glob:true});}catch(e){}}).catch(()=>toast("⚠️ 시작하지 못했어요"));});};
   $("mrAdmStop").onclick=()=>petConfirm("⛔ 강제 종료","진행 중인 가위바위보를 끝낼까요?<br>(보상은 안 나가요)","끝내기",()=>{fdb.ref(MR_PATH).update({st:"cancel",why:"관리자가 끝냈어요",te:nowS()}).then(()=>toast("⛔ 끝냈어요")).catch(()=>{});});})();
 
 let ntcSig="";
