@@ -4355,8 +4355,10 @@ async function buyFish(id){const v=fMarket[id];if(!v)return;if(v.seller===myId)r
 async function cancelFish(id){const got=await takeListing(id,c=>c.seller===myId).catch(()=>null);if(!got)return toast("이미 팔렸어요");me.fish=me.fish||{};me.fish[fKey(got.fi)]=(me.fish[fKey(got.fi)]||0)+1;saveMe();toast(`🗑️ ${FISH[got.fi][2]} 회수 완료`);renderMarketUI();renderFishInfo();}
 {const w=setInterval(()=>{if(!fdb)return;clearInterval(w);fdb.ref("market/fishMarket").on("value",s=>{fMarket=s.val()||{};renderMarketUI();});},300);}
 
-const APP_VERSION="20261205-163600";
-/* 새 버전 자동 확인은 없음: 새로고침은 관리자 "모두 새로고침"으로만 (APP_VERSION은 바꾸지 말 것, 예전 화면에 남은 자동 확인이 다시 뜨지 않게) */
+/* 예전 화면에 남아 있는 "새 버전 확인" 코드는 이 페이지에서 const APP_VERSION="..." 글자를 찾아 비교해요.
+   그 글자를 아예 없애서, 예전 화면도 새 버전 창을 다시는 띄우지 못하게 함 (새로고침은 관리자 버튼으로만) */
+const APP_VERSION=["20261205-163600"][0];
+/* 새 버전 자동 확인은 없음: 새로고침은 관리자 "모두 새로고침"으로만 (버전 글자는 위 설명대로 두기) */
 function hardReload(){location.replace(location.pathname+"?r="+Date.now());}
 let updT=null;function showUpdate(msg){const M=$("updMod");if(M.style.display==="flex")return;M.style.display="flex";if(msg)M.querySelector("div div:nth-child(2)").textContent=msg;let n=5;const busy=()=>{const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value;};
   try{document.activeElement&&document.activeElement.blur();}catch(e){}const tick=()=>{$("updCnt").textContent="새로고침해야 계속할 수 있어요 · "+n+"초 뒤 자동 새로고침";if(n--<=0){hardReload();return;}updT=setTimeout(tick,1000);};tick();}
