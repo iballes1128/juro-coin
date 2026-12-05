@@ -6357,8 +6357,11 @@ function btProcess(){
   for(const id in battles){const b=battles[id];if(!b||btDone(id))continue;const mine=b.from===myId;
     /* 6시간 넘은 배틀은 이미 정산된 걸로 보고 표시만 (다시 돈 주지 않음) */
     if(b.st!=="pending"&&b.t&&now-b.t>6*3600000){btMarkDone(id);changed=true;continue;}
-    if(b.st==="declined"||b.st==="cancel"||b.st==="expired"){
-      if(mine&&b.esc){btGive(b,1,b.costA||0);toast(`⚔️ 배틀이 성사되지 않았어요 (${b.st==="declined"?(b.why==="poor"?"상대 판돈 부족":"상대가 거절"):b.st==="cancel"?"신청 취소":"응답 없음"})\n판돈 ${btStakeTxt(b)}이(가) 돌아왔어요`);}
+    if(b.st==="declined"||b.st==="cancel"||b.st==="expired"){const why=b.st==="declined"?(b.why==="poor"?"상대 판돈 부족":b.why==="nopet"?"상대 펫 부족":"상대가 거절"):b.st==="cancel"?"신청 취소":"응답 없음",fresh=now-(b.t||0)<10*60000;
+      if(mine&&b.esc){btGive(b,1,b.costA||0);toast(`⚔️ 배틀이 성사되지 않았어요 (${why})\n판돈 ${btStakeTxt(b)}이(가) 돌아왔어요`);}
+      else if(mine&&fresh)toast(`⚔️ 배틀이 성사되지 않았어요 (${why})`);
+      else if(!mine&&fresh&&b.st==="cancel")toast(`⚔️ ${b.fromName||"상대"}님이 배틀 신청을 취소했어요`);
+      else if(!mine&&fresh&&b.st==="expired"&&!btDismiss[id])toast(`⚔️ ${b.fromName||"상대"}님의 배틀 신청 시간이 지났어요`);
       btMarkDone(id);changed=true;continue;}
     if(b.st==="pending"){if(mine&&now-b.t>BT_REQ_MS+3000)btSetSt(id,"expired","timeout");continue;}
     if(b.st==="play"){
