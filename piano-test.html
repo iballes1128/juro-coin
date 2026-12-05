@@ -20,6 +20,10 @@ button.on{background:#2a2005;color:var(--acc);outline:1px solid var(--acc)}
 .bk{background:linear-gradient(#3a3a3a,#050505);z-index:2;color:#bbb;font-size:9px;padding-bottom:5px;box-shadow:0 2px 3px #0008}
 .wk.me{background:linear-gradient(#fff3b0,#f5c542);color:#111}.bk.me{background:linear-gradient(#f5c542,#a16207)}
 .wk.rm{background:linear-gradient(#e9d5ff,#a78bfa);color:#111}.bk.rm{background:linear-gradient(#a78bfa,#5b21b6)}
+#mini{position:relative;height:40px;margin-bottom:6px;border-radius:10px;overflow:hidden;background:#0d0d10;touch-action:none;cursor:grab;border:1px solid var(--line)}
+#miniK{position:absolute;inset:0}#miniK i{position:absolute;top:0;bottom:0;background:#e5e5e5;border-right:1px solid #999}#miniK b{position:absolute;top:0;height:58%;background:#111;z-index:1}
+#miniV{position:absolute;top:0;bottom:0;border:2px solid var(--acc);border-radius:8px;background:rgba(245,197,66,.18);z-index:2;pointer-events:none}
+#miniT{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:9.5px;font-weight:800;color:#111;z-index:3;pointer-events:none;text-shadow:0 0 3px #fff}
 .lab{font-size:11px;color:var(--sub);margin:10px 0 4px}
 input[type=range]{width:100%}
 #log{font-size:12px;color:var(--sub);line-height:1.6;min-height:20px}
@@ -27,7 +31,7 @@ input[type=range]{width:100%}
 .pill{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--card2);font-size:11.5px;font-weight:800}
 </style></head><body>
 <h1>🎹 광장 피아노 테스트</h1>
-<div class="sub">게임에 넣기 전 소리·건반 느낌 확인용이에요. <b style="color:var(--tx)">휴대폰 두 대(또는 친구)</b>로 이 페이지를 같이 열면 서로 친 소리가 들려요. 아이폰은 무음 모드(옆 스위치)를 꺼야 소리가 나요.</div>
+<div class="sub">게임에 넣기 전 소리·건반 느낌 확인용이에요. <b style="color:var(--tx)">휴대폰 두 대(또는 친구)</b>로 이 페이지를 같이 열면 서로 친 소리가 들려요. 아이폰은 무음 모드(옆 스위치)를 꺼야 소리가 나요. <b style="color:var(--tx)">가로로 돌리면 건반이 2배쯤 더 보여요.</b></div>
 <button id="start">🔊 눌러서 시작 (소리 켜기)</button>
 <div id="main" style="display:none">
  <div class="card">
@@ -35,6 +39,7 @@ input[type=range]{width:100%}
    <b style="font-size:15px">🎹 피아노 <span id="me" class="pill"></span></b>
    <button id="mute" class="muteBtn">🔊 남의 소리 켜짐</button>
   </div>
+  <div id="mini"><div id="miniK"></div><div id="miniV"></div><span id="miniT">← 여기를 밀어서 건반 옮기기 →</span></div>
   <div class="kbWrap" id="kbWrap"><div id="kb"></div></div>
   <div class="row" style="margin-top:8px">
    <button id="left" style="flex:1">◀ 낮은음</button><span id="rng" class="pill" style="flex:1;text-align:center;padding:10px 0"></span><button id="right" style="flex:1">높은음 ▶</button>
@@ -86,7 +91,11 @@ function build(){const kb=$("kb");kb.innerHTML="";let wi=0;const W=[];for(let m=
     if(!isB(m)){d.className="wk"+(m%12===0?" c":"");d.style.left=(wi*KW)+"px";d.style.width=KW+"px";d.style.height=KH+"px";if(showNm)d.textContent=NM[m%12]+(m%12===0?oct(m):"");wi++;}
     else{d.className="bk";const bw=Math.round(KW*.62);d.style.left=(wi*KW-bw/2)+"px";d.style.width=bw+"px";d.style.height=Math.round(KH*.6)+"px";}
     kb.append(d);keyEl[m]=d;}
-  rngTx();}
+  rngTx();miniBuild();}
+function miniBuild(){const M=$("miniK");M.innerHTML="";const W=[];for(let m=LO;m<=HI;m++)if(!isB(m))W.push(m);const n=W.length;let wi=0,h="";for(let m=LO;m<=HI;m++){if(!isB(m)){h+=`<i style="left:${wi/n*100}%;width:${100/n}%;${m%12===0?"background:#fde68a":""}"></i>`;wi++;}else h+=`<b style="left:${(wi/n-.3/n)*100}%;width:${.6/n*100}%"></b>`;}M.innerHTML=h;miniV();}
+function miniV(){const w=$("kbWrap"),kw=$("kb").offsetWidth+12||1,V=$("miniV");V.style.left=(w.scrollLeft/kw*100)+"%";V.style.width=Math.min(100,w.clientWidth/kw*100)+"%";}
+{let drag=false;const go=e=>{const r=$("mini").getBoundingClientRect(),w=$("kbWrap"),kw=$("kb").offsetWidth+12;w.scrollLeft=(e.clientX-r.left)/r.width*kw-w.clientWidth/2;};
+  $("mini").addEventListener("pointerdown",e=>{drag=true;try{$("mini").setPointerCapture(e.pointerId);}catch(_){}go(e);});$("mini").addEventListener("pointermove",e=>{if(drag)go(e);});["pointerup","pointercancel"].forEach(v=>$("mini").addEventListener(v,()=>drag=false));}
 function keyAt(x,y){const kb=$("kb"),r=kb.getBoundingClientRect(),lx=x-r.left,ly=y-r.top;if(lx<0||ly<0||lx>r.width||ly>r.height)return null;
   if(ly<KH*.6){for(let m=LO;m<=HI;m++)if(isB(m)){const e=keyEl[m],L=parseFloat(e.style.left),w=parseFloat(e.style.width);if(lx>=L&&lx<=L+w)return m;}}
   const wi=Math.floor(lx/KW);let c=0;for(let m=LO;m<=HI;m++)if(!isB(m)){if(c===wi)return m;c++;}return null;}
@@ -105,7 +114,7 @@ addEventListener("keydown",e=>{if(e.repeat)return;if(e.key===" "){e.preventDefau
 addEventListener("keyup",e=>{if(e.key===" "){setSus(false);return;}const k=e.key.toLowerCase();if(down[k]!=null){myOff(down[k]);delete down[k];}});
 /* 스크롤·옵션 */
 function rngTx(){const w=$("kbWrap"),wi0=Math.round(w.scrollLeft/KW),n=Math.floor(w.clientWidth/KW);let c=0,a=null,b=null;for(let m=LO;m<=HI;m++)if(!isB(m)){if(c===wi0)a=m;if(c===wi0+n-1)b=m;c++;}if(b==null)b=HI;$("rng").textContent=(a!=null?NM[a%12]+oct(a):"")+" ~ "+NM[b%12]+oct(b);}
-$("kbWrap").addEventListener("scroll",rngTx);
+$("kbWrap").addEventListener("scroll",()=>{rngTx();miniV();});
 $("left").onclick=()=>$("kbWrap").scrollBy({left:-7*KW,behavior:"smooth"});$("right").onclick=()=>$("kbWrap").scrollBy({left:7*KW,behavior:"smooth"});
 $("names").onclick=()=>{showNm=!showNm;$("names").classList.toggle("on",showNm);build();};
 function setSus(v){sustain=v;$("sus").classList.toggle("on",v);if(!v)pedalUp();}
@@ -126,6 +135,8 @@ function listen(){if(!REF)return;tAttach=Date.now();REF.limitToLast(30).on("chil
   const key="rm"+v.s+"_"+v.m;if(v.o){if(!muted&&distMul()>0)noteOn(v.m,(v.v||70)/100,key,distMul());mark(v.m,"rm",true);clearTimeout(lastWho[key]);lastWho[key]=setTimeout(()=>{noteOff(key);mark(v.m,"rm",false);},8000);
     if(Date.now()-logT>250){logT=Date.now();$("log").innerHTML=`🎵 <b style="color:#c4b5fd">${String(v.n||"?").replace(/[<>&]/g,"")}</b> 연주 중 · ${NM[v.m%12]}${oct(v.m)} · 지연 약 <b style="color:var(--tx)">${Math.max(0,age)}ms</b>`;}}
   else{clearTimeout(lastWho[key]);noteOff(key);mark(v.m,"rm",false);}});}
+function fitLand(){const land=innerWidth>innerHeight;const cap=Math.max(120,innerHeight-110);if(land&&KH>cap){KH=cap;$("kh").value=KH;}build();if(land)$("mini").scrollIntoView({block:"start"});}
+addEventListener("resize",()=>{if($("main").style.display!=="none")setTimeout(fitLand,200);});
 $("start").onclick=()=>{initAudio();if(AC.state==="suspended")AC.resume();$("start").style.display="none";$("main").style.display="";build();const w=$("kbWrap");let c=0;for(let m=LO;m<60;m++)if(!isB(m))c++;w.scrollLeft=c*KW-8;rngTx();listen();};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&AC&&AC.state!=="running")AC.resume();});
 </script>
