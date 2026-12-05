@@ -448,10 +448,10 @@ const kSpan=ms=>Math.max(1,Math.round(ms/curTick())); // 이 시간 동안의 �
 const DEFAULT_EPOCH=1795440000000;
 const MIG_T=1795503651243,MIG_F={"시바이누":10/3,"리플":10};/* 시바이누 300→1000, 리플 30→300 개편: 이전에 내린 가격지정 이벤트는 같은 비율로 환산 */
 
-function formatMoneyReadable(v){if(v===0)return"0원";const neg=v<0,a=Math.abs(Math.round(v));const jo=Math.floor(a/1e12),eok=Math.floor((a%1e12)/1e8),man=Math.floor((a%1e8)/1e4),rem=a%1e4;
-  let s="";if(jo>0)s+=jo+"조 ";if(eok>0)s+=eok+"억 ";if(man>0)s+=man+"만 ";if(rem>0&&jo===0&&eok===0)s+=rem+"원";else if(jo===0&&eok===0&&man===0)s+=a+"원";else s+="원";s=s.trim();return neg?"-"+s:s;}
-function formatCoinReadable(v){if(v===0)return"0개";const jo=Math.floor(v/1e12),eok=Math.floor((v%1e12)/1e8),man=Math.floor((v%1e8)/1e4),il=v%1e4;let s="";
-  if(jo>0)s+=jo+"조 ";if(eok>0)s+=eok+"억 ";if(man>0)s+=man+"만 ";if(s===""||il>0){if(s!==""&&il>0)s+=il.toLocaleString()+"개";else s+=v.toLocaleString()+"개";return s.trim();}return s.trim()+"개";}
+function formatMoneyReadable(v){if(v===0)return"0원";const neg=v<0,a=Math.abs(Math.round(v));const gy=Math.floor(a/1e16),jo=Math.floor((a%1e16)/1e12),eok=Math.floor((a%1e12)/1e8),man=Math.floor((a%1e8)/1e4),rem=a%1e4;
+  let s="";if(gy>0)s+=gy.toLocaleString()+"경 ";if(jo>0)s+=jo+"조 ";if(eok>0)s+=eok+"억 ";if(man>0)s+=man+"만 ";if(rem>0&&gy===0&&jo===0&&eok===0)s+=rem+"원";else if(gy===0&&jo===0&&eok===0&&man===0)s+=a+"원";else s+="원";s=s.trim();return neg?"-"+s:s;}
+function formatCoinReadable(v){if(v===0)return"0개";const gy=Math.floor(v/1e16),jo=Math.floor((v%1e16)/1e12),eok=Math.floor((v%1e12)/1e8),man=Math.floor((v%1e8)/1e4),il=v%1e4;let s="";
+  if(gy>0)s+=gy.toLocaleString()+"경 ";if(jo>0)s+=jo+"조 ";if(eok>0)s+=eok+"억 ";if(man>0)s+=man+"만 ";if(s===""||il>0){if(s!==""&&il>0)s+=il.toLocaleString()+"개";else s+=v.toLocaleString()+"개";return s.trim();}return s.trim()+"개";}
 function formatCoinPrice(p){let r=p;if(p<100)return(Math.round(p*2)/2).toFixed(1)+"원";if(p<1000)return Math.round(p).toLocaleString()+"원";else if(p<10000)r=Math.round(p/10)*10;else if(p<100000)r=Math.round(p/100)*100;else if(p<1000000)r=Math.round(p/500)*500;else r=Math.round(p/1000)*1000;return r.toLocaleString()+"원";}
 const fmtN=v=>Math.round(v).toLocaleString();
 
@@ -4355,7 +4355,7 @@ async function buyFish(id){const v=fMarket[id];if(!v)return;if(v.seller===myId)r
 async function cancelFish(id){const got=await takeListing(id,c=>c.seller===myId).catch(()=>null);if(!got)return toast("이미 팔렸어요");me.fish=me.fish||{};me.fish[fKey(got.fi)]=(me.fish[fKey(got.fi)]||0)+1;saveMe();toast(`🗑️ ${FISH[got.fi][2]} 회수 완료`);renderMarketUI();renderFishInfo();}
 {const w=setInterval(()=>{if(!fdb)return;clearInterval(w);fdb.ref("market/fishMarket").on("value",s=>{fMarket=s.val()||{};renderMarketUI();});},300);}
 
-const APP_VERSION="20261205-120000";
+const APP_VERSION="20261205-160500";
 function checkUpdate(){if(location.protocol==="file:")return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const APP_VERSION="([^"]+)"/);if(m&&m[1]!==APP_VERSION)showUpdate();}).catch(()=>{});}
 function hardReload(){location.replace(location.pathname+"?r="+Date.now());}
 let updT=null;function showUpdate(msg){const M=$("updMod");if(M.style.display==="flex")return;M.style.display="flex";if(msg)M.querySelector("div div:nth-child(2)").textContent=msg;let n=5;const busy=()=>{const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value;};
