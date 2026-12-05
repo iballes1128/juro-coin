@@ -4355,7 +4355,7 @@ async function buyFish(id){const v=fMarket[id];if(!v)return;if(v.seller===myId)r
 async function cancelFish(id){const got=await takeListing(id,c=>c.seller===myId).catch(()=>null);if(!got)return toast("이미 팔렸어요");me.fish=me.fish||{};me.fish[fKey(got.fi)]=(me.fish[fKey(got.fi)]||0)+1;saveMe();toast(`🗑️ ${FISH[got.fi][2]} 회수 완료`);renderMarketUI();renderFishInfo();}
 {const w=setInterval(()=>{if(!fdb)return;clearInterval(w);fdb.ref("market/fishMarket").on("value",s=>{fMarket=s.val()||{};renderMarketUI();});},300);}
 
-const APP_VERSION="20261205-161400";
+const APP_VERSION="20261205-162200";
 function checkUpdate(){if(location.protocol==="file:")return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const APP_VERSION="([^"]+)"/);if(m&&m[1]!==APP_VERSION)showUpdate();}).catch(()=>{});}
 function hardReload(){location.replace(location.pathname+"?r="+Date.now());}
 /* 새 버전이 올라오면 열려 있는 화면도 알아서 새로고침 (1분마다, 화면으로 돌아올 때도 확인) */
@@ -6287,6 +6287,13 @@ function btInit(){
   fdb.ref(BT_PATH).orderByChild("from").equalTo(myId).on("value",s=>{bFrom=s.val()||{};upd();});
   fdb.ref(BT_PATH).orderByChild("to").equalTo(myId).on("value",s=>{bTo=s.val()||{};upd();});
   setInterval(()=>{btProcess();btRender();},300);
+  /* 운영자 화면이 끝난 배틀 기록을 정리: 예전 코드로 접속한 사람이 옛 배틀을 다시 정산하지 못하게 (판 끝난 지 30분 지난 배틀, 성사 안 된 배틀은 돌려받은 뒤 또는 6시간 뒤) */
+  const btSweep=()=>{if(!isOwner||!fdb)return;const now=nowS();fdb.ref(BT_PATH).once("value").then(sn=>{const all=sn.val()||{},del={};let n=0;
+    for(const id in all){const b=all[id];if(!b||!b.t||b.st==="pending")continue;const age=now-b.t,pd=b.pd||{};
+      let ok=false;if(b.st==="play")ok=!!b.result&&age>30*60000;else ok=age>6*3600000||!b.esc||!!pd[b.from];
+      if(ok&&n<400){del[id]=null;n++;}}
+    if(n)fdb.ref(BT_PATH).update(del).catch(()=>{});}).catch(()=>{});};
+  setTimeout(btSweep,8000);setInterval(btSweep,120000);
   /* 한 달 지난 끝난 기록 정리 (내가 신청한 것만) */
   setTimeout(()=>{const lim=Date.now()-30*86400000;for(const id in bFrom){const b=bFrom[id];if(b&&b.t<lim&&b.st!=="pending"&&(b.st!=="play"||b.result)&&me&&btDone(id))fdb.ref(BT_PATH+"/"+id).remove().catch(()=>{});}},20000);}
 {const g=id=>document.getElementById(id);
