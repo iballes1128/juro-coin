@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>🎹 피아노 테스트</title>
+<style>
+:root{--bg:#0b0e14;--card:#151a24;--card2:#1e2430;--line:#2a3140;--tx:#e8ecf3;--sub:#8b93a5;--acc:#f5c542}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:14px 12px calc(14px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
+h1{font-size:18px;margin:0 0 4px}.sub{font-size:12px;color:var(--sub);line-height:1.55;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button{font:inherit;border:0;border-radius:10px;padding:10px 12px;background:var(--card2);color:var(--tx);font-weight:800;font-size:13px}
+button.on{background:#2a2005;color:var(--acc);outline:1px solid var(--acc)}
+#start{width:100%;padding:16px;font-size:16px;background:var(--acc);color:#111;font-weight:900}
+.kbWrap{overflow-x:auto;overflow-y:hidden;border-radius:12px;background:#111;padding:8px 0 0;scrollbar-width:thin}
+#kb{position:relative;touch-action:none;margin:0 6px}
+.wk,.bk{position:absolute;top:0;border-radius:0 0 7px 7px;display:flex;align-items:flex-end;justify-content:center;font-weight:800;pointer-events:none}
+.wk{background:linear-gradient(#fdfdfd,#e6e6e6);border:1px solid #777;color:#666;font-size:11px;padding-bottom:8px;z-index:1}
+.wk.c{color:#b45309}
+.bk{background:linear-gradient(#3a3a3a,#050505);z-index:2;color:#bbb;font-size:9px;padding-bottom:5px;box-shadow:0 2px 3px #0008}
+.wk.me{background:linear-gradient(#fff3b0,#f5c542);color:#111}.bk.me{background:linear-gradient(#f5c542,#a16207)}
+.wk.rm{background:linear-gradient(#e9d5ff,#a78bfa);color:#111}.bk.rm{background:linear-gradient(#a78bfa,#5b21b6)}
+.lab{font-size:11px;color:var(--sub);margin:10px 0 4px}
+input[type=range]{width:100%}
+#log{font-size:12px;color:var(--sub);line-height:1.6;min-height:20px}
+.muteBtn{position:relative;flex:none}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--card2);font-size:11.5px;font-weight:800}
+</style></head><body>
+<h1>🎹 광장 피아노 테스트</h1>
+<div class="sub">게임에 넣기 전 소리·건반 느낌 확인용이에요. <b style="color:var(--tx)">휴대폰 두 대(또는 친구)</b>로 이 페이지를 같이 열면 서로 친 소리가 들려요. 아이폰은 무음 모드(옆 스위치)를 꺼야 소리가 나요.</div>
+<button id="start">🔊 눌러서 시작 (소리 켜기)</button>
+<div id="main" style="display:none">
+ <div class="card">
+  <div class="row" style="justify-content:space-between;margin-bottom:8px">
+   <b style="font-size:15px">🎹 피아노 <span id="me" class="pill"></span></b>
+   <button id="mute" class="muteBtn">🔊 남의 소리 켜짐</button>
+  </div>
+  <div class="kbWrap" id="kbWrap"><div id="kb"></div></div>
+  <div class="row" style="margin-top:8px">
+   <button id="left" style="flex:1">◀ 낮은음</button><span id="rng" class="pill" style="flex:1;text-align:center;padding:10px 0"></span><button id="right" style="flex:1">높은음 ▶</button>
+  </div>
+  <div class="row" style="margin-top:6px">
+   <button id="names" class="on" style="flex:1">🎼 계이름</button><button id="sus" style="flex:1">🦶 페달</button><button id="all" style="flex:1">↔ 전체 보기</button>
+  </div>
+  <div class="lab">건반 크기</div><input id="kw" type="range" min="18" max="64" value="40">
+  <div class="lab">건반 길이</div><input id="kh" type="range" min="140" max="320" value="230">
+ </div>
+ <div class="card">
+  <b style="font-size:13.5px">👂 남이 칠 때 (게임에선 피아노와의 거리)</b>
+  <div class="lab">피아노와 거리: <b id="dTx" style="color:var(--tx)"></b></div><input id="dist" type="range" min="0" max="100" value="0">
+  <div class="lab">내 소리 크기</div><input id="vol" type="range" min="0" max="100" value="80">
+  <div class="lab">들려오는 연주</div><div id="log">아직 없어요</div>
+ </div>
+ <div class="sub">PC 키보드: <b>Z S X D C V G B H N J M</b> = 도~시 (아래 옥타브), <b>Q 2 W 3 E R 5 T 6 Y 7 U I</b> = 위 옥타브 · 스페이스 = 페달</div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const LO=36,HI=96;/* 도2 ~ 도7 : 5옥타브 + 1 */
+const NM=["도","도#","레","레#","미","파","파#","솔","솔#","라","라#","시"],isB=m=>[1,3,6,8,10].includes(m%12),oct=m=>Math.floor(m/12)-1;
+const myNm="손님"+Math.floor(100+Math.random()*900),sid=Math.random().toString(36).slice(2,9);$("me").textContent=myNm;
+/* ---------- 소리 (파일 없이 직접 만드는 피아노 소리) ---------- */
+let AC=null,OUT=null,REV=null,muted=false,sustain=false,vol=.8;const voices=new Map();/* key: src+midi */
+function initAudio(){if(AC)return;AC=new (window.AudioContext||window.webkitAudioContext)();
+  const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(AC.destination);
+  OUT=AC.createGain();OUT.gain.value=vol;OUT.connect(comp);
+  /* 작은 홀 울림 */REV=AC.createConvolver();const len=AC.sampleRate*1.8,b=AC.createBuffer(2,len,AC.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}REV.buffer=b;const rg=AC.createGain();rg.gain.value=.16;REV.connect(rg);rg.connect(comp);
+  /* 아이폰: 무음 버퍼 한 번 재생해서 잠금 해제 */const s=AC.createBufferSource();s.buffer=AC.createBuffer(1,1,22050);s.connect(AC.destination);s.start(0);}
+const PART=[1,.42,.26,.16,.1,.07,.045,.03];
+function noteOn(m,vel,key,gainMul){if(!AC)return;key=key||("me"+m);noteOff(key,true);const t=AC.currentTime,f=440*Math.pow(2,(m-69)/12);
+  const g=AC.createGain(),flt=AC.createBiquadFilter();flt.type="lowpass";const c0=Math.min(16000,f*(10+vel*10)),c1=Math.max(900,f*2.5);flt.frequency.setValueAtTime(c0,t);flt.frequency.exponentialRampToValueAtTime(c1,t+1.2);flt.Q.value=.6;
+  const amp=(.22+.3*vel)*(gainMul==null?1:gainMul)*Math.min(1.4,Math.pow(261.6/f,.18));const dec=Math.max(1.2,Math.min(7,3.6*Math.pow(261.6/f,.55)));
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.004);g.gain.setTargetAtTime(amp*.35,t+.004,.09);g.gain.setTargetAtTime(0,t+.25,dec/3.2);
+  g.connect(flt);flt.connect(OUT);const sv=AC.createGain();sv.gain.value=.6;flt.connect(sv);sv.connect(REV);
+  const osc=[];const B=.00035;PART.forEach((a,i)=>{const n=i+1,fn=f*n*Math.sqrt(1+B*n*n);if(fn>18000)return;const o=AC.createOscillator(),og=AC.createGain();o.type="sine";o.frequency.value=fn;o.detune.value=(Math.random()-.5)*4;og.gain.setValueAtTime(a,t);og.gain.setTargetAtTime(a*.15,t+.01,dec/(1.2+n*.9));o.connect(og);og.connect(g);o.start(t);osc.push(o);});
+  /* 해머 소리 */{const nb=AC.createBuffer(1,Math.floor(AC.sampleRate*.04),AC.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);const ns=AC.createBufferSource(),bp=AC.createBiquadFilter(),ng=AC.createGain();ns.buffer=nb;bp.type="bandpass";bp.frequency.value=Math.min(6000,f*4);bp.Q.value=1.2;ng.gain.value=amp*.35*vel;ns.connect(bp);bp.connect(ng);ng.connect(OUT);ns.start(t);}
+  voices.set(key,{g,osc,held:true,m});if(voices.size>40){const k=voices.keys().next().value;noteOff(k,true);}}
+function noteOff(key,force){const v=voices.get(key);if(!v||!AC)return;if(!force&&sustain&&key.startsWith("me")){v.held=false;return;}const t=AC.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.setTargetAtTime(0,t,force?.02:.09);v.osc.forEach(o=>{try{o.stop(t+(force?.15:.8));}catch(e){}});voices.delete(key);}
+function pedalUp(){for(const[k,v]of [...voices])if(k.startsWith("me")&&!v.held)noteOff(k,false);}
+/* ---------- 건반 ---------- */
+let KW=40,KH=230,showNm=true;const keyEl={};
+function build(){const kb=$("kb");kb.innerHTML="";let wi=0;const W=[];for(let m=LO;m<=HI;m++){if(!isB(m)){W.push(m);}}
+  kb.style.width=(W.length*KW)+"px";kb.style.height=KH+"px";
+  for(let m=LO;m<=HI;m++){const d=document.createElement("div");d.dataset.m=m;
+    if(!isB(m)){d.className="wk"+(m%12===0?" c":"");d.style.left=(wi*KW)+"px";d.style.width=KW+"px";d.style.height=KH+"px";if(showNm)d.textContent=NM[m%12]+(m%12===0?oct(m):"");wi++;}
+    else{d.className="bk";const bw=Math.round(KW*.62);d.style.left=(wi*KW-bw/2)+"px";d.style.width=bw+"px";d.style.height=Math.round(KH*.6)+"px";}
+    kb.append(d);keyEl[m]=d;}
+  rngTx();}
+function keyAt(x,y){const kb=$("kb"),r=kb.getBoundingClientRect(),lx=x-r.left,ly=y-r.top;if(lx<0||ly<0||lx>r.width||ly>r.height)return null;
+  if(ly<KH*.6){for(let m=LO;m<=HI;m++)if(isB(m)){const e=keyEl[m],L=parseFloat(e.style.left),w=parseFloat(e.style.width);if(lx>=L&&lx<=L+w)return m;}}
+  const wi=Math.floor(lx/KW);let c=0;for(let m=LO;m<=HI;m++)if(!isB(m)){if(c===wi)return m;c++;}return null;}
+function mark(m,cls,on){const e=keyEl[m];if(e)e.classList.toggle(cls,on);}
+const ptr=new Map();
+function myOn(m,vel){noteOn(m,vel,"me"+m,1);mark(m,"me",true);send(m,1,vel);}
+function myOff(m){noteOff("me"+m);mark(m,"me",false);send(m,0,0);}
+function velFromY(y){const r=$("kb").getBoundingClientRect(),ly=(y-r.top)/KH;return Math.max(.35,Math.min(1,.45+ly*.6));}
+$("kb").addEventListener("pointerdown",e=>{e.preventDefault();const m=keyAt(e.clientX,e.clientY);if(m==null)return;try{$("kb").setPointerCapture(e.pointerId);}catch(_){}ptr.set(e.pointerId,m);myOn(m,velFromY(e.clientY));});
+$("kb").addEventListener("pointermove",e=>{if(!ptr.has(e.pointerId))return;const m=keyAt(e.clientX,e.clientY),o=ptr.get(e.pointerId);if(m===o)return;if(o!=null)myOff(o);ptr.set(e.pointerId,m);if(m!=null)myOn(m,.6);});
+const up=e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(o!=null&&![...ptr.values()].includes(o))myOff(o);};
+["pointerup","pointercancel","lostpointercapture"].forEach(ev=>$("kb").addEventListener(ev,up));
+/* PC 키보드 */
+const KM={};"zsxdcvgbhnjm".split("").forEach((k,i)=>KM[k]=i);"q2w3er5t6y7ui".split("").forEach((k,i)=>KM[k]=12+i);KM[","]=12;let kbBase=60;const down={};
+addEventListener("keydown",e=>{if(e.repeat)return;if(e.key===" "){e.preventDefault();setSus(true);return;}const k=e.key.toLowerCase();if(KM[k]==null||!AC)return;const m=kbBase-12+KM[k];if(m<LO||m>HI)return;down[k]=m;myOn(m,.75);});
+addEventListener("keyup",e=>{if(e.key===" "){setSus(false);return;}const k=e.key.toLowerCase();if(down[k]!=null){myOff(down[k]);delete down[k];}});
+/* 스크롤·옵션 */
+function rngTx(){const w=$("kbWrap"),wi0=Math.round(w.scrollLeft/KW),n=Math.floor(w.clientWidth/KW);let c=0,a=null,b=null;for(let m=LO;m<=HI;m++)if(!isB(m)){if(c===wi0)a=m;if(c===wi0+n-1)b=m;c++;}if(b==null)b=HI;$("rng").textContent=(a!=null?NM[a%12]+oct(a):"")+" ~ "+NM[b%12]+oct(b);}
+$("kbWrap").addEventListener("scroll",rngTx);
+$("left").onclick=()=>$("kbWrap").scrollBy({left:-7*KW,behavior:"smooth"});$("right").onclick=()=>$("kbWrap").scrollBy({left:7*KW,behavior:"smooth"});
+$("names").onclick=()=>{showNm=!showNm;$("names").classList.toggle("on",showNm);build();};
+function setSus(v){sustain=v;$("sus").classList.toggle("on",v);if(!v)pedalUp();}
+$("sus").onclick=()=>setSus(!sustain);
+$("all").onclick=()=>{const n=36;KW=Math.max(16,Math.floor(($("kbWrap").clientWidth-12)/n));$("kw").value=KW;build();};
+$("kw").oninput=()=>{const w=$("kbWrap"),mid=(w.scrollLeft+w.clientWidth/2)/KW;KW=+$("kw").value;build();w.scrollLeft=mid*KW-w.clientWidth/2;};
+$("kh").oninput=()=>{KH=+$("kh").value;build();};
+$("vol").oninput=()=>{vol=$("vol").value/100;if(OUT)OUT.gain.value=vol;};
+const distMul=()=>{const d=$("dist").value/100;return Math.max(0,Math.pow(1-d,1.6));};
+$("dist").oninput=()=>{const d=+$("dist").value;$("dTx").textContent=d<5?"바로 옆 (100%)":d>=100?"너무 멀어서 안 들려요":Math.round(distMul()*100)+"% 크기";};$("dist").oninput();
+$("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"🔇 남의 소리 꺼짐":"🔊 남의 소리 켜짐";$("mute").classList.toggle("on",muted);if(muted)for(const k of [...voices.keys()])if(!k.startsWith("me"))noteOff(k,true);};
+/* ---------- 네트워크: 서로 친 소리 듣기 ---------- */
+let REF=null,offs=0,tAttach=0,lastWho={},logT=0;
+try{firebase.initializeApp({apiKey:"AIzaSyA_pAOrECvY-WCkbOaqZEQtI_LXvUbeUGc",authDomain:"juro-coin.firebaseapp.com",databaseURL:"https://juro-coin-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"juro-coin",storageBucket:"juro-coin.firebasestorage.app",messagingSenderId:"661254337078",appId:"1:661254337078:web:9857a6bc73e208c4749e97"});
+  const db=firebase.database();db.ref(".info/serverTimeOffset").on("value",s=>{offs=s.val()||0;});REF=db.ref("market/pianoTest");}catch(e){}
+function send(m,on,vel){if(!REF)return;try{const k=REF.push({m,o:on,v:Math.round(vel*100),s:sid,n:myNm,t:Date.now()+offs});setTimeout(()=>{try{k.remove();}catch(e){}},6000);}catch(e){}}
+function listen(){if(!REF)return;tAttach=Date.now();REF.limitToLast(30).on("child_added",s=>{const v=s.val();if(!v||v.s===sid)return;const age=Date.now()+offs-(v.t||0);if(age>3000)return;
+  const key="rm"+v.s+"_"+v.m;if(v.o){if(!muted&&distMul()>0)noteOn(v.m,(v.v||70)/100,key,distMul());mark(v.m,"rm",true);clearTimeout(lastWho[key]);lastWho[key]=setTimeout(()=>{noteOff(key);mark(v.m,"rm",false);},8000);
+    if(Date.now()-logT>250){logT=Date.now();$("log").innerHTML=`🎵 <b style="color:#c4b5fd">${String(v.n||"?").replace(/[<>&]/g,"")}</b> 연주 중 · ${NM[v.m%12]}${oct(v.m)} · 지연 약 <b style="color:var(--tx)">${Math.max(0,age)}ms</b>`;}}
+  else{clearTimeout(lastWho[key]);noteOff(key);mark(v.m,"rm",false);}});}
+$("start").onclick=()=>{initAudio();if(AC.state==="suspended")AC.resume();$("start").style.display="none";$("main").style.display="";build();const w=$("kbWrap");let c=0;for(let m=LO;m<60;m++)if(!isB(m))c++;w.scrollLeft=c*KW-8;rngTx();listen();};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&AC&&AC.state!=="running")AC.resume();});
+</script>
+</body></html>
