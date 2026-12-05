@@ -303,6 +303,14 @@ body.evIn #evRot.on{display:flex}
       <div class="l" style="margin-top:6px"><select id="admGK" style="flex:1.25"><optgroup label="── 치장 ──"><option value="acc">🎀 악세사리</option><option value="aura">✨ 오라</option><option value="wing">🪽 날개</option><option value="plate">🏷️ 명찰</option><option value="skin">🧑 스킨</option></optgroup><optgroup label="── 탈것 ──"><option value="moto">🏍️ 오토바이</option><option value="boat">🚤 보트</option></optgroup><optgroup label="── 아이템 ──"><option value="egg1">🥚 일반 알</option><option value="egg2">✨ 고급 알</option><option value="hatch1">⏩ 일반가속권</option><option value="hatch">⏩ 고급가속권</option><option value="hatch3">⏩ 최고급가속권</option><option value="esn">🏆 최고급 강화권</option><option value="esr">🧿 최고급 복구권</option><option value="rrs">🎲 스텟재설정권</option><option value="rra">🔮 능력재설정권</option><option value="pent">🎟️ 우리 이용권</option></optgroup></select><select id="admGI" style="flex:1.75"></select><button class="a" id="admGrant" style="flex:none;width:64px">🎁 지급</button></div>
       <div class="l"><button class="a" id="admOfRestore" style="flex:1">🏢 선택한 사람에게 기본 사무실 다시 지급</button></div>
     </div>
+    <div class="card" data-ag="give"><h3>🎒 선착순 보따리</h3>
+      <div style="font-size:11px;color:var(--sub);margin-bottom:3px">선착순 인원</div><input id="bdAdmN" inputmode="numeric" value="5" style="width:100%;margin-bottom:8px">
+      <div style="font-size:11px;color:var(--sub);margin-bottom:3px">보따리 안에 든 것 (1인당)</div><div id="bdAdmIt"></div><button class="a" id="bdAdmAdd" style="width:100%;margin-bottom:8px">＋ 상품 추가</button>
+      <div style="font-size:11px;color:var(--sub);margin-bottom:4px">뜨는 곳 (그 안에서 랜덤)</div><div id="bdAdmZ" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
+      <div style="font-size:11px;color:var(--sub);margin-bottom:3px">유지 시간 (안 주워지면 사라져요)</div><select id="bdAdmT" style="width:100%;margin-bottom:10px"><option value="10">10분</option><option value="30" selected>30분</option><option value="60">1시간</option><option value="180">3시간</option><option value="720">12시간</option></select>
+      <button class="a" id="bdAdmGo" style="width:100%;background:var(--acc);color:#111;font-weight:900">🎒 보따리 뿌리기</button>
+      <div style="font-size:11px;color:var(--sub);margin:10px 0 4px">뿌린 보따리</div><div id="bdAdmList"></div>
+    </div>
     <div class="card"><h3>🏴‍☠️ 해적선 이벤트</h3><button class="a" style="width:100%" id="pirNow">🏴‍☠️ 해적선 지금 부르기</button><button class="a" style="width:100%;margin-top:6px" id="pirNowL">💎 황금 해적선 지금 부르기</button><div style="font-size:10px;color:var(--sub);margin-top:5px">매시 5~54분 사이 자동 등장 · 이 버튼은 테스트용(바로 출발)</div></div>
     <div class="card"><h3>🎁 업데이트 보상</h3><select id="rwPick" style="width:100%;margin-bottom:6px"></select><button class="a" style="width:100%;margin-bottom:6px" id="rwSend">🎁 보상 상자 모두에게 보내기</button><div id="rwList"></div></div>
     <div class="card"><h3>📮 건의함</h3><div id="sugBox" style="max-height:340px;overflow-y:auto"></div></div>
@@ -1554,6 +1562,78 @@ function r5Spin(){if(r5Busy)return;if(!me||!me._loaded)return toast("닉네임�
 function r5Bind(){const B=document.getElementById("r5Box");if(!B)return;const go=B.querySelector("#r5Go");if(go)go.onclick=r5Spin;const ms=B.querySelector("#r5Ms");if(ms)ms.onclick=r5Missions;const rk=B.querySelector("#r5Rk");if(rk)rk.onclick=r5Rank;}
 function r5Refresh(force){const B=document.getElementById("r5Box");if(!B||(r5Busy&&!force))return;document.querySelectorAll(".r5Cd").forEach(e=>{e.textContent=cdTxt(R5_T0);});const h=r5Panel();if(B._h!==h){B._h=h;B.innerHTML=h;r5Bind();}}
 setInterval(()=>{if(!document.hidden)r5Refresh();},1000);
+/* ===== 🎒 선착순 보따리: 관리자가 인원·내용물·장소를 정해 뿌리면 펫마을·광장·다리·바다 중 랜덤 위치에 떠요. 가까이 가면 선착순으로 획득 (market/bundles/<id>) ===== */
+const BD_PATH="market/bundles",BD_ZN={a:"🎲 아무데나",v:"🏘️ 펫마을",p:"🏙️ 광장",d:"🌉 다리 위",s:"🌊 바다 위"};
+var bdAll={},bdBusy="",bdSeenT=0;
+function bdGot(b){return b&&b.got&&typeof b.got==="object"?b.got:{};}
+function bdLeftN(b){return Math.max(0,(b.n|0)-Object.keys(bdGot(b)).length);}
+function bdLive(b){return !!(b&&b.x!=null&&nowS()<(+b.exp||0)&&bdLeftN(b)>0);}
+function bdMine(id){return !!(bdGot(bdAll[id])[myId])||((me&&me.bdG)||[]).includes(id);}
+function bdItemsTxt(L,sep){return RD_ITEMS.filter(([k])=>+L[k]>0).map(([k,n,u])=>k==="c"?n+" "+formatMoneyReadable(+L[k]):n+" ×"+L[k]).join(sep||" · ");}
+function bdPos(z){if(z==="a")z="vpds"[Math.floor(Math.random()*4)];const R=(a,b)=>a+Math.random()*(b-a),DX=DOCK.x+DOCK.w/2;
+  for(let k=0;k<400;k++){let x,y;
+    if(z==="v"){x=R(24,FW-24);y=R(VOFF()-30,VIL_Y()-16);if(typeof petShopBlk==="function"&&petShopBlk(x,y-VOFF()))continue;}
+    else if(z==="p"){x=R(24,FW-24);y=R(RIVER+28,FH-22);if(inShop(x,y))continue;}
+    else if(z==="d"){x=R(DX-9,DX+9);y=R(-SEA_EXT+16,RIVER-12);}
+    else{x=R(34,FW-36);y=R(-SEA_EXT+22,RIVER-18);if(Math.abs(x-DX)<46)continue;if(typeof SEA_ISL!=="undefined"&&SEA_ISL.some(([ix,iy,r])=>Math.hypot(x-ix,y-iy)<r+14))continue;}
+    return{x:Math.round(x),y:Math.round(y),z};}
+  return{x:Math.round(DX),y:Math.round(RIVER-30),z:"d"};}
+/* 받기 */
+function bdTry(){if(bdBusy||!fdb||!myId||!me||!me._loaded||typeof fishActive!=="function"||!fishActive()||fArea||evIn)return;
+  for(const id in bdAll){const b=bdAll[id];if(!bdLive(b)||bdMine(id))continue;if(Math.hypot(fp.x-b.x,fp.y-b.y)<24){bdClaim(id);return;}}}
+function bdClaim(id){bdBusy=id;const nm=myName();let rk=0;
+  fdb.ref(BD_PATH+"/"+id).transaction(cur=>{if(!cur)return cur;if(nowS()>(+cur.exp||0))return;const g=cur.got&&typeof cur.got==="object"?cur.got:{};if(g[myId])return;const n=Object.keys(g).length;if(n>=(cur.n|0))return;g[myId]={r:n+1,nm,t:nowS()};cur.got=g;rk=n+1;return cur;})
+  .then(r=>{if(!r||!r.committed||!rk){bdBusy="";const b=r&&r.snapshot&&r.snapshot.val();if(b&&bdLeftN(b)<1&&!bdGot(b)[myId])toast("😢 한 발 늦었어요! 보따리가 다 주워졌어요");return;}
+    const b=r.snapshot.val(),L=b.it||{};if(((me.bdG)||[]).includes(id)){bdBusy="";return;}
+    me.bdG=[...(me.bdG||[]),id].slice(-60);rdGiveL(L);try{stAdd("bdN");if(rk===1)stAdd("bdFirstN");}catch(e){}saveMe();try{renderHeader();}catch(e){}try{renderBag();}catch(e){}
+    const left=Math.max(0,(b.n|0)-rk);
+    const bg=modal(`<div style="text-align:center"><div style="font-size:54px;line-height:1.1">🎒</div><div style="font-weight:900;font-size:17px;margin:6px 0 2px">🎉 ${rk}번째로 주웠어요!</div><div style="background:var(--card2);border-radius:10px;padding:10px 12px;margin:12px 0;font-size:13px;line-height:1.9;text-align:left">${bdItemsTxt(L,"<br>")||"빈 보따리…"}</div><div style="font-size:12px;color:var(--sub)">${left?"남은 자리 "+left+"명":"마지막 자리였어요!"}</div><button style="width:100%;margin-top:12px;padding:11px;border-radius:11px;background:var(--acc);color:#111;font-weight:900" id="bdOk">확인</button></div>`);
+    bg.querySelector("#bdOk").onclick=()=>bg.remove();
+    try{broadcast(`🎒 ${nm}님이 선착순 보따리를 ${rk}등으로 주웠어요!${left?" ("+left+"자리 남음)":" (보따리 끝!)"}`,"",{glob:true});}catch(e){}
+    bdBusy="";})
+  .catch(()=>{bdBusy="";});}
+/* 그리기 (세계 좌표, 펫마을·광장 지도) */
+function bdDraw(c,t){if(fArea||evIn)return;for(const id in bdAll){const b=bdAll[id];if(!bdLive(b)||bdMine(id))continue;
+  const x=b.x,y=b.y+Math.sin(t/380+x)*2.2,gl=.45+.25*Math.sin(t/260);c.save();
+  const G=c.createRadialGradient(x,y,0,x,y,30);G.addColorStop(0,"rgba(255,224,102,"+gl+")");G.addColorStop(1,"rgba(255,224,102,0)");c.fillStyle=G;c.beginPath();c.arc(x,y,30,0,7);c.fill();
+  c.fillStyle="rgba(0,0,0,.25)";c.beginPath();c.ellipse(x,b.y+11,10,3,0,0,7);c.fill();
+  c.font="22px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("🎒",x,y);
+  for(let k=0;k<3;k++){const a=t/500+k*2.1,r=15+3*Math.sin(t/300+k);c.globalAlpha=.5+.5*Math.sin(t/200+k*1.7);c.fillStyle="#fff7c2";c.font="8px sans-serif";c.fillText("✦",x+Math.cos(a)*r,y+Math.sin(a)*r*.7);}c.globalAlpha=1;
+  const tx="선착순 "+bdLeftN(b)+"명 남음";c.font="bold 9px sans-serif";const w=c.measureText(tx).width+10;c.fillStyle="#f5c542";c.beginPath();c.roundRect?c.roundRect(x-w/2,y+13,w,13,5):c.rect(x-w/2,y+13,w,13);c.fill();c.fillStyle="#111";c.fillText(tx,x,y+20);c.restore();}}
+/* 지도 위 안내 띠 */
+function bdBanner(){const W=$("fishWrap");if(!W)return;let d=$("bdBan");const L=Object.keys(bdAll).filter(id=>bdLive(bdAll[id])&&!bdMine(id));
+  if(!L.length){if(d)d.remove();const F=$("fFeed");if(F)F.style.top="";return;}
+  if(!d){d=document.createElement("div");d.id="bdBan";d.style.cssText="position:absolute;left:8px;right:8px;top:8px;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgba(61,46,6,.92),rgba(90,66,9,.92));border:1px solid #f5c542;border-radius:10px;padding:4px 9px;font-size:10.5px;font-weight:800;color:#fff;text-align:center;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.5)";W.appendChild(d);}
+  const n=L.reduce((a,id)=>a+bdLeftN(bdAll[id]),0),m=Math.max(...L.map(id=>bdAll[id].exp-nowS()));
+  const h=`🎒 선착순 보따리가 어딘가에 떨어졌어요! <span style="color:#fde68a">(${n}자리 남음)</span>`;if(d.innerHTML!==h)d.innerHTML=h;const F=$("fFeed");if(F)F.style.top=(d.offsetHeight+14)+"px";}
+function bdTick(){try{bdTry();}catch(e){}try{bdBanner();}catch(e){}try{bdAdmList();}catch(e){}}
+setInterval(bdTick,400);
+{const w=setInterval(()=>{if(typeof fdb==="undefined"||!fdb)return;clearInterval(w);fdb.ref(BD_PATH).on("value",s=>{const v=s.val()||{};bdAll=v;
+  let seen=0;try{seen=+localStorage.getItem("jc_bdSeen")||0;}catch(e){}let nw=0;for(const id in v){const b=v[id];if(bdLive(b)&&(+b.c||0)>seen&&!bdMine(id))nw=Math.max(nw,+b.c||0);}
+  if(nw&&me&&me._loaded){try{localStorage.setItem("jc_bdSeen",String(nw));}catch(e){}if(nowS()-nw<10*60000)toast("🎒 선착순 보따리가 어딘가에 떨어졌어요!\n광장으로 가서 찾아보세요");}
+  if(isOwner)for(const id in v){const b=v[id];if(b&&nowS()-(+b.exp||0)>86400000)fdb.ref(BD_PATH+"/"+id).remove().catch(()=>{});}
+  try{bdAdmList(1);}catch(e){}});},500);}
+/* 관리자: 지급 탭 */
+var bdAdmIt=[["e",1]],bdAdmZ="a",bdAdmSig="";
+function bdAdmRender(){const U=$("bdAdmIt");if(!U)return;
+  U.innerHTML=bdAdmIt.map(([k,v],i)=>`<div class="l" style="margin:0 0 6px;gap:6px"><select data-bdk="${i}" style="flex:1.4">${RD_ITEMS.map(([kk,n])=>`<option value="${kk}"${kk===k?" selected":""}>${n}</option>`).join("")}</select><input data-bdv="${i}" inputmode="numeric" value="${v}" style="flex:1;min-width:0"><button class="a" data-bdx="${i}" style="flex:none;width:36px;color:var(--up)">✕</button></div>`+(k==="c"?`<div style="font-size:10.5px;color:var(--sub);margin:-3px 0 6px 4px">= ${formatMoneyReadable(+v||0)}</div>`:"")).join("");
+  U.querySelectorAll("[data-bdk]").forEach(e=>e.onchange=()=>{const i=+e.dataset.bdk;bdAdmIt[i][0]=e.value;if(e.value==="c"&&bdAdmIt[i][1]<1000)bdAdmIt[i][1]=10000000;bdAdmRender();});
+  U.querySelectorAll("[data-bdv]").forEach(e=>e.onchange=()=>{bdAdmIt[+e.dataset.bdv][1]=Math.max(0,parseInt(String(e.value).replace(/[^0-9]/g,""),10)||0);bdAdmRender();});
+  U.querySelectorAll("[data-bdx]").forEach(e=>e.onclick=()=>{bdAdmIt.splice(+e.dataset.bdx,1);bdAdmRender();});
+  const Z=$("bdAdmZ");if(Z){Z.innerHTML=Object.keys(BD_ZN).map(k=>`<button data-bdz="${k}" style="padding:7px 10px;border-radius:999px;font-size:12px;font-weight:800;${k===bdAdmZ?"background:var(--acc);color:#111":"background:var(--card2);color:var(--sub)"}">${BD_ZN[k]}</button>`).join("");Z.querySelectorAll("[data-bdz]").forEach(b=>b.onclick=()=>{bdAdmZ=b.dataset.bdz;bdAdmRender();});}}
+function bdAdmList(force){const E=$("bdAdmList");if(!E||!isOwner)return;const ids=Object.keys(bdAll).sort((a,b)=>(bdAll[b].c||0)-(bdAll[a].c||0)).slice(0,6);
+  const now=nowS(),h=ids.length?ids.map(id=>{const b=bdAll[id],g=bdGot(b),arr=Object.keys(g).map(u=>g[u]).sort((a,b)=>a.r-b.r),live=bdLive(b),gone=Object.keys(g).length;
+    const st=live?`<b style="color:var(--acc)">${gone}/${b.n}명</b> · 남은 ${Math.max(1,Math.ceil((b.exp-now)/60000))}분`:gone>=b.n?`<b>완료 ${gone}/${b.n}</b>`:`<span style="color:var(--sub)">시간 끝 ${gone}/${b.n}</span>`;
+    return `<div style="background:var(--card2);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:12px;line-height:1.7">🎒 ${BD_ZN[b.z]||""} · ${st}<div style="color:var(--sub);font-size:11px">${esc(bdItemsTxt(b.it||{}))}</div>${arr.length?`<div style="font-size:11px">${arr.map(x=>x.r+"등 "+esc(String(x.nm||"?"))).join(" · ")}</div>`:""}<button class="a" data-bdrm="${id}" style="margin-top:4px;padding:5px 10px;font-size:11px;color:var(--up)">🗑️ ${live?"회수":"기록 지우기"}</button></div>`;}).join(""):`<div style="font-size:12px;color:var(--sub)">아직 뿌린 보따리가 없어요</div>`;
+  const sig=h.replace(/남은 \d+분/g,"")+Math.floor(now/30000);if(!force&&sig===bdAdmSig)return;bdAdmSig=sig;E.innerHTML=h;
+  E.querySelectorAll("[data-bdrm]").forEach(b=>b.onclick=()=>{if(!confirm("이 보따리를 지울까요?\n(아직 안 주운 자리는 사라져요)"))return;fdb.ref(BD_PATH+"/"+b.dataset.bdrm).remove().then(()=>toast("🗑️ 지웠어요")).catch(()=>toast("⚠️ 지우지 못했어요"));});}
+(function(){const go=$("bdAdmGo");if(!go)return;bdAdmRender();$("bdAdmAdd").onclick=()=>{bdAdmIt.push(["t",1]);bdAdmRender();};
+  go.onclick=()=>{if(!isOwner||!fdb)return;const n=Math.max(1,Math.min(100,parseInt(String($("bdAdmN").value).replace(/[^0-9]/g,""),10)||0));const it={};for(const[k,v]of bdAdmIt)if(v>0)it[k]=(it[k]||0)+v;
+    if(!Object.keys(it).length)return toast("⚠️ 보따리에 넣을 상품을 골라 주세요");const mins=+$("bdAdmT").value||30;
+    if(!confirm(`선착순 ${n}명 보따리를 뿌릴까요?\n장소: ${BD_ZN[bdAdmZ]}\n1인당: ${bdItemsTxt(it)}\n유지: ${mins}분`))return;
+    const p=bdPos(bdAdmZ),t=nowS(),id="b"+t;
+    fdb.ref(BD_PATH+"/"+id).set({n,it,x:p.x,y:p.y,z:p.z,c:t,exp:t+mins*60000,by:myId}).then(()=>{toast("🎒 보따리를 뿌렸어요 ("+BD_ZN[p.z]+")");try{broadcast(`🎒 선착순 보따리가 어딘가에 떨어졌어요! (선착순 ${n}명 · ${mins}분) 펫마을·광장·다리·바다 어디든 먼저 찾아가 보세요!`,"",{glob:true});}catch(e){}}).catch(()=>toast("⚠️ 뿌리지 못했어요"));};})();
+
 let ntcSig="";
 function ntcTick(){document.querySelectorAll(".ntcCd").forEach(e=>{e.textContent=cdTxt(updAt());});const sig=ntcList().map(n=>n.id+n.title).join("|")+"/"+updCnt();if(sig!==ntcSig){const first=!ntcSig;ntcSig=sig;if(!first){if(!ntcList().some(n=>n.id===ntcOpen))ntcOpen=ntcList()[0]?ntcList()[0].id:null;try{const pm=$("pgMod");if(pm&&pm.style.display==="flex"&&$("s-notice")&&$("s-notice").offsetParent)renderNotice();}catch(e){}try{ntcDot();}catch(e){}}}}
 setInterval(ntcTick,1000);
@@ -3825,7 +3905,7 @@ function fishDraw1(t){const c=fCtx,SH=FH-RV1;
   for(const f of fFloat){const a=(t-f.t)/2600;if(a>1||(f.a|0)!==fArea)continue;c.globalAlpha=1-a*a;c.font="bold 11px 'Noto Sans KR',sans-serif";c.textAlign="center";c.fillStyle="#fff";c.fillText(f.s,f.x,f.y-a*24);c.globalAlpha=1;}
   fFloat=fFloat.filter(f=>t-f.t<2600);}
 function fishFade(t){const c=fCtx,a=1-(t-fAreaT)/520;if(a>0&&a<=1){c.fillStyle=`rgba(0,0,0,${a.toFixed(3)})`;c.fillRect(0,0,evIn?EW:FW,evIn?EH:FH);}}
-function fishDraw(t){const c=fCtx;if(evIn){c.save();try{evDraw(t);}catch(e){try{fDrawErr(e);}catch(_){}}finally{c.restore();}return;}c.save();c.translate(-Math.round(fCam),-Math.round(fCamY));try{fishDrawW(t);}finally{c.restore();}}
+function fishDraw(t){const c=fCtx;if(evIn){c.save();try{evDraw(t);}catch(e){try{fDrawErr(e);}catch(_){}}finally{c.restore();}return;}c.save();c.translate(-Math.round(fCam),-Math.round(fCamY));try{fishDrawW(t);try{bdDraw(c,t);}catch(e){}}finally{c.restore();}}
 function fishDrawW(t){const c=fCtx;if(fArea)return fishDraw1(t);
   seaExt(c,t);try{vilGround(c,t);}catch(e){fDrawErr(e);}
   const g=c.createLinearGradient(0,0,0,RIVER);g.addColorStop(0,"#1d5f8a");g.addColorStop(1,"#2f86b5");c.fillStyle=g;c.fillRect(0,0,FW,RIVER+8);
