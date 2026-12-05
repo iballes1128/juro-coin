@@ -312,7 +312,7 @@ body.evIn #evRot.on{display:flex}
       <div style="font-size:11px;color:var(--sub);margin:10px 0 4px">뿌린 보따리</div><div id="bdAdmList"></div>
     </div>
     <div class="card" data-ag="event"><h3>✊ 다같이 가위바위보</h3>
-      <div style="font-size:11px;color:var(--sub);line-height:1.6;margin-bottom:8px">시작하면 접속 중인 모두에게 참가 창이 떠요. 10초 뒤 시작, 한 판에 5초 안에 내야 해요. 비기면 다시, 한 명 남을 때까지</div>
+      <div style="font-size:11px;color:var(--sub);line-height:1.6;margin-bottom:8px">시작하면 접속 중인 모두에게 참가 창이 떠요. 10초 동안 3명 이상 모이면 시작, 한 판에 5초 안에 내야 해요. 비기면 다시, 한 명 남을 때까지</div>
       <div style="font-size:11px;color:var(--sub);margin-bottom:3px">🏆 우승 보상</div><div id="mrAdmIt"></div><button class="a" id="mrAdmAdd" style="width:100%;margin-bottom:10px">＋ 상품 추가</button>
       <button class="a" id="mrAdmGo" style="width:100%;background:var(--acc);color:#111;font-weight:900">✊ 지금 시작하기</button><button class="a" id="mrAdmStop" style="width:100%;color:var(--up);display:none">⛔ 강제 종료</button>
       <div id="mrAdmSt" style="font-size:12px;line-height:1.7;margin-top:8px;color:var(--sub)"></div>
@@ -1786,7 +1786,7 @@ function mrAlive(g){const P=g&&g.pl||{};return Object.keys(P).filter(u=>P[u]&&!P
 function mrPicks(g,r){return (g&&g.pk&&g.pk[r])||{};}
 /* 판 정리: 누구 기기든 시간이 지나면 같은 규칙으로 한 번만 넘겨요 (transaction) */
 function mrStep(g,now){if(!g||!g.st)return null;g=JSON.parse(JSON.stringify(g));
-  if(g.st==="join"){if(now<g.tj)return null;const A=Object.keys(g.pl||{});if(A.length<2){g.st="cancel";g.why="참가한 사람이 2명보다 적어서 취소됐어요";g.te=now;return g;}g.st="pick";g.r=1;g.tp=now+MR_PICK+600;g.n0=A.length;return g;}
+  if(g.st==="join"){if(now<g.tj)return null;const A=Object.keys(g.pl||{});if(A.length<3){g.st="cancel";g.why="참가한 사람이 3명보다 적어서 취소됐어요";g.te=now;return g;}g.st="pick";g.r=1;g.tp=now+MR_PICK+600;g.n0=A.length;return g;}
   if(g.st==="pick"){const A=mrAlive(g),K=mrPicks(g,g.r),done=A.every(u=>K[u]);if(now<g.tp&&!done)return null;
     const by={s:[],r:[],p:[]},no=[];A.forEach(u=>{const c=K[u];if(by[c])by[c].push(u);else no.push(u);});const kinds=["s","r","p"].filter(k=>by[k].length);
     let out=[],w=null;if(!kinds.length){/* 아무도 안 냄: 다시 */}else{out=out.concat(no);if(kinds.length===2){w=MR_BEAT[kinds[0]]===kinds[1]?kinds[0]:kinds[1];const l=kinds.find(k=>k!==w);out=out.concat(by[l]);}}
@@ -1807,7 +1807,7 @@ function mrPick(c){const g=mrG;if(!g||g.st!=="pick"||!g.pl||!g.pl[myId]||g.pl[my
 function mrNames(g,L){return L.map(u=>esc(String((g.pl[u]&&g.pl[u].nm)||"?").slice(0,8)));}
 function mrHtml(){const g=mrG,now=nowS(),P=g.pl||{},inG=!!P[myId],meOut=inG&&P[myId].out,rw=bdItemsTxt(g.rw||{}),cd=t=>Math.max(0,Math.ceil((t-now)/1000)),A=mrAlive(g);
   const head=`<div style="font-size:40px;line-height:1.1">✊✌️🖐️</div><div style="font-size:20px;font-weight:900;margin:4px 0 2px">다같이 가위바위보!</div>`,rwB=`<div class="mrRw">🏆 우승 보상<br><b>${rw||"없음"}</b></div>`;
-  if(g.st==="join"){const n=Object.keys(P).length;return head+`<div class="mrSub">마지막 한 명이 남을 때까지 해요 · 한 판에 5초</div>${rwB}<div class="mrCd">${cd(g.tj)}</div><div class="mrSub">초 뒤에 시작해요 · 지금 <b>${n}명</b> 참가</div>`+
+  if(g.st==="join"){const n=Object.keys(P).length;return head+`<div class="mrSub">마지막 한 명이 남을 때까지 해요 · 한 판에 5초<br>3명 이상 모이면 시작해요</div>${rwB}<div class="mrCd">${cd(g.tj)}</div><div class="mrSub">초 뒤에 시작해요 · 지금 <b>${n}명</b> 참가</div>`+
     (inG?`<div class="mrOk">✋ 참가 완료! 시작을 기다려요</div><div class="mrPl">${mrNames(g,Object.keys(P)).map(n=>`<span>${n}</span>`).join("")}</div>`:`<div class="mrBtns"><button id="mrNo">안 할래요</button><button id="mrYes" class="y">✋ 참가하기</button></div>`);}
   if(g.st==="pick"){const K=mrPicks(g,g.r),mine=K[myId];return `<div class="mrSub">${g.r}판째 · 남은 사람 <b>${A.length}명</b></div><div style="font-size:19px;font-weight:900;margin-top:4px">${inG&&!meOut?"무엇을 낼까요?":"구경 중이에요"}</div><div class="mrCd">⏱ ${cd(g.tp-600)}</div>`+
     (inG&&!meOut?`<div class="mrCh">${["s","r","p"].map(k=>`<button data-mrc="${k}" class="${mine===k?"on":""}">${MR_C[k][0]}<small>${MR_C[k][1]}</small></button>`).join("")}</div>`:"")+
