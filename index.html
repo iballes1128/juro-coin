@@ -304,7 +304,7 @@ body.evIn #evRot.on{display:flex}
       <div class="l"><button class="a" id="admOfRestore" style="flex:1">🏢 선택한 사람에게 기본 사무실 다시 지급</button></div>
     </div>
     <div class="card" data-ag="give"><h3>🎒 선착순 보따리</h3>
-      <div style="font-size:11px;color:var(--sub);margin-bottom:3px">선착순 인원</div><input id="bdAdmN" inputmode="numeric" value="5" style="width:100%;margin-bottom:8px">
+      <div style="font-size:11px;color:var(--sub);margin-bottom:3px">선착순 인원</div><input id="bdAdmN" inputmode="numeric" value="1" style="width:100%;margin-bottom:8px">
       <div style="font-size:11px;color:var(--sub);margin-bottom:3px">보따리 안에 든 것 (1인당)</div><div id="bdAdmIt"></div><button class="a" id="bdAdmAdd" style="width:100%;margin-bottom:8px">＋ 상품 추가</button>
       <div style="font-size:11px;color:var(--sub);margin-bottom:4px">뜨는 곳 (그 안에서 랜덤)</div><div id="bdAdmZ" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
       <div style="font-size:11px;color:var(--sub);margin-bottom:3px">유지 시간 (안 주워지면 사라져요)</div><select id="bdAdmT" style="width:100%;margin-bottom:10px"><option value="10">10분</option><option value="30" selected>30분</option><option value="60">1시간</option><option value="180">3시간</option><option value="720">12시간</option></select>
@@ -1626,13 +1626,13 @@ function bdAdmList(force){const E=$("bdAdmList");if(!E||!isOwner)return;const id
     const st=live?`<b style="color:var(--acc)">${gone}/${b.n}명</b> · 남은 ${Math.max(1,Math.ceil((b.exp-now)/60000))}분`:gone>=b.n?`<b>완료 ${gone}/${b.n}</b>`:`<span style="color:var(--sub)">시간 끝 ${gone}/${b.n}</span>`;
     return `<div style="background:var(--card2);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:12px;line-height:1.7">🎒 ${BD_ZN[b.z]||""} · ${st}<div style="color:var(--sub);font-size:11px">${esc(bdItemsTxt(b.it||{}))}</div>${arr.length?`<div style="font-size:11px">${arr.map(x=>x.r+"등 "+esc(String(x.nm||"?"))).join(" · ")}</div>`:""}<button class="a" data-bdrm="${id}" style="margin-top:4px;padding:5px 10px;font-size:11px;color:var(--up)">🗑️ ${live?"회수":"기록 지우기"}</button></div>`;}).join(""):`<div style="font-size:12px;color:var(--sub)">아직 뿌린 보따리가 없어요</div>`;
   const sig=h.replace(/남은 \d+분/g,"")+Math.floor(now/30000);if(!force&&sig===bdAdmSig)return;bdAdmSig=sig;E.innerHTML=h;
-  E.querySelectorAll("[data-bdrm]").forEach(b=>b.onclick=()=>{if(!confirm("이 보따리를 지울까요?\n(아직 안 주운 자리는 사라져요)"))return;fdb.ref(BD_PATH+"/"+b.dataset.bdrm).remove().then(()=>toast("🗑️ 지웠어요")).catch(()=>toast("⚠️ 지우지 못했어요"));});}
+  E.querySelectorAll("[data-bdrm]").forEach(b=>b.onclick=()=>petConfirm("🗑️ 보따리 지우기","이 보따리를 지울까요?<br>(아직 안 주운 자리는 사라져요)","지우기",()=>{fdb.ref(BD_PATH+"/"+b.dataset.bdrm).remove().then(()=>toast("🗑️ 지웠어요")).catch(()=>toast("⚠️ 지우지 못했어요"));}));}
 (function(){const go=$("bdAdmGo");if(!go)return;bdAdmRender();$("bdAdmAdd").onclick=()=>{bdAdmIt.push(["t",1]);bdAdmRender();};
   go.onclick=()=>{if(!isOwner||!fdb)return;const n=Math.max(1,Math.min(100,parseInt(String($("bdAdmN").value).replace(/[^0-9]/g,""),10)||0));const it={};for(const[k,v]of bdAdmIt)if(v>0)it[k]=(it[k]||0)+v;
     if(!Object.keys(it).length)return toast("⚠️ 보따리에 넣을 상품을 골라 주세요");const mins=+$("bdAdmT").value||30;
-    if(!confirm(`선착순 ${n}명 보따리를 뿌릴까요?\n장소: ${BD_ZN[bdAdmZ]}\n1인당: ${bdItemsTxt(it)}\n유지: ${mins}분`))return;
+    petConfirm("🎒 보따리 뿌리기",`선착순 <b>${n}명</b> 보따리를 뿌릴까요?<br>장소: ${BD_ZN[bdAdmZ]}<br>1인당: ${bdItemsTxt(it)}<br>유지: ${mins}분`,"뿌리기",()=>{
     const p=bdPos(bdAdmZ),t=nowS(),id="b"+t;
-    fdb.ref(BD_PATH+"/"+id).set({n,it,x:p.x,y:p.y,z:p.z,c:t,exp:t+mins*60000,by:myId}).then(()=>{toast("🎒 보따리를 뿌렸어요 ("+BD_ZN[p.z]+")");try{broadcast(`🎒 선착순 보따리가 어딘가에 떨어졌어요! (선착순 ${n}명 · ${mins}분)`,"",{glob:true});}catch(e){}}).catch(()=>toast("⚠️ 뿌리지 못했어요"));};})();
+    fdb.ref(BD_PATH+"/"+id).set({n,it,x:p.x,y:p.y,z:p.z,c:t,exp:t+mins*60000,by:myId}).then(()=>{toast("🎒 보따리를 뿌렸어요 ("+BD_ZN[p.z]+")");try{broadcast(`🎒 선착순 보따리가 어딘가에 떨어졌어요! (선착순 ${n}명 · ${mins}분)`,"",{glob:true});}catch(e){}}).catch(()=>toast("⚠️ 뿌리지 못했어요"));});};})();
 
 /* 🗄️ 지난 레이드 공지: 새 레이드가 열려도 market/raidHist 에 보관된 지난 회차는 레이드 목록에 계속 남아요 (결과·순위) */
 var rdHist={};{const w=setInterval(()=>{if(typeof fdb==="undefined"||!fdb)return;clearInterval(w);fdb.ref("market/raidHist").on("value",s=>{rdHist=s.val()||{};try{ntcTick();}catch(e){}});},700);}
@@ -8303,7 +8303,7 @@ const COMP=mkComp({C:[48,[55,60,64,67]],GB:[47,[55,59,62,67]],Am:[45,[57,60,64,6
   {name:"🎹 광장 피아노 (32마디)",sub:"밝고 부드럽게 · 화음이 점점 쌓임 · 84bpm · 약 90초",bpm:84});
 
 const step=60/COMP.bpm/2;
-function sched(){if(!ctx)return;while(next<ctx.currentTime+.5){COMP.ev[idx%COMP.total].forEach(e=>piano(next+(Math.random()-.5)*.022,Math.max(.9,e.len*step*1.6),e.m,e.v));next+=step;idx++;}}
+function sched(){if(!ctx)return;if(ctx.state!=="running"&&vol>0&&!document.hidden){ctx.resume().catch(()=>{});}if(next<ctx.currentTime-.05){const k=Math.ceil((ctx.currentTime+.05-next)/step);idx+=k;next+=k*step;}while(next<ctx.currentTime+.5){COMP.ev[idx%COMP.total].forEach(e=>piano(next+(Math.random()-.5)*.022,Math.max(.9,e.len*step*1.6),e.m,e.v));next+=step;idx++;}}
 function play(){if(timer||!ctx)return;next=Math.max(next,ctx.currentTime+.08);timer=setInterval(sched,120);sched();}
 function stop(){if(timer){clearInterval(timer);timer=null;}}
 function apply(){if(vol>0){ensure();if(!ctx)return;if(ctx.state==="suspended")ctx.resume().catch(()=>{});master.gain.setTargetAtTime(Math.pow(vol/100,1.6),ctx.currentTime,.05);play();}else if(ctx){master.gain.setTargetAtTime(0,ctx.currentTime,.05);stop();}}
