@@ -1244,7 +1244,7 @@ function openPg(p,sub){if(p==="shop"&&(sub==="aura"||sub==="wing"||sub==="plate"
   const sec=p==="my"?pgSub:p;["wallet","dex","equip","title","bag","shop","bank","enh","ach","rank","admin","set","notice"].forEach(x=>$("s-"+x).classList.toggle("on",x===sec));
   $("pgTitle").textContent=G.t;$("pgMod").style.display="flex";try{dealBar();}catch(e){}$("pgBody").scrollTop=0;if(sec==="dex"){fTab="dex";}if(sec!=="dex")fDexOf=null;renderAll();renderShop();renderCharPick();renderGear();renderCos();renderEnh();renderAch();renderFishInfo();renderBank();renderBag();try{rwBadge();}catch(e){}if(p==="admin")renderAccLog();if(p==="notice"){const sn=ntcSeen(),u=ntcList().find(n=>n.id>sn);ntcOpen=u?u.id:null;ntcF="all";renderNotice();}}
 /* ===== 🐉 흑염룡 레이드: 12월 3일 14시 30분 자동 시작, 보스 체력 300만, 끝나면 공지에서 보상 받기 ===== */
-const rdNow=()=>{try{return bankNow();}catch(e){return Date.now();}};const RD_START=Date.parse("2026-12-03T14:30:00+09:00"),RD_MAX=3000000,RD_MIN=100000,RD_RATE=2200,RD_BURST=4000,RD_BUILD="10";
+const rdNow=()=>{try{return bankNow();}catch(e){return Date.now();}};const RD_START=Date.parse("2026-12-03T14:30:00+09:00"),RD_MAX=3000000,RD_MIN=100000,RD_RATE=2200,RD_BURST=4000,RD_BUILD="11";
 const RD_BOSS=[
 {n:"흑염룡",e:"🐉",img:"raid-boss.svg",c:["#fff7b0","#fb923c","#dc2626"],rgb:"249,115,22"},
 {n:"숲의 군주",e:"🦌",img:"raid-boss-forest.svg",c:["#d9f99d","#4ade80","#15803d"],rgb:"74,222,128",sky:["#06120a","#0c2414","#123a1c"],low:["#0a1a0e","#050c07"],gr:["#10301a","#07140b"],mt:["#0a2412","#06160b"]},
