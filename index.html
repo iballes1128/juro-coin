@@ -1632,7 +1632,7 @@ function bdAdmList(force){const E=$("bdAdmList");if(!E||!isOwner)return;const id
     if(!Object.keys(it).length)return toast("⚠️ 보따리에 넣을 상품을 골라 주세요");const mins=+$("bdAdmT").value||30;
     if(!confirm(`선착순 ${n}명 보따리를 뿌릴까요?\n장소: ${BD_ZN[bdAdmZ]}\n1인당: ${bdItemsTxt(it)}\n유지: ${mins}분`))return;
     const p=bdPos(bdAdmZ),t=nowS(),id="b"+t;
-    fdb.ref(BD_PATH+"/"+id).set({n,it,x:p.x,y:p.y,z:p.z,c:t,exp:t+mins*60000,by:myId}).then(()=>{toast("🎒 보따리를 뿌렸어요 ("+BD_ZN[p.z]+")");try{broadcast(`🎒 선착순 보따리가 어딘가에 떨어졌어요! (선착순 ${n}명 · ${mins}분) 🎁 ${bdItemsTxt(it)}`,"",{glob:true});}catch(e){}}).catch(()=>toast("⚠️ 뿌리지 못했어요"));};})();
+    fdb.ref(BD_PATH+"/"+id).set({n,it,x:p.x,y:p.y,z:p.z,c:t,exp:t+mins*60000,by:myId}).then(()=>{toast("🎒 보따리를 뿌렸어요 ("+BD_ZN[p.z]+")");try{broadcast(`🎒 선착순 보따리가 어딘가에 떨어졌어요! (선착순 ${n}명 · ${mins}분)`,"",{glob:true});}catch(e){}}).catch(()=>toast("⚠️ 뿌리지 못했어요"));};})();
 
 let ntcSig="";
 function ntcTick(){document.querySelectorAll(".ntcCd").forEach(e=>{e.textContent=cdTxt(updAt());});const sig=ntcList().map(n=>n.id+n.title).join("|")+"/"+updCnt();if(sig!==ntcSig){const first=!ntcSig;ntcSig=sig;if(!first){if(!ntcList().some(n=>n.id===ntcOpen))ntcOpen=ntcList()[0]?ntcList()[0].id:null;try{const pm=$("pgMod");if(pm&&pm.style.display==="flex"&&$("s-notice")&&$("s-notice").offsetParent)renderNotice();}catch(e){}try{ntcDot();}catch(e){}}}}
