@@ -4355,7 +4355,7 @@ async function buyFish(id){const v=fMarket[id];if(!v)return;if(v.seller===myId)r
 async function cancelFish(id){const got=await takeListing(id,c=>c.seller===myId).catch(()=>null);if(!got)return toast("이미 팔렸어요");me.fish=me.fish||{};me.fish[fKey(got.fi)]=(me.fish[fKey(got.fi)]||0)+1;saveMe();toast(`🗑️ ${FISH[got.fi][2]} 회수 완료`);renderMarketUI();renderFishInfo();}
 {const w=setInterval(()=>{if(!fdb)return;clearInterval(w);fdb.ref("market/fishMarket").on("value",s=>{fMarket=s.val()||{};renderMarketUI();});},300);}
 
-const APP_VERSION="20261205-163000";
+const APP_VERSION="20261205-163300";
 function checkUpdate(){if(location.protocol==="file:")return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const APP_VERSION="([^"]+)"/);if(m&&m[1]!==APP_VERSION)showUpdate();}).catch(()=>{});}
 function hardReload(){location.replace(location.pathname+"?r="+Date.now());}
 /* 새 버전이 올라오면 열려 있는 화면도 알아서 새로고침 (1분마다, 화면으로 돌아올 때도 확인) */
@@ -4363,7 +4363,11 @@ setInterval(()=>{if(!document.hidden)checkUpdate();},60000);document.addEventLis
 let updT=null;function showUpdate(msg){const M=$("updMod");if(M.style.display==="flex")return;M.style.display="flex";if(msg)M.querySelector("div div:nth-child(2)").textContent=msg;let n=5;const busy=()=>{const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value;};
   try{document.activeElement&&document.activeElement.blur();}catch(e){}const tick=()=>{$("updCnt").textContent="새로고침해야 계속할 수 있어요 · "+n+"초 뒤 자동 새로고침";if(n--<=0){hardReload();return;}updT=setTimeout(tick,1000);};tick();}
 
-const LOAD_T=Date.now();{const w=setInterval(()=>{if(!fdb)return;clearInterval(w);fdb.ref("market/forceReload").on("value",s=>{const v=s.val();if(typeof v==="number"&&v>LOAD_T&&Date.now()-v<120000)showUpdate("관리자가 새로고침을 요청했어요");});},300);}
+const LOAD_T=Date.now(),LOAD_P=performance.now();
+/* 관리자 새로고침: 폰 시계가 틀린 사람(예: 몇 분 늦음)이 새로고침해도 계속 다시 뜨던 문제 → 서버 시각으로 비교하고, 같은 요청은 한 번만 */
+{const w=setInterval(()=>{if(!fdb)return;clearInterval(w);fdb.ref("market/forceReload").on("value",s=>{const v=s.val();if(typeof v!=="number")return;
+  const now=(typeof nowS==="function"?nowS():Date.now()),loadS=now-(performance.now()-LOAD_P);let seen=0;try{seen=+localStorage.getItem("jc_frSeen")||0;}catch(e){}
+  if(v>loadS&&now-v<120000&&v!==seen){try{localStorage.setItem("jc_frSeen",String(v));}catch(e){}showUpdate("관리자가 새로고침을 요청했어요");}});},300);}
 {const R=$("fRow");try{if(localStorage.getItem("jc_tk")==="0")R.classList.add("tkoff");}catch(e){}
   const set=on=>{R.classList.toggle("tkoff",!on);try{localStorage.setItem("jc_tk",on?"1":"0");}catch(e){}fishResize.w=0;fishResize();};$("fTkHide").onclick=()=>set(false);$("fTkShow").onclick=()=>set(true);}
 $("admFab").onclick=()=>openPg("admin");$("admDock").onclick=()=>openPg("admin");$("accQ").oninput=renderAccLog;$("psHd").onclick=()=>{const b=$("psBody"),o=b.style.display==="none";b.style.display=o?"block":"none";$("psArr").textContent=o?"▼ 닫기":"▶ 보기";if(o)psRender();};
@@ -5482,7 +5486,7 @@ window.addEventListener("keyup",e=>{const K={ArrowLeft:"l",a:"l",ArrowRight:"r",
     if(seen[v.id]&&Date.now()-seen[v.id]<120000)return;seen[v.id]=Date.now();addMsg({sys:true,t:Date.now(),text:`👋 ${nm}님이 입장했어요`});q.push(`👋 ${nm}님이 입장했어요`);show();});},300);}
 /* ---------- ⭐ 접속 경험치 (5분마다) ---------- */
 {let last=Date.now(),sv=0;setInterval(()=>{const now=Date.now(),d=Math.min(30000,Math.max(0,now-last));last=now;if(!me||!me._loaded||sessBlocked)return;me.onAcc=(me.onAcc||0)+d;if(me.onAcc>=ONLINE_MS){me.onAcc=Math.min(me.onAcc-ONLINE_MS,ONLINE_MS-1);addExp(ONLINE_EXP,"접속 5분");toast(`⭐ 접속 5분 보상 +${ONLINE_EXP} 경험치`);sv=now;return;}if(now-sv>60000&&!document.hidden){sv=now;saveMe();}renderAttBar&&renderAttBar();},15000);}
-$("admReload").onclick=()=>{if(!isOwner||!fdb)return;fdb.ref("market/forceReload").set(Date.now()).then(()=>toast("🔄 모두에게 새로고침을 보냈어요")).catch(()=>toast("실패"));};
+$("admReload").onclick=()=>{if(!isOwner||!fdb)return;fdb.ref("market/forceReload").set(typeof nowS==="function"?nowS():Date.now()).then(()=>toast("🔄 모두에게 새로고침을 보냈어요")).catch(()=>toast("실패"));};
 /* BT-BEGIN ===================== ⚔️ 배틀 (가위바위보) ===================== */
 const BBB_LEN=40,BBB_LEAD=6000;
 const BT_REQ_MS=60000,BT_PICK_MS=5000,BT_GRACE=1000,BT_PATH="market/battles";
