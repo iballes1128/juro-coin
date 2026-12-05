@@ -4355,17 +4355,17 @@ async function buyFish(id){const v=fMarket[id];if(!v)return;if(v.seller===myId)r
 async function cancelFish(id){const got=await takeListing(id,c=>c.seller===myId).catch(()=>null);if(!got)return toast("이미 팔렸어요");me.fish=me.fish||{};me.fish[fKey(got.fi)]=(me.fish[fKey(got.fi)]||0)+1;saveMe();toast(`🗑️ ${FISH[got.fi][2]} 회수 완료`);renderMarketUI();renderFishInfo();}
 {const w=setInterval(()=>{if(!fdb)return;clearInterval(w);fdb.ref("market/fishMarket").on("value",s=>{fMarket=s.val()||{};renderMarketUI();});},300);}
 
-const APP_VERSION="20261205-163300";
+const APP_VERSION="20261205-163600";
 function checkUpdate(){if(location.protocol==="file:")return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const APP_VERSION="([^"]+)"/);if(m&&m[1]!==APP_VERSION)showUpdate();}).catch(()=>{});}
 function hardReload(){location.replace(location.pathname+"?r="+Date.now());}
 let updT=null;function showUpdate(msg){const M=$("updMod");if(M.style.display==="flex")return;M.style.display="flex";if(msg)M.querySelector("div div:nth-child(2)").textContent=msg;let n=5;const busy=()=>{const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value;};
   try{document.activeElement&&document.activeElement.blur();}catch(e){}const tick=()=>{$("updCnt").textContent="새로고침해야 계속할 수 있어요 · "+n+"초 뒤 자동 새로고침";if(n--<=0){hardReload();return;}updT=setTimeout(tick,1000);};tick();}
 
 const LOAD_T=Date.now(),LOAD_P=performance.now();
-/* 관리자 새로고침: 폰 시계가 틀린 사람(예: 몇 분 늦음)이 새로고침해도 계속 다시 뜨던 문제 → 서버 시각으로 비교하고, 같은 요청은 한 번만 */
-{const w=setInterval(()=>{if(!fdb)return;clearInterval(w);fdb.ref("market/forceReload").on("value",s=>{const v=s.val();if(typeof v!=="number")return;
-  const now=(typeof nowS==="function"?nowS():Date.now()),loadS=now-(performance.now()-LOAD_P);let seen=0;try{seen=+localStorage.getItem("jc_frSeen")||0;}catch(e){}
-  if(v>loadS&&now-v<120000&&v!==seen){try{localStorage.setItem("jc_frSeen",String(v));}catch(e){}showUpdate("관리자가 새로고침을 요청했어요");}});},300);}
+/* 관리자 새로고침: 폰 시계가 틀려도 상관없게, 서버 시각 오차를 먼저 받아 온 뒤에만 비교. 2분 안에 보낸 요청이고, 내가 페이지를 연 뒤에 보낸 것이고, 처음 보는 요청일 때만 한 번 */
+{const w=setInterval(()=>{if(!fdb)return;clearInterval(w);fdb.ref(".info/serverTimeOffset").once("value").then(o=>{const off=+o.val()||0,srvNow=()=>Date.now()+off,loadS=srvNow()-(performance.now()-LOAD_P);
+  fdb.ref("market/forceReload").on("value",s=>{const v=s.val();if(typeof v!=="number")return;const age=srvNow()-v;let seen=0;try{seen=+localStorage.getItem("jc_frSeen")||0;}catch(e){}
+    if(v>loadS+1000&&age>=-5000&&age<120000&&v!==seen){try{localStorage.setItem("jc_frSeen",String(v));}catch(e){}showUpdate("관리자가 새로고침을 요청했어요");}});}).catch(()=>{});},300);}
 {const R=$("fRow");try{if(localStorage.getItem("jc_tk")==="0")R.classList.add("tkoff");}catch(e){}
   const set=on=>{R.classList.toggle("tkoff",!on);try{localStorage.setItem("jc_tk",on?"1":"0");}catch(e){}fishResize.w=0;fishResize();};$("fTkHide").onclick=()=>set(false);$("fTkShow").onclick=()=>set(true);}
 $("admFab").onclick=()=>openPg("admin");$("admDock").onclick=()=>openPg("admin");$("accQ").oninput=renderAccLog;$("psHd").onclick=()=>{const b=$("psBody"),o=b.style.display==="none";b.style.display=o?"block":"none";$("psArr").textContent=o?"▼ 닫기":"▶ 보기";if(o)psRender();};
