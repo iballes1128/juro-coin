@@ -311,6 +311,12 @@ body.evIn #evRot.on{display:flex}
       <button class="a" id="bdAdmGo" style="width:100%;background:var(--acc);color:#111;font-weight:900">🎒 보따리 뿌리기</button>
       <div style="font-size:11px;color:var(--sub);margin:10px 0 4px">뿌린 보따리</div><div id="bdAdmList"></div>
     </div>
+    <div class="card" data-ag="event"><h3>✊ 다같이 가위바위보</h3>
+      <div style="font-size:11px;color:var(--sub);line-height:1.6;margin-bottom:8px">시작하면 접속 중인 모두에게 참가 창이 떠요. 10초 뒤 시작, 한 판에 5초 안에 내야 해요. 비기면 다시, 한 명 남을 때까지</div>
+      <div style="font-size:11px;color:var(--sub);margin-bottom:3px">🏆 우승 보상</div><div id="mrAdmIt"></div><button class="a" id="mrAdmAdd" style="width:100%;margin-bottom:10px">＋ 상품 추가</button>
+      <button class="a" id="mrAdmGo" style="width:100%;background:var(--acc);color:#111;font-weight:900">✊ 지금 시작하기</button><button class="a" id="mrAdmStop" style="width:100%;color:var(--up);display:none">⛔ 강제 종료</button>
+      <div id="mrAdmSt" style="font-size:12px;line-height:1.7;margin-top:8px;color:var(--sub)"></div>
+    </div>
     <div class="card"><h3>🏴‍☠️ 해적선 이벤트</h3><button class="a" style="width:100%" id="pirNow">🏴‍☠️ 해적선 지금 부르기</button><button class="a" style="width:100%;margin-top:6px" id="pirNowL">💎 황금 해적선 지금 부르기</button><div style="font-size:10px;color:var(--sub);margin-top:5px">매시 5~54분 사이 자동 등장 · 이 버튼은 테스트용(바로 출발)</div></div>
     <div class="card"><h3>🎁 업데이트 보상</h3><select id="rwPick" style="width:100%;margin-bottom:6px"></select><button class="a" style="width:100%;margin-bottom:6px" id="rwSend">🎁 보상 상자 모두에게 보내기</button><div id="rwList"></div></div>
     <div class="card"><h3>📮 건의함</h3><div id="sugBox" style="max-height:340px;overflow-y:auto"></div></div>
@@ -1772,6 +1778,85 @@ body.pnOpen #fJoy,body.pnOpen #fAct{visibility:hidden}`;document.head.appendChil
   pnSetCard=()=>{const b=c.querySelector("#pnSetMute");b.textContent=pnMute?"🔇 남이 치는 소리 꺼짐 (누르면 켜요)":"🔊 남이 치는 소리 켜짐 (누르면 꺼요)";b.style.background=pnMute?"":"var(--acc)";b.style.color=pnMute?"":"#111";};
   c.querySelector("#pnSetMute").onclick=()=>pnToggleMute();pnSetCard();}
 
+
+/* ===== ✊ 다같이 가위바위보: 관리자가 시작하면 접속 중인 모두에게 참가 창 → 10초 뒤 시작, 5초 안에 내기, 한 명 남을 때까지 (market/mrps) ===== */
+const MR_PATH="market/mrps",MR_JOIN=10000,MR_PICK=5000,MR_SHOW=4200,MR_C={s:["✌️","가위"],r:["✊","바위"],p:["🖐️","보"]},MR_BEAT={s:"p",r:"s",p:"r"};
+var mrG=null,mrNo="",mrBusy=0,mrOvOpen="",mrAdmIt=[["e",1]];
+function mrAlive(g){const P=g&&g.pl||{};return Object.keys(P).filter(u=>P[u]&&!P[u].out);}
+function mrPicks(g,r){return (g&&g.pk&&g.pk[r])||{};}
+/* 판 정리: 누구 기기든 시간이 지나면 같은 규칙으로 한 번만 넘겨요 (transaction) */
+function mrStep(g,now){if(!g||!g.st)return null;g=JSON.parse(JSON.stringify(g));
+  if(g.st==="join"){if(now<g.tj)return null;const A=Object.keys(g.pl||{});if(A.length<2){g.st="cancel";g.why="참가한 사람이 2명보다 적어서 취소됐어요";g.te=now;return g;}g.st="pick";g.r=1;g.tp=now+MR_PICK+600;g.n0=A.length;return g;}
+  if(g.st==="pick"){const A=mrAlive(g),K=mrPicks(g,g.r),done=A.every(u=>K[u]);if(now<g.tp&&!done)return null;
+    const by={s:[],r:[],p:[]},no=[];A.forEach(u=>{const c=K[u];if(by[c])by[c].push(u);else no.push(u);});const kinds=["s","r","p"].filter(k=>by[k].length);
+    let out=[],w=null;if(!kinds.length){/* 아무도 안 냄: 다시 */}else{out=out.concat(no);if(kinds.length===2){w=MR_BEAT[kinds[0]]===kinds[1]?kinds[0]:kinds[1];const l=kinds.find(k=>k!==w);out=out.concat(by[l]);}}
+    out.forEach(u=>{g.pl[u].out=g.r;});g.res=g.res||{};g.res[g.r]={w:w||"",d:w?0:1,out:out.length?out:0};const left=mrAlive(g);
+    if(left.length===1){g.st="end";g.win=left[0];g.winNm=g.pl[left[0]].nm||"?";g.te=now;}else if(left.length===0){g.st="cancel";g.why="남은 사람이 없어요";g.te=now;}else{g.st="show";g.ts=now+MR_SHOW;}return g;}
+  if(g.st==="show"){if(now<g.ts)return null;g.st="pick";g.r=(g.r|0)+1;g.tp=now+MR_PICK+600;return g;}
+  return null;}
+function mrDrive(){if(!mrG||mrBusy||typeof fdb==="undefined"||!fdb)return;const now=nowS();if(!mrStep(mrG,now))return;mrBusy=1;let made=null;
+  fdb.ref(MR_PATH).transaction(c=>{if(!c||!mrG||c.id!==mrG.id)return;const n=mrStep(c,nowS());if(!n)return;made=n;return n;}).then(r=>{mrBusy=0;if(!r||!r.committed||!made)return;const g=made;
+    try{if(g.st==="pick"&&g.r===1)broadcast(`✊ 다같이 가위바위보 시작! (참가 ${g.n0}명) · 5초 안에 내세요`,"",{glob:true});
+      else if(g.st==="show"||g.st==="end"){const R=g.res[g.r],left=mrAlive(g).length;if(g.st==="show")broadcast(`✊ ${g.r}판: ${R.d?"무승부! 다시":MR_C[R.w][0]+" "+MR_C[R.w][1]+" 승"} · ${left}명 남음`,"",{glob:true});else broadcast(`🏆 ${g.winNm}님이 다같이 가위바위보 우승! (${g.n0}명 중 ${g.r}판 만에) 🎁 ${bdItemsTxt(g.rw||{})}`,"",{glob:true});}
+      else if(g.st==="cancel")broadcast(`✊ 다같이 가위바위보가 취소됐어요 (${g.why||""})`,"",{glob:true});}catch(e){}}).catch(()=>{mrBusy=0;});}
+/* 우승 보상: 우승자 기기에서 한 번만 */
+function mrPay(){const g=mrG;if(!g||g.st!=="end"||g.win!==myId||!me||!me._loaded)return;me.mrG=me.mrG||[];if(me.mrG.includes(g.id))return;me.mrG=[...me.mrG,g.id].slice(-40);rdGiveL(g.rw||{});try{stAdd("mrpsWinN");}catch(e){}saveMe();try{renderHeader();}catch(e){}try{renderBag();}catch(e){}toast("🏆 우승! 보상을 받았어요\n"+bdItemsTxt(g.rw||{}));}
+function mrJoin(){const g=mrG;if(!g||g.st!=="join"||!me||!me._loaded)return;fdb.ref(MR_PATH+"/pl/"+myId).set({nm:myName()}).then(()=>{try{stAdd("mrpsN");}catch(e){}}).catch(()=>toast("⚠️ 참가하지 못했어요"));}
+function mrPick(c){const g=mrG;if(!g||g.st!=="pick"||!g.pl||!g.pl[myId]||g.pl[myId].out)return;if(nowS()>g.tp)return;fdb.ref(MR_PATH+"/pk/"+g.r+"/"+myId).set(c).catch(()=>{});}
+/* 화면 */
+function mrNames(g,L){return L.map(u=>esc(String((g.pl[u]&&g.pl[u].nm)||"?").slice(0,8)));}
+function mrHtml(){const g=mrG,now=nowS(),P=g.pl||{},inG=!!P[myId],meOut=inG&&P[myId].out,rw=bdItemsTxt(g.rw||{}),cd=t=>Math.max(0,Math.ceil((t-now)/1000)),A=mrAlive(g);
+  const head=`<div style="font-size:40px;line-height:1.1">✊✌️🖐️</div><div style="font-size:20px;font-weight:900;margin:4px 0 2px">다같이 가위바위보!</div>`,rwB=`<div class="mrRw">🏆 우승 보상<br><b>${rw||"없음"}</b></div>`;
+  if(g.st==="join"){const n=Object.keys(P).length;return head+`<div class="mrSub">마지막 한 명이 남을 때까지 해요 · 한 판에 5초</div>${rwB}<div class="mrCd">${cd(g.tj)}</div><div class="mrSub">초 뒤에 시작해요 · 지금 <b>${n}명</b> 참가</div>`+
+    (inG?`<div class="mrOk">✋ 참가 완료! 시작을 기다려요</div><div class="mrPl">${mrNames(g,Object.keys(P)).map(n=>`<span>${n}</span>`).join("")}</div>`:`<div class="mrBtns"><button id="mrNo">안 할래요</button><button id="mrYes" class="y">✋ 참가하기</button></div>`);}
+  if(g.st==="pick"){const K=mrPicks(g,g.r),mine=K[myId];return `<div class="mrSub">${g.r}판째 · 남은 사람 <b>${A.length}명</b></div><div style="font-size:19px;font-weight:900;margin-top:4px">${inG&&!meOut?"무엇을 낼까요?":"구경 중이에요"}</div><div class="mrCd">⏱ ${cd(g.tp-600)}</div>`+
+    (inG&&!meOut?`<div class="mrCh">${["s","r","p"].map(k=>`<button data-mrc="${k}" class="${mine===k?"on":""}">${MR_C[k][0]}<small>${MR_C[k][1]}</small></button>`).join("")}</div>`:"")+
+    `<div class="mrPl">${A.map(u=>`<span class="${K[u]?"ok":""}">${esc(String(P[u].nm||"?").slice(0,8))}${K[u]?" ✔":""}</span>`).join("")}</div><div class="mrSub" style="margin-top:6px">✔ = 냈어요 · 5초 안에 안 내면 탈락</div>`;}
+  if(g.st==="show"||g.st==="end"){const r=g.r,R=(g.res&&g.res[r])||{},K=mrPicks(g,r),was=Object.keys(P).filter(u=>!P[u].out||P[u].out>=r),by={s:[],r:[],p:[]},no=[];was.forEach(u=>{const c=K[u];if(by[c])by[c].push(u);else no.push(u);});
+    const col=k=>{const st=R.d?"":k===R.w?"win":by[k].length?"lose":"";return `<div class="mrCol ${st}"><div class="mrColH">${MR_C[k][0]}<small>${MR_C[k][1]} ${by[k].length}</small>${st==="win"?'<em>승</em>':st==="lose"?'<em>탈락</em>':""}</div>${mrNames(g,by[k]).map(n=>`<div class="mrN">${n}</div>`).join("")||'<div class="mrN e">-</div>'}</div>`;};
+    let h=`<div class="mrSub">${r}판 결과</div><div class="mrHl ${R.d?"d":""}">${R.d?"🤝 무승부! 다시 해요":MR_C[R.w][0]+" "+MR_C[R.w][1]+" 승!"}</div><div class="mrCols">${col("s")}${col("r")}${col("p")}</div>`+(no.length?`<div class="mrNo">⏱ 안 냄 (탈락): ${mrNames(g,no).join(", ")}</div>`:"");
+    if(g.st==="show")return h+`<div class="mrSub" style="margin-top:8px">남은 사람 <b>${A.length}명</b> · ${cd(g.ts)}초 뒤 다음 판</div>`;
+    return h+`<div class="mrWin"><div style="font-size:38px">🏆</div><div style="font-size:19px;font-weight:900">${esc(String(g.winNm||"?"))}님 우승!</div><div class="mrSub">${g.n0}명 중 ${r}판 만에 마지막 1명</div>${rwB}</div><div class="mrBtns"><button id="mrX" class="y">닫기</button></div>`;}
+  if(g.st==="cancel")return head+`<div class="mrSub" style="margin:10px 0">${esc(g.why||"취소됐어요")}</div><div class="mrBtns"><button id="mrX">닫기</button></div>`;return "";}
+function mrRender(){const g=mrG,now=nowS();let ov=$("mrOv");
+  const want=g&&g.id&&mrNo!==g.id&&me&&me._loaded&&((g.st==="join"&&now<g.tj+1500)||((g.st==="pick"||g.st==="show")&&g.pl&&g.pl[myId])||(g.st==="end"&&g.pl&&g.pl[myId]&&now-(g.te||0)<60000)||(g.st==="cancel"&&g.pl&&g.pl[myId]&&now-(g.te||0)<15000)||mrOvOpen===g.id&&g.st!=="cancel");
+  if(!want){if(ov)ov.remove();return;}
+  if(!ov){ov=document.createElement("div");ov.id="mrOv";ov.innerHTML=`<div class="mrBox"><button class="mrClose">✕</button><div id="mrIn"></div></div>`;document.body.appendChild(ov);ov.querySelector(".mrClose").onclick=()=>{mrNo=g.id;mrOvOpen="";ov.remove();};}
+  const h=mrHtml(),I=ov.querySelector("#mrIn");if(I._h!==h){I._h=h;I.innerHTML=h;
+    const y=I.querySelector("#mrYes"),n=I.querySelector("#mrNo"),x=I.querySelector("#mrX");if(y)y.onclick=mrJoin;if(n)n.onclick=()=>{mrNo=g.id;ov.remove();};if(x)x.onclick=()=>{mrNo=g.id;ov.remove();};
+    I.querySelectorAll("[data-mrc]").forEach(b=>b.onclick=()=>{I.querySelectorAll("[data-mrc]").forEach(z=>z.classList.toggle("on",z===b));mrPick(b.dataset.mrc);});}}
+setInterval(()=>{try{if(mrG&&(isOwner||(mrG.pl&&mrG.pl[myId])))mrDrive();}catch(e){}try{mrRender();}catch(e){}try{mrPay();}catch(e){}try{mrAdmInfo();}catch(e){}},250);
+{const w=setInterval(()=>{if(typeof fdb==="undefined"||!fdb)return;clearInterval(w);fdb.ref(MR_PATH).on("value",s=>{mrG=s.val();});},600);}
+{const st=document.createElement("style");st.textContent=`#mrOv{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:14px}
+.mrBox{position:relative;width:100%;max-width:400px;max-height:92vh;overflow-y:auto;background:radial-gradient(circle at 50% 0,#3b1d5e,var(--card) 70%);border:1px solid #6d28d9;border-radius:20px;padding:18px 14px;text-align:center;word-break:keep-all}
+.mrClose{position:absolute;top:8px;right:10px;width:32px;height:32px;font-size:18px;color:var(--sub)}
+.mrSub{font-size:12px;color:#b8bfd0;line-height:1.6}.mrSub b{color:var(--tx)}
+.mrRw{background:rgba(0,0,0,.35);border-radius:11px;padding:8px 10px;font-size:12px;line-height:1.7;margin:10px 0;text-align:left}
+.mrCd{font-size:40px;font-weight:900;color:var(--acc);margin:6px 0}
+.mrBtns{display:flex;gap:8px;margin-top:12px}.mrBtns button{flex:1;padding:13px 0;border-radius:12px;background:var(--card2);font-weight:900;font-size:14px}.mrBtns button.y{flex:1.4;background:var(--acc);color:#111}
+.mrOk{margin-top:12px;padding:11px;border-radius:12px;background:rgba(34,197,94,.15);color:#86efac;font-weight:900}
+.mrPl{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:10px}.mrPl span{background:var(--card2);border-radius:999px;padding:4px 9px;font-size:11.5px;font-weight:700}.mrPl span.ok{color:#86efac}
+.mrCh{display:flex;gap:8px;margin-top:6px}.mrCh button{flex:1;border-radius:16px;padding:14px 0;font-size:38px;background:var(--card2);border:3px solid transparent}.mrCh button small{display:block;font-size:12px;font-weight:900;color:var(--tx);margin-top:2px}.mrCh button.on{border-color:var(--acc);background:#2a2005}
+.mrHl{font-size:21px;font-weight:900;color:#86efac;margin:4px 0 10px}.mrHl.d{color:var(--acc)}
+.mrCols{display:flex;gap:6px;align-items:stretch}.mrCol{flex:1;min-width:0;background:rgba(0,0,0,.3);border-radius:12px;padding:6px 4px 8px;border:2px solid transparent}
+.mrCol.win{border-color:#22c55e;background:rgba(34,197,94,.14)}.mrCol.lose{opacity:.55;border-color:#7f1d1d}
+.mrColH{font-size:30px;line-height:1.1;margin-bottom:4px}.mrColH small{display:block;font-size:11px;font-weight:800;color:var(--sub)}.mrColH em{display:inline-block;font-style:normal;font-size:10.5px;font-weight:900;padding:1px 7px;border-radius:6px;background:#22c55e;color:#052e16;margin-top:2px}.mrCol.lose .mrColH em{background:#7f1d1d;color:#fecaca}
+.mrN{font-size:12.5px;font-weight:800;padding:3px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrN.e{color:var(--sub);font-weight:500}
+.mrNo{margin-top:8px;font-size:12px;color:#fca5a5}
+.mrWin{margin-top:12px;padding:12px;border-radius:14px;border:1px solid var(--acc);background:rgba(245,197,66,.08)}`;document.head.appendChild(st);}
+/* 관리자: 이벤트 탭 */
+function mrAdmRender(){const U=$("mrAdmIt");if(!U)return;
+  U.innerHTML=mrAdmIt.map(([k,v],i)=>`<div class="l" style="margin:0 0 6px;gap:6px"><select data-mrk="${i}" style="flex:1.4">${RD_ITEMS.map(([kk,n])=>`<option value="${kk}"${kk===k?" selected":""}>${n}</option>`).join("")}</select><input data-mrv="${i}" inputmode="numeric" value="${v}" style="flex:1;min-width:0"><button class="a" data-mrx="${i}" style="flex:none;width:36px;color:var(--up)">✕</button></div>`+(k==="c"?`<div style="font-size:10.5px;color:var(--sub);margin:-3px 0 6px 4px">= ${formatMoneyReadable(+v||0)}</div>`:"")).join("");
+  U.querySelectorAll("[data-mrk]").forEach(e=>e.onchange=()=>{const i=+e.dataset.mrk;mrAdmIt[i][0]=e.value;if(e.value==="c"&&mrAdmIt[i][1]<1000)mrAdmIt[i][1]=100000000;mrAdmRender();});
+  U.querySelectorAll("[data-mrv]").forEach(e=>e.onchange=()=>{mrAdmIt[+e.dataset.mrv][1]=Math.max(0,parseInt(String(e.value).replace(/[^0-9]/g,""),10)||0);mrAdmRender();});
+  U.querySelectorAll("[data-mrx]").forEach(e=>e.onclick=()=>{mrAdmIt.splice(+e.dataset.mrx,1);mrAdmRender();});}
+function mrAdmInfo(){const E=$("mrAdmSt");if(!E||!isOwner)return;const g=mrG,live=g&&(g.st==="join"||g.st==="pick"||g.st==="show");
+  const h=!g?"아직 한 번도 안 했어요":g.st==="join"?`⏳ 참가 받는 중 · ${Object.keys(g.pl||{}).length}명 · ${Math.max(0,Math.ceil((g.tj-nowS())/1000))}초`:g.st==="pick"||g.st==="show"?`✊ ${g.r}판째 · 남은 사람 ${mrAlive(g).length}명 / 참가 ${g.n0}명`:g.st==="end"?`🏆 지난 판 우승: <b>${esc(String(g.winNm||"?"))}</b> (${g.n0}명 · ${g.r}판)`:`취소됨: ${esc(g.why||"")}`;
+  const s=h+"|"+live;if(E._s===s)return;E._s=s;E.innerHTML=h;$("mrAdmGo").style.display=live?"none":"";$("mrAdmStop").style.display=live?"":"none";}
+(function(){const go=$("mrAdmGo");if(!go)return;mrAdmRender();$("mrAdmAdd").onclick=()=>{mrAdmIt.push(["t",1]);mrAdmRender();};
+  go.onclick=()=>{if(!isOwner||!fdb)return;if(mrG&&(mrG.st==="join"||mrG.st==="pick"||mrG.st==="show"))return toast("이미 진행 중이에요");const rw={};for(const[k,v]of mrAdmIt)if(v>0)rw[k]=(rw[k]||0)+v;
+    petConfirm("✊ 다같이 가위바위보",`접속 중인 모두에게 참가 창을 띄울까요?<br>10초 뒤 시작 · 한 판에 5초<br>🏆 우승 보상: ${bdItemsTxt(rw)||"없음"}`,"시작",()=>{const t=nowS();fdb.ref(MR_PATH).set({id:"m"+t,st:"join",t0:t,tj:t+MR_JOIN,rw,by:myId}).then(()=>{mrNo="";toast("✊ 참가 창을 띄웠어요");try{broadcast(`✊ 다같이 가위바위보 참가 받는 중! 10초 안에 참가하세요 🏆 ${bdItemsTxt(rw)}`,"",{glob:true});}catch(e){}}).catch(()=>toast("⚠️ 시작하지 못했어요"));});};
+  $("mrAdmStop").onclick=()=>petConfirm("⛔ 강제 종료","진행 중인 가위바위보를 끝낼까요?<br>(보상은 안 나가요)","끝내기",()=>{fdb.ref(MR_PATH).update({st:"cancel",why:"관리자가 끝냈어요",te:nowS()}).then(()=>toast("⛔ 끝냈어요")).catch(()=>{});});})();
 
 let ntcSig="";
 function ntcTick(){document.querySelectorAll(".ntcCd").forEach(e=>{e.textContent=cdTxt(updAt());});const sig=ntcList().map(n=>n.id+n.title).join("|")+"/"+updCnt();if(sig!==ntcSig){const first=!ntcSig;ntcSig=sig;if(!first){if(!ntcList().some(n=>n.id===ntcOpen))ntcOpen=ntcList()[0]?ntcList()[0].id:null;try{const pm=$("pgMod");if(pm&&pm.style.display==="flex"&&$("s-notice")&&$("s-notice").offsetParent)renderNotice();}catch(e){}try{ntcDot();}catch(e){}}}}
