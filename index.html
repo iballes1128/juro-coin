@@ -1765,7 +1765,7 @@ function pnDrawFx(c,t){if(fArea||evIn)return;if(pnSit){fp.x=pnCX();fp.y=pnSeatY(
 .pnRow{display:flex;gap:5px;align-items:center;margin-top:6px}#pnRng{flex:1;text-align:center;font-size:11px;font-weight:800;color:var(--sub);white-space:nowrap}
 body.pnOpen #fJoy,body.pnOpen #fAct{visibility:hidden}`;document.head.appendChild(st);}
 /* 🎹 피아노 소리 크기 (내가 치는 소리 + 남이 치는 소리 모두) */
-{const c=document.createElement("div");c.className="card";c.id="pnSetCard";$("s-set").append(c);
+{const c=document.createElement("div");c.className="card";c.id="pnSetCard";{const B=$("bgmVol")&&$("bgmVol").closest(".card");if(B)B.after(c);else $("s-set").append(c);}
   c.innerHTML=`<h3>🎹 피아노 소리</h3><div style="font-size:11px;color:var(--sub);line-height:1.6;margin-bottom:8px">광장 피아노 소리 크기를 조절해요 (0이면 꺼져요). 남이 치는 소리는 피아노에서 멀수록 더 작게 들려요</div><div style="display:flex;align-items:center;gap:10px"><span>🎹</span><input id="pnVolIn" type="range" min="0" max="100" value="${pnVol}" style="flex:1"><b id="pnVolV" style="width:34px;text-align:right">${pnVol}</b></div><button id="pnSetMute" class="a" style="width:100%;margin-top:10px"></button>`;
   const I=c.querySelector("#pnVolIn");I.oninput=()=>{pnVol=+I.value;c.querySelector("#pnVolV").textContent=pnVol;try{localStorage.setItem("jc_pnVol",pnVol);}catch(e){}if(pnOut)pnOut.gain.value=.85*pnVol/100;};
   I.onchange=()=>{try{pnAudio();if(pnAC.state!=="running")pnAC.resume();pnOn(60,.7,"m_test",1);setTimeout(()=>pnOff("m_test"),500);}catch(e){}};
