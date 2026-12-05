@@ -1808,7 +1808,7 @@ function mrNames(g,L){return L.map(u=>esc(String((g.pl[u]&&g.pl[u].nm)||"?").sli
 function mrHtml(){const g=mrG,now=nowS(),P=g.pl||{},inG=!!P[myId],meOut=inG&&P[myId].out,rw=bdItemsTxt(g.rw||{}),cd=t=>Math.max(0,Math.ceil((t-now)/1000)),A=mrAlive(g);
   const head=`<div style="font-size:40px;line-height:1.1">✊✌️🖐️</div><div style="font-size:20px;font-weight:900;margin:4px 0 2px">다같이 가위바위보!</div>`,rwB=`<div class="mrRw">🏆 우승 보상<br><b>${g.st==="end"?(rw||"없음"):"❓❓❓"}</b></div>`;
   if(g.st==="join"){const n=Object.keys(P).length;return head+`<div class="mrSub">마지막 한 명이 남을 때까지 해요 · 한 판에 5초<br>3명 이상 모이면 시작해요</div>${rwB}<div class="mrCd">${cd(g.tj)}</div><div class="mrSub">초 뒤에 시작해요 · 지금 <b>${n}명</b> 참가</div>`+
-    (inG?`<div class="mrOk">✋ 참가 완료! 시작을 기다려요</div><div class="mrPl">${mrNames(g,Object.keys(P)).map(n=>`<span>${n}</span>`).join("")}</div>`:`<div class="mrBtns"><button id="mrNo">안 할래요</button><button id="mrYes" class="y">✋ 참가하기</button></div>`);}
+    (inG?`<div class="mrOk">✋ 참가 완료! 시작을 기다려요</div><div class="mrPl">${mrNames(g,Object.keys(P)).map(n=>`<span>${n}</span>`).join("")}</div>`:`<div class="mrBtns"><button id="mrNo">안 할래요</button><button id="mrYes" class="y">✋ 참가하기</button></div>`)+(isOwner?`<button id="mrCx" style="width:100%;margin-top:8px;padding:11px 0;border-radius:12px;background:rgba(127,29,29,.5);color:#fecaca;font-weight:900">❌ 시작 전에 취소하기 (관리자)</button>`:"");}
   if(g.st==="pick"){const K=mrPicks(g,g.r),mine=K[myId];return `<div class="mrSub">${g.r}판째 · 남은 사람 <b>${A.length}명</b></div><div style="font-size:19px;font-weight:900;margin-top:4px">${inG&&!meOut?"무엇을 낼까요?":"구경 중이에요"}</div><div class="mrCd">⏱ ${cd(g.tp-600)}</div>`+
     (inG&&!meOut?`<div class="mrCh">${["s","r","p"].map(k=>`<button data-mrc="${k}" class="${mine===k?"on":""}">${MR_C[k][0]}<small>${MR_C[k][1]}</small></button>`).join("")}</div>`:"")+
     `<div class="mrPl">${A.map(u=>`<span class="${K[u]?"ok":""}">${esc(String(P[u].nm||"?").slice(0,8))}${K[u]?" ✔":""}</span>`).join("")}</div><div class="mrSub" style="margin-top:6px">✔ = 냈어요 · 5초 안에 안 내면 탈락</div>`;}
@@ -1823,7 +1823,7 @@ function mrRender(){const g=mrG,now=nowS();let ov=$("mrOv");
   if(!want){if(ov)ov.remove();return;}
   if(!ov){ov=document.createElement("div");ov.id="mrOv";ov.innerHTML=`<div class="mrBox"><button class="mrClose">✕</button><div id="mrIn"></div></div>`;document.body.appendChild(ov);ov.querySelector(".mrClose").onclick=()=>{mrNo=g.id;mrOvOpen="";ov.remove();};}
   const h=mrHtml(),I=ov.querySelector("#mrIn");if(I._h!==h){I._h=h;I.innerHTML=h;
-    const y=I.querySelector("#mrYes"),n=I.querySelector("#mrNo"),x=I.querySelector("#mrX");if(y)y.onclick=mrJoin;if(n)n.onclick=()=>{mrNo=g.id;ov.remove();};if(x)x.onclick=()=>{mrNo=g.id;ov.remove();};
+    const y=I.querySelector("#mrYes"),n=I.querySelector("#mrNo"),x=I.querySelector("#mrX");if(y)y.onclick=mrJoin;if(n)n.onclick=()=>{mrNo=g.id;ov.remove();};{const cx=I.querySelector("#mrCx");if(cx)cx.onclick=mrCancel;}if(x)x.onclick=()=>{mrNo=g.id;ov.remove();};
     I.querySelectorAll("[data-mrc]").forEach(b=>b.onclick=()=>{I.querySelectorAll("[data-mrc]").forEach(z=>z.classList.toggle("on",z===b));mrPick(b.dataset.mrc);});}}
 setInterval(()=>{try{if(mrG&&(isOwner||(mrG.pl&&mrG.pl[myId])))mrDrive();}catch(e){}try{mrRender();}catch(e){}try{mrPay();}catch(e){}try{mrAdmInfo();}catch(e){}},250);
 {const w=setInterval(()=>{if(typeof fdb==="undefined"||!fdb)return;clearInterval(w);fdb.ref(MR_PATH).on("value",s=>{mrG=s.val();});},600);}
@@ -1852,11 +1852,12 @@ function mrAdmRender(){const U=$("mrAdmIt");if(!U)return;
   U.querySelectorAll("[data-mrx]").forEach(e=>e.onclick=()=>{mrAdmIt.splice(+e.dataset.mrx,1);mrAdmRender();});}
 function mrAdmInfo(){const E=$("mrAdmSt");if(!E||!isOwner)return;const g=mrG,live=g&&(g.st==="join"||g.st==="pick"||g.st==="show");
   const h=!g?"아직 한 번도 안 했어요":g.st==="join"?`⏳ 참가 받는 중 · ${Object.keys(g.pl||{}).length}명 · ${Math.max(0,Math.ceil((g.tj-nowS())/1000))}초`:g.st==="pick"||g.st==="show"?`✊ ${g.r}판째 · 남은 사람 ${mrAlive(g).length}명 / 참가 ${g.n0}명`:g.st==="end"?`🏆 지난 판 우승: <b>${esc(String(g.winNm||"?"))}</b> (${g.n0}명 · ${g.r}판)`:`취소됨: ${esc(g.why||"")}`;
-  const s=h+"|"+live;if(E._s===s)return;E._s=s;E.innerHTML=h;$("mrAdmGo").style.display=live?"none":"";$("mrAdmStop").style.display=live?"":"none";}
+  const s=h+"|"+live;if(E._s===s)return;E._s=s;E.innerHTML=h;$("mrAdmGo").style.display=live?"none":"";$("mrAdmStop").style.display=live?"":"none";$("mrAdmStop").textContent=g&&g.st==="join"?"❌ 시작 전에 취소하기":"⛔ 강제 종료";}
 (function(){const go=$("mrAdmGo");if(!go)return;mrAdmRender();$("mrAdmAdd").onclick=()=>{mrAdmIt.push(["t",1]);mrAdmRender();};
   go.onclick=()=>{if(!isOwner||!fdb)return;if(mrG&&(mrG.st==="join"||mrG.st==="pick"||mrG.st==="show"))return toast("이미 진행 중이에요");const rw={};for(const[k,v]of mrAdmIt)if(v>0)rw[k]=(rw[k]||0)+v;
     petConfirm("✊ 다같이 가위바위보",`접속 중인 모두에게 참가 창을 띄울까요?<br>10초 뒤 시작 · 한 판에 5초<br>🏆 우승 보상: ${bdItemsTxt(rw)||"없음"}`,"시작",()=>{const t=nowS();fdb.ref(MR_PATH).set({id:"m"+t,st:"join",t0:t,tj:t+MR_JOIN,rw,by:myId}).then(()=>{mrNo="";toast("✊ 참가 창을 띄웠어요");try{broadcast(`✊ 다같이 가위바위보 참가 받는 중! 10초 안에 참가하세요 🏆 우승 보상 ???`,"",{glob:true});}catch(e){}}).catch(()=>toast("⚠️ 시작하지 못했어요"));});};
-  $("mrAdmStop").onclick=()=>petConfirm("⛔ 강제 종료","진행 중인 가위바위보를 끝낼까요?<br>(보상은 안 나가요)","끝내기",()=>{fdb.ref(MR_PATH).update({st:"cancel",why:"관리자가 끝냈어요",te:nowS()}).then(()=>toast("⛔ 끝냈어요")).catch(()=>{});});})();
+  $("mrAdmStop").onclick=()=>{if(mrG&&mrG.st==="join")return mrCancel();petConfirm("⛔ 강제 종료","진행 중인 가위바위보를 끝낼까요?<br>(보상은 안 나가요)","끝내기",()=>{fdb.ref(MR_PATH).update({st:"cancel",why:"관리자가 끝냈어요",te:nowS()}).then(()=>toast("⛔ 끝냈어요")).catch(()=>{});});};})();
+function mrCancel(){if(!isOwner||!mrG||mrG.st!=="join")return;fdb.ref(MR_PATH).transaction(c=>{if(!c||c.st!=="join")return;c.st="cancel";c.why="관리자가 시작 전에 취소했어요";c.te=nowS();return c;}).then(r=>{if(r&&r.committed){toast("❌ 취소했어요");try{broadcast("✊ 다같이 가위바위보가 취소됐어요","",{glob:true});}catch(e){}}else toast("이미 시작했어요");}).catch(()=>{});}
 
 let ntcSig="";
 function ntcTick(){document.querySelectorAll(".ntcCd").forEach(e=>{e.textContent=cdTxt(updAt());});const sig=ntcList().map(n=>n.id+n.title).join("|")+"/"+updCnt();if(sig!==ntcSig){const first=!ntcSig;ntcSig=sig;if(!first){if(!ntcList().some(n=>n.id===ntcOpen))ntcOpen=ntcList()[0]?ntcList()[0].id:null;try{const pm=$("pgMod");if(pm&&pm.style.display==="flex"&&$("s-notice")&&$("s-notice").offsetParent)renderNotice();}catch(e){}try{ntcDot();}catch(e){}}}}
