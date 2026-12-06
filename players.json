@@ -11176,7 +11176,7 @@
    },
    "t": 1796355882131
   },
-  "exp": 1319,
+  "exp": 1349,
   "fish": {
    "f12": 0,
    "f13": 0,
@@ -11374,7 +11374,7 @@
    "umww1wznbky1xax": 1796473569993,
    "umx6vl8l1rfkbog": 1796473586481
   },
-  "onAcc": 268155,
+  "onAcc": 28157,
   "petDex": {
    "blackcat": 1,
    "camel": 1,
@@ -11888,7 +11888,7 @@
    "casLoseN": 3,
    "casN": 3,
    "charChgN": 2,
-   "chatN": 44,
+   "chatN": 46,
    "clawPlay": 211,
    "clawRare": 27,
    "clawSpent": 42200000,
@@ -11918,7 +11918,7 @@
    "enhSaved": 19,
    "enhSpent": 7037250000,
    "exp_낚시": 269,
-   "exp_접속 5분": 750,
+   "exp_접속 5분": 780,
    "exp_출석": 300,
    "fishBest": 50000,
    "fishGoodN": 51,
@@ -11939,12 +11939,12 @@
    "ltWin": 1261148445937050,
    "mcN": 2,
    "ofSteal": 90080428,
-   "onMs": 4585000,
+   "onMs": 4645000,
    "petFeedN": 31,
    "petHatch1N": 18,
    "petHatchN": 18,
    "petLvUpN": 8,
-   "petOnMs": 3965000,
+   "petOnMs": 4025000,
    "petR1N": 6,
    "petSpent": 201700000000,
    "pirBox": 3,
@@ -11988,10 +11988,10 @@
    "visitOffice2": 1,
    "visitPhoto": 1
   },
-  "t": 1796487389128,
+  "t": 1796515269398,
   "taxPaid": 2703701865245686,
   "title": "lt_r10",
-  "ver": 2730
+  "ver": 2734
  },
  "umwuvo4sl7eqs9v": {
   "acc": {
@@ -33082,7 +33082,7 @@
   "bwBest": 5,
   "bwStreak": 0,
   "casPend": 0,
-  "cash": 12036340459500566,
+  "cash": 12036310459500566,
   "ch": 7,
   "claimed": [
    "-P7v9B5JinEwxiVFEEyy",
@@ -33245,7 +33245,7 @@
    "n": 3,
    "s": 2994139
   },
-  "eggs": 40,
+  "eggs": 37,
   "eggs2": 0,
   "enhI": {
    "a": 3326,
@@ -33718,7 +33718,7 @@
    "umww1wznbky1xax": 1796487244038,
    "umx6vl8l1rfkbog": 1796374720111
   },
-  "onAcc": 96712,
+  "onAcc": 126716,
   "petDex": {
    "alpa": 1,
    "ant": 1,
@@ -33805,7 +33805,7 @@
    "wolf": 1,
    "zebra": 1
   },
-  "petFeedAt": 1796509176834,
+  "petFeedAt": 1796512854016,
   "petOn": "mx6di27xsv5z",
   "petOnAt": 1796509235679,
   "petOnU": "mx6di27xsv5z",
@@ -33824,7 +33824,7 @@
     "s": 2,
     "t": 1796230901950,
     "u": "mx6di27xsv5z",
-    "xp": 20
+    "xp": 30
    },
    {
     "a": [
@@ -37204,6 +37204,69 @@
     "sx": "f",
     "t": 1796509196144,
     "u": "mxaz6ve83x3e"
+   },
+   {
+    "a": [
+     [
+      "trash",
+      1,
+      19.1,
+      2
+     ]
+    ],
+    "iv": [
+     -1,
+     -2,
+     10,
+     5
+    ],
+    "k": "peacock",
+    "s": 1,
+    "sx": "m",
+    "t": 1796512857204,
+    "u": "mxb1dcac4kef"
+   },
+   {
+    "a": [
+     [
+      "box",
+      0,
+      2,
+      2
+     ]
+    ],
+    "iv": [
+     8,
+     7,
+     3,
+     6
+    ],
+    "k": "rat",
+    "s": 1,
+    "sx": "f",
+    "t": 1796512858302,
+    "u": "mxb1dd4u5ay0"
+   },
+   {
+    "a": [
+     [
+      "npc",
+      0,
+      4.7,
+      2
+     ]
+    ],
+    "iv": [
+     6,
+     -3,
+     -6,
+     -4
+    ],
+    "k": "meer",
+    "s": 1,
+    "sx": "m",
+    "t": 1796512859836,
+    "u": "mxb1debg9eph"
    }
   ],
   "pickBox": 0,
@@ -37371,17 +37434,17 @@
    "mcWin": 4,
    "mrpsN": 2,
    "ofSteal": 97686613,
-   "onMs": 6715000,
+   "onMs": 6750000,
    "petEvoN": 3,
-   "petFeedN": 83,
-   "petHatch1N": 167,
-   "petHatchN": 174,
+   "petFeedN": 84,
+   "petHatch1N": 170,
+   "petHatchN": 177,
    "petLvUpN": 8,
-   "petOnMs": 28470000,
-   "petR1N": 46,
+   "petOnMs": 28505000,
+   "petR1N": 47,
    "petR2N": 5,
    "petResN": 1206,
-   "petSpent": 8893500000000,
+   "petSpent": 8923500000000,
    "photoDone": 1,
    "pirBox": 53,
    "pirCash": 29500000,
@@ -37411,7 +37474,7 @@
    "shopGearN": 14,
    "shopMiscN": 161,
    "skinN": 2,
-   "spent": 132674651338000,
+   "spent": 132704651338000,
    "tax_casino": 187360,
    "tax_coin": 181254758263124100,
    "tax_fmk": 2215270,
@@ -37426,13 +37489,13 @@
    "visitOffice2": 1,
    "visitPhoto": 1
   },
-  "t": 1796509523174,
+  "t": 1796512870389,
   "taxPaid": 181279214710591700,
   "tkb": {
    "d": "2026-12-06",
    "n": 10
   },
-  "ver": 13352
+  "ver": 13362
  },
  "umx2a17b649ppj6": {
   "ach": {
