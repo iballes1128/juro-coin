@@ -441,7 +441,7 @@ body.evIn #evRot.on{display:flex}
   <div class="tabs2" style="margin:12px 0 8px"><button data-bk="cash" class="on">💰 돈</button><button data-bk="coin">🪙 코인</button></div>
   <div id="btCashRow"><input id="btAmt" inputmode="numeric" placeholder="판돈 (원)"></div>
   <div id="btCoinRow" style="display:none"><select id="btCoin"></select><div class="nick"><input id="btCnt" inputmode="numeric" placeholder="코인 개수"><button id="btAll">전부</button></div></div>
-  <div style="font-size:11px;color:var(--sub);line-height:1.65;margin:12px 0 8px">· 상대도 똑같은 판돈을 걸어요<br>· 신청하면 내 판돈이 먼저 보관되고, 상대가 60초 안에 수락하면 시작해요<br>· ✊ 가위바위보: 시작되면 5초 안에 가위·바위·보 중에 골라요 (안 고르면 패배)<br>· 🏀 농구: 40초 동안 각자 슛을 던져서 점수가 높은 사람이 승리 (상대 점수는 화면 위에 실시간으로 떠요)<br>· 🐾 펫전: 펫 3마리로 3대3! 팀은 서로 공개, 출전 순서는 비밀이에요. 전투는 자동이고, 한쪽 펫이 쓰러지면 남은 쪽이 상대가 뭘 꺼내는지 모른 채 "그대로/교체"를 골라요 (교체한 펫은 항상 후공)<br>· 이긴 사람이 판돈을 전부 가져가고, 비기면 돌려받아요<br>· 상대 돈·코인이 모자라거나 거절하면 성사되지 않고 판돈이 돌아와요</div>
+  <div style="font-size:11px;color:var(--sub);line-height:1.65;margin:12px 0 8px">· 상대도 똑같은 판돈을 걸어요<br>· 신청하면 내 판돈이 먼저 보관되고, 상대가 10초 안에 수락하면 시작해요<br>· ✊ 가위바위보: 시작되면 5초 안에 가위·바위·보 중에 골라요 (안 고르면 패배)<br>· 🏀 농구: 40초 동안 각자 슛을 던져서 점수가 높은 사람이 승리 (상대 점수는 화면 위에 실시간으로 떠요)<br>· 🐾 펫전: 펫 3마리로 3대3! 팀은 서로 공개, 출전 순서는 비밀이에요. 전투는 자동이고, 한쪽 펫이 쓰러지면 남은 쪽이 상대가 뭘 꺼내는지 모른 채 "그대로/교체"를 골라요 (교체한 펫은 항상 후공)<br>· 이긴 사람이 판돈을 전부 가져가고, 비기면 돌려받아요<br>· 상대 돈·코인이 모자라거나 거절하면 성사되지 않고 판돈이 돌아와요</div>
   <button class="go buy" id="btGo">⚔️ 배틀 신청</button>
 </div></div>
 <div id="btInc" class="btBg" style="z-index:46"><div class="btBox" style="text-align:center"><div style="font-size:31.5px">⚔️</div><div id="btIncT" style="font-weight:900;font-size:16.5px;margin:4px 0"></div><div id="btIncS" style="font-size:13px"></div><div id="btIncC" style="color:var(--sub);font-size:11px;margin:8px 0 12px"></div>
@@ -1913,7 +1913,7 @@ function openNts(){fKeys={};stVisit("visitNts");let d=$("ntsMod");if(!d){d=docum
     setInterval(()=>{if(d.style.display!=="flex")return;const b=$("welBtn");if(!b)return;const st=welState();if(b.textContent!==st.msg)b.textContent=st.msg;b.disabled=!st.ok;b.style.background=st.ok?"var(--acc)":"var(--card2)";b.style.color=st.ok?"#111":"var(--sub)";},1000);}ntsTab="in";d.style.display="flex";renderNts();}
 var ntsTab="in";
 /* ===== 🎟️ 로또: 20개 중 4개 + 보너스 · 1시간마다 추첨 · 한 장 5만원 · 1인 50장 · 당첨금은 국세청 재원 ===== */
-var LT_P=50000,LT_MAX=50,LT_H=3600000,LT_N=20,LT_K=4,LT_BASE=500000000,LT_CAP=5000000000,LT_P3=10000000,LT_P4=2000000,LT_R1=.85,LT_UP=1.1,LT_ADD=500000000,LT_RES=.5,LT_TAX=.1,LT_RT0=.05,LT_RSTEP=.005,LT_RMAX=.1;const ltRate=st=>(st&&st.rv===2)?Math.min(LT_RMAX,Math.max(LT_RT0,+st.rt||LT_RT0)):LT_RT0;
+var LT_P=50000,LT_MAX=50,LT_H=3600000,LT_N=20,LT_K=4,LT_BASE=500000000,LT_CAP=5000000000,LT_P3=10000000,LT_P4=2000000,LT_R1=.85,LT_UP=1.1,LT_ADD=500000000,LT_RES=.5,LT_TAX=.1,LT_RT0=.01,LT_RSTEP=.001,LT_RMAX=.03;/* 로또 기본금 = 국세청 재원의 1%부터, 1등 없으면 0.1%씩 올라 최대 3% */const ltRate=st=>(st&&st.rv===2)?Math.min(LT_RMAX,Math.max(LT_RT0,+st.rt||LT_RT0)):LT_RT0;
 var ltLoaded=0,ltDbg="",LT_R0=Math.floor(Date.UTC(2026,10,26,12,0,0)/3600000),ltView=0,ltMsg="",ltMsgT=0,ltQ1=1,ltQa=1,ltHof=[],ltSt={},ltRes=null,ltCur=null,ltCurR=0,ltInit=0,ltSel=[],ltBusy=0,ltBuyBusy=0,ltTRef=null,ltTRefR=0;
 const ltRound=t=>Math.floor(t/LT_H),ltNo=r=>r-LT_R0+1,ltHr=r=>new Date((r+1)*LT_H).getHours();
 function ltPick(){const a=[];for(let i=1;i<=LT_N;i++)a.push(i);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,LT_K).sort((x,y)=>x-y);}
@@ -5922,7 +5922,7 @@ window.addEventListener("keyup",e=>{const K={ArrowLeft:"l",a:"l",ArrowRight:"r",
 $("admReload").onclick=()=>{if(!isOwner||!fdb)return;fdb.ref("market/forceReload").set(typeof nowS==="function"?nowS():Date.now()).then(()=>toast("🔄 모두에게 새로고침을 보냈어요")).catch(()=>toast("실패"));};
 /* BT-BEGIN ===================== ⚔️ 배틀 (가위바위보) ===================== */
 const BBB_LEN=40,BBB_LEAD=6000;
-const BT_REQ_MS=60000,BT_PICK_MS=5000,BT_GRACE=1000,BT_PATH="market/battles";
+const BT_REQ_MS=10000,BT_PICK_MS=5000,BT_GRACE=1000,BT_PATH="market/battles";
 const BT_EMO={r:"✊",s:"✌️",p:"🖐️"},BT_BEATS={r:"s",s:"p",p:"r"};
 let srvOff=0,bFrom={},bTo={},battles={},btClosed=(()=>{try{return JSON.parse(localStorage.getItem("jc_btc")||"{}")||{};}catch(e){return{};}})(),BT_BOOT=Date.now(),btDismiss={},btMy={},btResolving={},btIncId=null,btWaitId=null,btPlayId=null,btKind="cash",btGame="rps";
 const nowS=()=>Date.now()+srvOff;
@@ -6638,7 +6638,7 @@ async function btCreate(){
   Object.assign(b,{game:btGame,from:myId,fromName:myName(),to,toName:String(op.name||"?"),st:"pending",why:"",esc:true,costA:tk.cost,costB:0,t:nowS()});
   saveMe();renderHeader();
   try{await fdb.ref(BT_PATH).push().set(b);}catch(e){btGive(b,1,tk.cost);saveMe();renderAll();return toast("신청에 실패했어요 (판돈은 돌려받았어요)");}
-  $("btMod").style.display="none";toast(`⚔️ ${b.toName}님에게 배틀을 신청했어요\n판돈 ${btStakeTxt(b)} · 60초 안에 수락하면 시작해요`);renderAll();}
+  $("btMod").style.display="none";toast(`⚔️ ${b.toName}님에게 배틀을 신청했어요\n판돈 ${btStakeTxt(b)} · 10초 안에 수락하면 시작해요`);renderAll();}
 
 async function btAccept(id){
   const b=battles[id];if(!b||b.st!=="pending"||b.to!==myId||!me||!me._loaded)return;
@@ -6658,6 +6658,10 @@ async function btAccept(id){
   const pos=v.amt>0,bg=modal(`<div style="text-align:center"><div style="font-size:34px">${pos?"💰":"🧾"}</div><div style="font-size:15px;font-weight:900;margin:6px 0">관리자가 ${pos?"돈을 지급했어요":"돈을 회수했어요"}</div><div style="font-size:22px;font-weight:900;color:${pos?"var(--acc)":"var(--up)"};margin:4px 0 14px">${pos?"+":"-"}${formatMoneyReadable(Math.abs(v.amt))}</div><button id="admMsgOk" style="width:100%;padding:12px 0;border-radius:11px;background:var(--acc);color:#111;font-weight:900">확인</button></div>`);
   bg.style.zIndex=80;const cl=()=>{try{bg.remove();}catch(e){}};const ok=bg.querySelector("#admMsgOk");if(ok)ok.onclick=cl;});},1000);}
 function pushNotice(text){if(fdb)fdb.ref("market/notice").set({text,t:Date.now(),k:Math.random().toString(36).slice(2,8)}).catch(()=>{});}
+/* 신청한 사람 화면에 "거절했어요" 창 (토스트만으론 놓치기 쉬워서) */
+function btNoPop(b,why,refund){const nm=esc(String(b.toName||"상대"));const head=b.st==="declined"&&b.why==="no"?`❌ ${nm}님이 배틀을 거절했어요`:b.st==="expired"?`⏰ ${nm}님이 10초 안에 수락하지 않았어요`:b.st==="cancel"?"배틀 신청을 취소했어요":`⚔️ 배틀이 성사되지 않았어요 (${why})`;
+  toast(head.replace(/<[^>]+>/g,"")+(refund?`\n판돈 ${btStakeTxt(b)}이(가) 돌아왔어요`:""));if(b.st==="cancel")return;
+  try{const o=$("btNoPop");if(o)o.remove();const bg=modal(`<div style="text-align:center"><div style="font-size:40px">${b.st==="expired"?"⏰":"🙅"}</div><div style="font-weight:900;font-size:16px;margin:6px 0 4px;word-break:keep-all">${head}</div>${refund?`<div style="font-size:12.5px;color:var(--sub)">판돈 ${btStakeTxt(b)}을(를) 돌려받았어요</div>`:""}<button id="btNoOk" style="width:100%;margin-top:14px;padding:11px;border-radius:11px;background:var(--acc);color:#111;font-weight:900">확인</button></div>`);bg.id="btNoPop";bg.style.zIndex=95;const cl=()=>{try{bg.remove();}catch(e){}};bg.querySelector("#btNoOk").onclick=cl;bg.onclick=e=>{if(e.target===bg)cl();};setTimeout(cl,6000);}catch(e){}}
 function btDecline(id){btDismiss[id]=1;btSetSt(id,"declined","no");btRender();}
 function btCancel(id){btSetSt(id,"cancel","cancel");btRender();}
 function btPick(id,c){const b=battles[id];if(!b||b.st!=="play"||nowS()>=b.startT+BT_PICK_MS||b.result)return;btMy[id]=c;fdb.ref(BT_PATH+"/"+id+"/pick/"+myId).set(c).catch(()=>{});btRender();}
@@ -6669,8 +6673,8 @@ function btProcess(){
     /* 6시간 넘은 배틀은 이미 정산된 걸로 보고 표시만 (다시 돈 주지 않음) */
     if(b.st!=="pending"&&b.t&&now-b.t>6*3600000){btMarkDone(id);changed=true;continue;}
     if(b.st==="declined"||b.st==="cancel"||b.st==="expired"){const why=b.st==="declined"?(b.why==="poor"?"상대 판돈 부족":b.why==="nopet"?"상대 펫 부족":"상대가 거절"):b.st==="cancel"?"신청 취소":"응답 없음",fresh=now-(b.t||0)<10*60000;
-      if(mine&&b.esc){btGive(b,1,b.costA||0);toast(`⚔️ 배틀이 성사되지 않았어요 (${why})\n판돈 ${btStakeTxt(b)}이(가) 돌아왔어요`);}
-      else if(mine&&fresh)toast(`⚔️ 배틀이 성사되지 않았어요 (${why})`);
+      if(mine&&b.esc){btGive(b,1,b.costA||0);btNoPop(b,why,true);}
+      else if(mine&&fresh)btNoPop(b,why,false);
       else if(!mine&&fresh&&b.st==="cancel")toast(`⚔️ ${b.fromName||"상대"}님이 배틀 신청을 취소했어요`);
       else if(!mine&&fresh&&b.st==="expired"&&!btDismiss[id])toast(`⚔️ ${b.fromName||"상대"}님의 배틀 신청 시간이 지났어요`);
       btMarkDone(id);changed=true;continue;}
