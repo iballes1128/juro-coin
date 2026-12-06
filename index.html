@@ -750,7 +750,17 @@ const $=id=>document.getElementById(id);
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2600);}
 const myName=()=>(me&&me.name)||"나";
 function assetOf(p){let s=(p.cash||0)-(typeof lnOwed==="function"?lnOwed(p.ln):0);for(const d of(p.bk||[]))s+=Math.floor(+d.a||0);if(p.of&&p.of.bx)s+=Math.floor(p.of.bx.a||0);for(const n in(p.coins||{})){const ci=COINS.findIndex(c=>c[0]===n);if(ci>=0)s+=(p.coins[n].count||0)*priceOf(ci);}return s;}
-function adoptServerMe(v){me=JSON.parse(JSON.stringify(v));me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;try{renderAll();}catch(e){}}
+/* 저장 충돌 대비: 마지막으로 서버와 맞춘 상태(meBase)를 기준으로 내 변경과 서버 변경을 합쳐요 (예: 알 부화 직후 누가 사무실을 털어도 펫이 사라지지 않게) */
+let meBase=null;const jcEmp=x=>x==null||(typeof x==="object"&&Object.keys(x).length===0);
+function jcEq(a,b){if(a===b)return true;if(jcEmp(a)&&jcEmp(b))return true;if(typeof a!=="object"||typeof b!=="object"||a==null||b==null)return false;const ks=new Set([...Object.keys(a),...Object.keys(b)]);for(const k of ks)if(!jcEq(a[k],b[k]))return false;return true;}
+function jcMerge(b,l,s){if(jcEq(l,b))return s;if(jcEq(s,b)||jcEq(l,s))return l;
+  if(typeof l==="number"&&typeof s==="number"&&typeof b==="number")return s+(l-b);
+  if(Array.isArray(l)&&Array.isArray(s)&&l.every(x=>x&&x.u)&&s.every(x=>x&&x.u)){const lu=new Set(l.map(x=>x.u)),bu=new Set((Array.isArray(b)?b:[]).map(x=>x&&x.u));return l.concat(s.filter(x=>!lu.has(x.u)&&!bu.has(x.u)));}
+  if(l&&s&&typeof l==="object"&&typeof s==="object"&&!Array.isArray(l)&&!Array.isArray(s)){const o={},bb=b&&typeof b==="object"?b:{};for(const k of new Set([...Object.keys(l),...Object.keys(s)])){const v=jcMerge(bb[k],l[k],s[k]);if(v!==undefined&&v!==null)o[k]=v;}return o;}
+  return l;}
+/* 서버 값 v 를 받아서 아직 저장 안 된 내 변경을 살려 합쳐요. 합친 결과가 서버와 다르면 true */
+function meFromServer(v){const sv=JSON.parse(JSON.stringify(v));let pend=false;if(me&&me._loaded&&meBase){const{_loaded,...lo}=me;const mg=jcMerge(meBase,JSON.parse(JSON.stringify(lo)),sv);mg.ver=sv.ver;if(sv.t)mg.t=sv.t;pend=!jcEq(mg,sv);me=mg;}else me=sv;meBase=sv;me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;return pend;}
+function adoptServerMe(v){me=JSON.parse(JSON.stringify(v));meBase=JSON.parse(JSON.stringify(v));me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;try{renderAll();}catch(e){}}
 /* 💾 계정 자동 백업: ①이 기기 ②서버의 백업 칸(쓸 수 있는 곳을 찾아서) 두 군데에 남겨요. 실수로 지워져도 되살릴 수 있어요 */
 let BK_PATH=(()=>{try{return localStorage.getItem("jc_bkpath")||"";}catch(e){return "";}})(),bkT=0,bkSig="",bkLocT=0,bkTried=0;
 const BK_CAND=["market/bak","evt/bak","market/event/bak","market/event/ctl/_bak","evt/chat/_bak"];
@@ -837,12 +847,17 @@ async function saveMe(){if(sessBlocked)return;if(localMode){try{const{_loaded,..
     if(window._verOff){delete data.ver;await fdb.ref("players/"+myId).set(data);r={committed:true};}
     else{try{r=await fdb.ref("players/"+myId).transaction(cur=>{if(cur&&(cur.ver|0)!==base)return;return data;});}
       catch(e2){if(e2&&/PERMISSION/i.test(String(e2.code||e2.message))){window._verOff=1;delete data.ver;await fdb.ref("players/"+myId).set(data);r={committed:true};}else throw e2;}}
-    if(r&&r.committed){if(!window._verOff)me.ver=nv;try{bkAfterSave();}catch(_){}}
-    else{dirty=false;const sn=await fdb.ref("players/"+myId).once("value"),v=sn.val();if(v){adoptServerMe(v);toast("☁️ 다른 기기에서 바뀐 내용이 있어서 최신 상태로 불러왔어요");}}
+    if(r&&r.committed){if(!window._verOff)me.ver=nv;meBase=data;try{bkAfterSave();}catch(_){}}
+    else{/* 충돌: 서버 최신값에 내 변경을 합쳐서 다시 저장 */
+      for(let k=0;k<4&&!(r&&r.committed);k++){const sv=(await fdb.ref("players/"+myId).once("value")).val();if(!sv)break;const b2=sv.ver|0,mg=jcMerge(meBase||sv,JSON.parse(JSON.stringify(data)),JSON.parse(JSON.stringify(sv)));mg.ver=b2+1;mg.t=Date.now();delete mg._loaded;
+        r=await fdb.ref("players/"+myId).transaction(cur=>{if(cur&&(cur.ver|0)!==b2)return;return mg;});
+        if(r&&r.committed){const{_loaded,...cu}=me;const nm=jcMerge(data,JSON.parse(JSON.stringify(cu)),mg);nm.ver=b2+1;nm.coins=nm.coins||{};nm.claimed=nm.claimed||[];nm.log=nm.log||[];nm.att=nm.att||0;nm._loaded=true;me=nm;meBase=mg;try{bkAfterSave();}catch(_){}try{renderAll();}catch(_){}}}
+    }
+    if(!(r&&r.committed)){dirty=false;const sn=await fdb.ref("players/"+myId).once("value"),v=sn.val();if(v){adoptServerMe(v);toast("☁️ 다른 기기에서 바뀐 내용이 있어서 최신 상태로 불러왔어요");}}
   }catch(e){const cd=e&&(e.code||e.message)||"?";try{console.error("saveMe",e);}catch(_){}toast("저장 실패 ("+String(cd).slice(0,40)+"): 인터넷 연결을 확인해 주세요");}
   saving=false;if(dirty){dirty=false;saveMe();}}
 /* 앱으로 돌아왔을 때 서버가 더 최신이면 먼저 불러와요 */
-document.addEventListener("visibilitychange",async()=>{if(document.hidden||!fdb||!myId||!me||!me._loaded||saving||localMode)return;try{const sn=await fdb.ref("players/"+myId).once("value"),v=sn.val();if(v&&!saving&&(v.ver|0)>(me.ver|0)){adoptServerMe(v);toast("☁️ 최신 상태로 불러왔어요");}}catch(e){}});
+document.addEventListener("visibilitychange",async()=>{if(document.hidden||!fdb||!myId||!me||!me._loaded||saving||localMode)return;try{const sn=await fdb.ref("players/"+myId).once("value"),v=sn.val();if(v&&!saving&&(v.ver|0)>(me.ver|0)){if(meFromServer(v))saveMe();try{renderAll();}catch(_){}}}catch(e){}});
 
 /* ===================== 시바이누·리플 개편: 보유 수량 병합 (가치 유지) ===================== */
 let cfgReady=false,evReady=false;
@@ -7693,7 +7708,7 @@ function askSetPin(){const bg=modal(`<div style="font-size:15.5px;font-weight:90
   fdb.ref("market/kicked/"+myId).on("value",s=>{if(!s.val())return;try{localStorage.removeItem("jc_mebak_"+myId);}catch(e){}fdb.ref("market/kicked/"+myId).remove().catch(()=>{});me._loaded=false;try{localStorage.removeItem("jc_id");localStorage.removeItem("jc_admin");}catch(e){}alert("관리자가 이 계정을 정리했어요. 닉네임을 다시 정해 주세요.");location.reload();});
   let first=true;
   fdb.ref("players").on("value",s=>{const p=s.val()||{};
-    if(p[myId]){if(!me._loaded||!saving){const mine=p[myId];me=JSON.parse(JSON.stringify(mine));me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;if(!me.of){try{const bk=JSON.parse(localStorage.getItem("jc_ofbak_"+myId)||"null");if(bk&&bk.it&&bk.it.length&&Date.now()-(window._ofRestT||0)>30000){window._ofRestT=Date.now();me.of=bk;setTimeout(()=>{saveMe();toast("🏢 사라졌던 사무실을 복구했어요");},400);}}catch(e){}}
+    if(p[myId]){if(!me._loaded||!saving){const mine=p[myId];if(meFromServer(mine)&&Date.now()-(window._mgSv||0)>3000){window._mgSv=Date.now();setTimeout(()=>{if(!saving)saveMe();},60);}if(!me.of){try{const bk=JSON.parse(localStorage.getItem("jc_ofbak_"+myId)||"null");if(bk&&bk.it&&bk.it.length&&Date.now()-(window._ofRestT||0)>30000){window._ofRestT=Date.now();me.of=bk;setTimeout(()=>{saveMe();toast("🏢 사라졌던 사무실을 복구했어요");},400);}}catch(e){}}
       if(me.skinRV!==1){me.skinRV=1;me.ch=11;me.skins={};setTimeout(()=>{saveMe();if(fdb)fdb.ref("online/"+myId).update({ch:11}).catch(()=>{});},500);}}}
     delete p[myId];players=p;if(me._loaded&&!pushPresence.ok){pushPresence.ok=1;lastPres="";pushPresence();}
     if(first){first=false;if(me._loaded&&!me.pinH)askSetPin();if(!me._loaded){bkGate(()=>showAuth((nm,pinH)=>{me=JSON.parse(JSON.stringify(local));me.name=nm;me.pinH=pinH;me.cn=myCn;me.mig=1;me.skinRV=1;me.ch=11;me._loaded=true;saveMe();pushPresence();renderAll();broadcast(`👋 ${nm}님이 거래소에 처음 들어왔어요!`);}));}}
