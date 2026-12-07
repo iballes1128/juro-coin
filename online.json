@@ -1,4 +1,34 @@
 {
+ "umwvudf6y3kbzjk": {
+  "ac": "staff+diamondtiara",
+  "ak": 0,
+  "au": "sakura",
+  "av": 23,
+  "bt": 0,
+  "ch": 16,
+  "cn": 1,
+  "fa": 0,
+  "fd": -1,
+  "fo": "",
+  "fs": "idle",
+  "fx": 82,
+  "fy": 259,
+  "lv": 23,
+  "mo": 0,
+  "mr": "",
+  "name": "서세",
+  "np": "sakurap",
+  "od": 0,
+  "ox": 0,
+  "oy": 0,
+  "pt": "bull,1",
+  "rl": 60,
+  "sk": 0,
+  "t": 1796623855224,
+  "tt": "소비의 신",
+  "wg": "fairy",
+  "wh": "arc"
+ },
  "umx1y52cughda33": {
   "ac": "",
   "ak": 0,
@@ -83,7 +113,7 @@
   "lv": 9,
   "name": "시으",
   "np": "ember",
-  "t": 1796619425489,
+  "t": 1796623839641,
   "tt": "전설의 주인",
   "wg": "butterfly"
  }
