@@ -2139,7 +2139,7 @@ function dgMonHit(i,k){const G=DG,M=G.mon,p=G.team[i];if(!p||p.hp<=0||G.end)retu
 function dgEnd(win,why){const G=DG;if(!G||G.end)return;G.end=win?1:2;if(win){G.mon.dead=0;dgBurst(dgW()/2,dgH()*.3,90,["#e0f2fe","#67e8f9","#a78bfa","#fde047"],460);G.sh=.6;dgFlash("#ffffff99");}
   const T0=G.T,tw0=DG_T.indexOf(T0);let rk="",xpUp=[];if(!win){try{stAdd("dgLoseN");stAdd("dgLose"+(tw0+1));saveMe();}catch(e){}}
   if(win){let r=Math.random()*100;for(const[k,p]of DG_RW[tw0]){if(r<p){rk=k;break;}r-=p;}if(!rk)rk=DG_RW[tw0][0][0];
-    if(rk==="c")me.cash+=DG_CASH[tw0];else if(rk==="pen")me.penT=(me.penT|0)+1;else rdGiveL({[rk]:1});
+    try{stAdd("dgRw_"+rk);stAdd("dgRw"+(tw0+1)+"_"+rk);if(rk==="c")stAdd("dgCash",DG_CASH[tw0]);}catch(e){}/* 보상 기록 (비공개) */if(rk==="c")me.cash+=DG_CASH[tw0];else if(rk==="pen")me.penT=(me.penT|0)+1;else rdGiveL({[rk]:1});
     xpUp=G.team.map(m=>{const p=petOf(m.u);if(!p)return null;const lv0=petLv(p),need0=petNeed(lv0),x0=p.xp|0;p.lv=lv0;p.xp=x0+DG_XP[tw0];let up=0;while(p.lv<PET_MAXLV&&p.xp>=petNeed(p.lv)){p.xp-=petNeed(p.lv);p.lv++;up++;}if(p.lv>=PET_MAXLV)p.xp=0;if(up)try{stAdd("petLvUpN",up);}catch(e){}return{lv0,x0,need0,lv1:p.lv,x1:p.xp,need1:petNeed(p.lv),up};});
     if(((me.dgC|0)<=tw0)&&tw0<4){me.dgC=tw0+1;setTimeout(()=>toast(`🔓 ${DG_T[tw0+1].n} (${DG_T[tw0+1].d})이(가) 열렸어요!`),3500);}
     try{stAdd("dgWinN");stAdd("dgWin"+(tw0+1));const sec=Math.round(60-G.t);me.dgBest=Object.assign({},me.dgBest||{});const bk="t"+(tw0+1);if(!me.dgBest[bk]||sec<me.dgBest[bk])me.dgBest[bk]=sec;}catch(e){}saveMe();try{renderHeader();}catch(e){}
