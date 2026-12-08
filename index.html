@@ -2519,13 +2519,20 @@ function ltAnnounce(r,res){try{if(!res||res.v||res.solo)return;const dl=Math.max
     fdb.ref("market/lottoHof").push({r,rk,nm:w.n,amt,cn:wc,t:Date.now()+dl}).catch(()=>{});}}catch(e){}}
 function ltHofHtml(){const L=(ltHof||[]).filter(h=>h.t<=Date.now()+500);return `<div class="card"><h3>🎟️ 로또 명예의 전당 (1·2등)</h3>${L.length?L.slice().reverse().map(h=>{const d=new Date(h.t);return `<div class="rk"><div class="w"><b>${h.sc?"🎫 즉석 ":""}${h.rk===1?"🥇 1등":"🥈 2등"} · ${esc(anonC(h.cn,String(h.nm||"?")).slice(0,10))}</b><small>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}</small></div><b style="color:var(--acc)">${formatMoneyReadable(h.amt||0)}</b></div>`;}).join(""):'<div style="color:var(--sub);font-size:12px">아직 당첨자가 없어요</div>'}</div>`;}
 /* 내 당첨금 받기 */
-async function ltClaimTick(){if(!fdb||!me||!me._loaded||!me.lt||typeof me.lt!=="object")return;const R=ltRound(bankNow());let stp="시작";
+/* 서버에 내 표가 있는데 내 기록(me.lt)에 없는 회차를 찾아 되살려요 (표 저장 직전에 끊긴 경우 당첨금 누락 방지) */
+let ltClBusy=0,ltScLast=0;
+async function ltRecoverScan(){if(!fdb||!me||!me._loaded)return;const R=ltRound(bankNow());me.lt=(me.lt&&typeof me.lt==="object")?me.lt:{};const lthR=new Set((me.lth||[]).map(h=>h&&h.r));let last=ltScLast;
+  for(let r=Math.max(R-24,ltScLast+1);r<R;r++){if(!ltResShown(r))break;last=r;if(me.lt["r"+r]||lthR.has(r))continue;
+    try{const tv=(await fdb.ref("market/lottoT/"+r+"/"+myId).once("value")).val();const L=ltTL(tv);if(L.length)me.lt["r"+r]={t:L};}catch(e){last=r-1;break;}}
+  ltScLast=Math.max(ltScLast,last);}
+async function ltClaimTick(){if(ltClBusy||!fdb||!me||!me._loaded)return;ltClBusy=1;try{await ltRecoverScan();await ltClaimTick0();}catch(e){}finally{ltClBusy=0;}}
+async function ltClaimTick0(){if(!fdb||!me||!me._loaded||!me.lt||typeof me.lt!=="object")return;const R=ltRound(bankNow());let stp="시작";
   for(const k of Object.keys(me.lt)){const r=+String(k).slice(1);if(r>=R||!ltResShown(r))continue;const L=ltTL(me.lt[k]).map(x=>Array.isArray(x)?ltStr(x):String(x));if(!L.length){delete me.lt[k];continue;}
     try{stp="결과 읽기";const res=(await fdb.ref("market/lotto/res/"+r).once("value")).val();if(!res){if(R-r>48){delete me.lt[k];saveMe();}continue;}
       if(!res.v&&!Array.isArray(res.n)){if(res.n&&typeof res.n==="object")res.n=Object.values(res.n);else continue;}
       stp="등수 계산";const pr=ltPrize(res,L);
       stp="수령 표시";const cr=await fdb.ref("market/lotto/cl/"+r+"/"+myId).transaction(c=>{if(c)return;return 1;});const got=!!(cr&&cr.committed);
-      if(!got){delete me.lt[k];saveMe();continue;}
+      if(!got){if((me.lth||[]).some(h=>h&&h.r===r)){delete me.lt[k];saveMe();continue;}}
       if(pr.amt>0){me.cash+=pr.amt;}if(!pr.v){if(pr.amt>0)stAdd("ltWin",pr.amt);if(pr.rk&&pr.rk[1])stAdd("ltR1",pr.rk[1]);if(pr.rk&&pr.rk[2])stAdd("ltR2",pr.rk[2]);}
       me.lth=(me.lth||[]).concat([{r,t:L.join(","),n:res.n||null,b:res.b||null,amt:pr.amt,v:res.v?1:0}]).slice(-24);delete me.lt[k];saveMe();renderHeader();
       if(pr.amt>0)fdb.ref("market/lotto/st").transaction(c=>{c=c||{};c.rsv=Math.max(0,(c.rsv||0)-pr.amt);c.paid=(c.paid||0)+pr.amt;return c;});
