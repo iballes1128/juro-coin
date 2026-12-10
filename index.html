@@ -208,6 +208,8 @@ nav button.on{color:var(--tx);font-weight:700}
 /* 알림: 화면 밖으로 안 밀리고 단어 단위로 깔끔하게 줄바꿈 */
 .toast{box-sizing:border-box;width:max-content;max-width:min(92vw,440px)!important;word-break:keep-all;overflow-wrap:anywhere;text-align:center;line-height:1.45}
 @media (max-width:939px){.toast{left:50%!important;font-size:12.5px;padding:9px 13px}}
+/* 알림창: 폰에서 왼/오른쪽 12px 안에서 가운데 정렬 · 상단 안전영역 아래 · 너무 길면 스크롤 */
+@media (max-width:939px){.toast{left:12px!important;right:12px!important;margin:0 auto!important;width:fit-content!important;max-width:min(440px,calc(100% - 24px))!important;top:calc(env(safe-area-inset-top,0px) + 12px)!important;transform:translateY(-170%)!important;max-height:70vh;overflow-y:auto}.toast.on{transform:translateY(0)!important}}
 /* 낚시 결과창 작게 */
 #fishRes{min-width:180px;padding:9px 13px;transform:translate(-50%,-50%) scale(.7)}
 #fishRes.on{transform:translate(-50%,-50%) scale(.8)}
