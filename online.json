@@ -1,12 +1,12 @@
 {
  "umwu81egbbmaa72": {
-  "ac": "skates+herosword+tie+propeller|c_pajamas",
+  "ac": "skates+herosword+tie+clownnose+santa|c_pajamas",
   "ak": 0,
   "au": "firefly",
   "av": 23,
   "bt": 0,
   "ch": 15,
-  "cn": 1,
+  "cn": 2,
   "fa": 0,
   "fc": {
    "i": 87,
@@ -14,11 +14,11 @@
    "t": 1796867286356,
    "v": 5000
   },
-  "fd": -1,
+  "fd": 1,
   "fo": "",
   "fs": "idle",
-  "fx": 108,
-  "fy": 132,
+  "fx": 262,
+  "fy": 432,
   "lv": 20,
   "mo": 0,
   "mr": "",
@@ -30,7 +30,7 @@
   "pt": "pbear,1",
   "rl": 60,
   "sk": 0,
-  "t": 1796870415577,
+  "t": 1796877008022,
   "tt": "",
   "wg": "seraph",
   "wh": ""
