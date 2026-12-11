@@ -2209,12 +2209,12 @@ function dgHud(){const G=DG;if(!G)return;const M=G.mon;$("dq_hp").style.width=(M
 /* ---------- 괴물 그리기 ---------- */
 let dgAng=null;
 const DG_GLOW=[null,["#67e8f9",8],["#a78bfa",14],["#c084fc",22],["#f43f5e",30]];
-function dgTierBack(c,ti,t){if(ti<1)return;c.save();c.globalCompositeOperation="lighter";const R=[0,150,175,200,230][ti],col=[[],["103,232,249"],["167,139,250"],["192,132,252"],["244,63,94"]][ti][0];
+function dgTierBack(c,ti,t){if(ti<1||ti>4)return;c.save();c.globalCompositeOperation="lighter";const R=[0,150,175,200,230][ti],col=[[],["103,232,249"],["167,139,250"],["192,132,252"],["244,63,94"]][ti][0];
   const g=c.createRadialGradient(0,0,20,0,0,R);g.addColorStop(0,`rgba(${col},.28)`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.beginPath();c.arc(0,0,R,0,7);c.fill();
   if(ti>=3){for(let k=0;k<2;k++){c.save();c.rotate(t/(k?-2600:1800));c.strokeStyle=`rgba(${col},.55)`;c.lineWidth=2;c.setLineDash([4,10]);c.beginPath();c.arc(0,0,R*.78+k*18,0,7);c.stroke();c.setLineDash([]);for(let q=0;q<(k?8:12);q++){const an=q/(k?8:12)*Math.PI*2;c.save();c.rotate(an);c.translate(R*.78+k*18,0);c.fillStyle=`rgba(${col},.9)`;c.beginPath();c.moveTo(0,-6);c.lineTo(5,0);c.lineTo(0,6);c.lineTo(-5,0);c.closePath();c.fill();c.restore();}c.restore();}}
   if(ti>=4){for(let k=0;k<6;k++){const an=t/700+k*1.05,len=R*(1.05+.15*Math.sin(t/200+k));c.strokeStyle="rgba(253,164,175,.35)";c.lineWidth=3;c.beginPath();c.moveTo(Math.cos(an)*R*.4,Math.sin(an)*R*.4);c.lineTo(Math.cos(an+.08)*len,Math.sin(an+.08)*len);c.stroke();}if(Math.random()<.05){c.strokeStyle="rgba(254,205,211,.9)";c.lineWidth=2.5;c.beginPath();let x=(Math.random()-.5)*R*1.6,y=-R;c.moveTo(x,y);for(let q=0;q<6;q++){x+=(Math.random()-.5)*50;y+=R*.3;c.lineTo(x,y);}c.stroke();}}
   c.restore();}
-function dgTierFront(c,ti,t){if(ti<2)return;c.save();c.globalCompositeOperation="lighter";const n=[0,0,10,16,24][ti],R=[0,0,150,170,190][ti],col=["","","#c4b5fd","#e9d5ff","#fda4af"][ti];
+function dgTierFront(c,ti,t){if(ti<2||ti>4)return;c.save();c.globalCompositeOperation="lighter";const n=[0,0,10,16,24][ti],R=[0,0,150,170,190][ti],col=["","","#c4b5fd","#e9d5ff","#fda4af"][ti];
   for(let k=0;k<n;k++){const an=t/(900+k*40)+k*2.4,r=R*(.6+.4*Math.sin(t/800+k)),x=Math.cos(an)*r,y=Math.sin(an)*r*.7;c.globalAlpha=.5+.5*Math.sin(t/150+k);c.fillStyle=col;c.beginPath();c.arc(x,y,ti>=4?3.2:2.4,0,7);c.fill();}c.restore();}const dgOff=document.createElement("canvas");
 function dgMon(c,type,col,t,R){c.save();c.lineJoin="round";c.lineCap="round";const OL="#0b1020";c.strokeStyle=OL;c.lineWidth=3;
   const eye=(x,y,r,glow)=>{c.fillStyle=glow||"#fde68a";c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke();c.fillStyle="#0b0618";c.beginPath();c.arc(x-r*.15,y,r*.5,0,7);c.fill();c.fillStyle="#fff";c.beginPath();c.arc(x-r*.35,y-r*.3,r*.2,0,7);c.fill();};
