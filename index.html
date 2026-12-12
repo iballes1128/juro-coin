@@ -6862,7 +6862,7 @@ function ofResStart(k){const o=me.of;if(!o)return false;ofResTick(o);o.rs=o.rs||
 const ofResM=v=>formatMoneyReadable(v).replace(/\s*원$/,"");
 function ofResFmtN(v){return v>=100?String(Math.round(v)):String(+v.toFixed(1));}
 function ofResEff(k,l){if(k==="au")return "직원 수입 ×"+ofResFmtN(OF_MAU[l]);if(k==="ed")return "직원 수입 ×"+ofResFmtN(OF_MED[l])+(l>=10?", 총수":l>=8?", 회장":l>=5?", 부회장":"");
-  if(k==="sl")return "동시 연구 "+(2+l)+"칸";if(k==="ic")return "수금 때 "+(2*l)+"% 확률로 ×2";if(k==="sp")return "연구 시간 -"+(3*l)+"%";if(k==="tx")return "세율 -"+(1.5*l)+"%p";if(k==="bx")return "쌓이는 시간 "+(8+2*l)+"시간";if(k==="in")return "인테리어 상한 +"+(50+1.5*l)+"%";
+  if(k==="sl")return "동시 연구 "+(2+l)+"칸";if(k==="ic")return "수금 때 "+(4*l)+"% 확률로 ×2";if(k==="sp")return "연구 시간 -"+(3*l)+"%";if(k==="tx")return "세율 -"+(1.5*l)+"%p";if(k==="bx")return "쌓이는 시간 "+(8+2*l)+"시간";if(k==="in")return "인테리어 상한 +"+(50+3*l)+"%";
   return l?"눈꽃 알 "+OF_WNE.slice(0,l).reduce((a,b)=>a+b,0)+"개 받음":"눈꽃 알";}
 function ofResDur(ms){const m=Math.max(1,Math.ceil(ms/60000)),h=Math.floor(m/60);return h?`${h}시간 ${m%60}분`:`${m}분`;}
 function ofLabScene(cv){const c=cv.getContext("2d");c.setTransform(2,0,0,2,0,0);const W=390,H=270;const R=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h);},RR=(x,y,w,h,r,f)=>{c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();};
@@ -6906,7 +6906,7 @@ function ofFlMig(o){if(o.fs===OF_MAXC)return;const st=o.fs||OF_STR0,old=o.fl||""
 function ofScore(o){if(!o)return 0;let s=0;for(const it of(o.it||[])){const d=OF_IM[it.k];if(d)s+=d[6];}
   const L=ofL(o);for(let y=0;y<L.r;y++)for(let x=0;x<L.c;x++)s+=(OF_FLM[ofFloorCh(o,x,y)]||OF_FLM["0"])[4];
   const w=OF_WLM[o.wl||"0"]||OF_WLM["0"];s+=w[4]*L.c;return Math.round(s*10)/10;}
-const ofBonus=o=>{const s=ofScore(o);return (.5+.015*ofRsL(o,"in"))*s/(s+600);};
+const ofBonus=o=>{const s=ofScore(o);return (.5+.03*ofRsL(o,"in"))*s/(s+600);};
 /* 직원 한 명의 10분당 수입(세전, 인테리어 보너스 포함) */
 const ofEmpRate=(o,e,b)=>OF_RANK[Math.max(0,Math.min(OF_RANK.length-1,e.rk|0))][1]*ofMul(o)*(1+(b===undefined?ofBonus(o):b));
 function ofRates(o){const b=ofBonus(o),S=new Set(ofSeats(o).map(s=>s.u));return(o.em||[]).map(e=>S.has(e.u)?ofEmpRate(o,e,b):0);}
@@ -7332,7 +7332,7 @@ function ofHire(u,rk){const o=me.of,L=ofL(o);if((o.em||[]).length>=L.n)return to
 function ofSeverance(e){return Math.floor((e.ea||0)*OF_SEV);}
 function ofFire(u){const o=me.of,i=(o.em||[]).findIndex(e=>e.u===u);if(i<0)return;const e=o.em[i];ofSettle(o,ofNow());const sv=ofSeverance(e);if(me.cash<sv)return toast(`💸 퇴직금이 부족해요 (${formatMoneyReadable(sv)} 필요)`);
   me.cash-=sv;o.em.splice(i,1);saveMe();renderHeader();ofChips();toast(`👋 ${OF_RANK[e.rk][0]}을(를) 해고했어요\n퇴직금 ${formatMoneyReadable(sv)}`);return true;}
-function ofCollect(){const o=me.of;ofSettle(o,ofNow());const a=Math.floor(o.bx.a);if(a<=0)return toast("아직 쌓인 돈이 없어요");const tax=Math.floor(a*ofL(o).tax),pb=Math.floor((a-tax)*(typeof petAb==="function"?petAb("ofc"):0)/100);let net=a-tax+pb;const icL=ofRsL(o,"ic"),jp=icL>0&&Math.random()<.02*icL;if(jp)net*=2;o.bx.a-=a;me.cash+=net;addTax("office",tax);stAdd("ofEarn",net);saveMe();renderHeader();ofChips();
+function ofCollect(){const o=me.of;ofSettle(o,ofNow());const a=Math.floor(o.bx.a);if(a<=0)return toast("아직 쌓인 돈이 없어요");const tax=Math.floor(a*ofL(o).tax),pb=Math.floor((a-tax)*(typeof petAb==="function"?petAb("ofc"):0)/100);let net=a-tax+pb;const icL=ofRsL(o,"ic"),jp=icL>0&&Math.random()<.04*icL;if(jp)net*=2;o.bx.a-=a;me.cash+=net;addTax("office",tax);stAdd("ofEarn",net);saveMe();renderHeader();ofChips();
   toast(`${jp?"🎰 인센티브 대박! ×2\n":""}💰 ${formatMoneyReadable(net)} 회수!\n(세금 ${ofTaxPct(o)}% ${formatMoneyReadable(tax)} 뗌)`);return net;}
 function ofHirePanel(chairU){const o=me.of,L=ofL(o),b=ofBonus(o),full=(o.em||[]).length>=L.n;
   let h=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><b style="font-size:16px">👔 직원 채용</b><button data-x style="font-size:20px;color:var(--sub);width:34px;height:34px">✕</button></div><div style="font-size:11.5px;color:var(--sub);margin-bottom:8px;line-height:1.6">이 자리에 앉을 직원을 골라요, 채용비는 한 번만 내요<br>수입은 10분당 (세금 ${ofTaxPct(o)}% 뗀 뒤, 인테리어 +${Math.round(b*100)}% 반영), 직원 ${(o.em||[]).length}/${L.n}명</div>`;
