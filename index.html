@@ -6856,7 +6856,7 @@ function ofResStart(k){const o=me.of;if(!o)return false;ofResTick(o);o.rs=o.rs||
   if(o.rs.q.length>=ofSlots(o)){toast(`연구 칸이 가득 찼어요 (${ofSlots(o)}/${ofSlots(o)})`);return false;}
   if(o.rs.q.some(x=>x.k===k)){toast("이미 연구 중이에요");return false;}
   const lv=ofRsL(o,k);if(lv>=ofRsMax(k)){toast("이미 끝까지 연구했어요");return false;}
-  if(k==="wn"&&!xmOn()){toast("겨울 연구는 12월 31일까지만 시작할 수 있어요");return false;}
+  if(k==="wn"&&!xmOn()){toast("겨울 연구 기간이 아니에요");return false;}
   const cost=ofResCost(k,lv);if(me.cash<cost){toast(`💸 잔액이 부족해요 (${formatMoneyReadable(cost)} 필요)`);return false;}
   me.cash-=cost;o.rs.q.push({k,t:ofNow()+ofResHrs(k,lv,o)*3600000,d:ofResHrs(k,lv,o)*3600000});saveMe();renderHeader();const it=OF_RS.find(x=>x[0]===k);toast(`🔬 ${it[2]} ${lv+1}단계 연구를 시작했어요`);return true;}
 const ofResM=v=>formatMoneyReadable(v).replace(/\s*원$/,"");
