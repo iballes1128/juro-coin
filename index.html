@@ -4938,7 +4938,7 @@ const pirMul=()=>{const p=pirTime();return p&&p.t>=0&&p.t<=PIR_T?(p.lx?2:1.5):1;
 const pirBlk=()=>pirOpenNow()>.02;
 function pirBuff(){const p=pirTime();return !!p&&p.t>=0&&p.t<=PIR_T;}
 function pirListen(){const cn=myCn===2?2:1;if(!fdb||pirBankCn===cn)return;try{if(pirBankRef)pirBankRef.off();}catch(e){}pirBankCn=cn;pirBank={};pirBankRef=fdb.ref("market/pirBank/c"+cn);pirBankRef.on("value",s=>{pirBank=s.val()||{};},()=>{});}
-function pirGrant(g){if(g.k==="cash"){me.cash+=g.v;stAdd("pirCash",g.v);}else if(g.k==="eitem"){me.enhI=me.enhI||{};me.enhI[g.it]=(me.enhI[g.it]|0)+g.cnt;}else if(g.k==="auto"){me.autoN=(me.autoN|0)+g.cnt;}else{const bk=baitKey(g.id);me[bk]=(me[bk]|0)+g.cnt;}}
+function pirGrant(g){if(g.k==="cash"){me.cash+=g.v;stAdd("pirCash",g.v);}else if(g.k==="eitem"){me.enhI=me.enhI||{};me.enhI[g.it]=(me.enhI[g.it]|0)+g.cnt;}else if(g.k==="auto"){me.autoN=(me.autoN|0)+g.cnt;}else if(g.k==="snowegg"){me.eggsW=(me.eggsW|0)+1;}else if(g.k==="egg2"){me.eggs2=(me.eggs2|0)+1;}else{const bk=baitKey(g.id);me[bk]=(me[bk]|0)+g.cnt;}}
 /* 땅 위인지: 건물, 간판, 가위바위보장, 나무와 덤불, 선착장 근처, 강 쪽은 빼요 */
 function pirGround(x,y){if(x<18||x>FW-18||y<RIVER+24||y>FH-30||!walkable(x,y))return false;
   if(x>DOCK.x-14&&x<DOCK.x+DOCK.w+14&&y<RIVER+40)return false;
@@ -4967,7 +4967,7 @@ async function pirTake(key,b){if(pirGot[key])return;pirGot[key]=1;const cn=myCn=
     const t1=await cr.transaction(c=>(c|0)>=2?undefined:(c|0)+1);if(!t1||!t1.committed){pirCap[b.e]=1;return;}bumped=1;
     let saw=null;const t2=await fdb.ref("market/pirBank/c"+cn+"/"+key).transaction(c=>{saw=c;return c?null:c;});
     if(!t2||!t2.committed||!saw){await cr.transaction(c=>Math.max(0,(c|0)-1));return;}
-    let g=PIR_RW[Math.floor(Math.random()*PIR_RW.length)];if(b.x)g=pirX15(g);pirGrant(g);stAdd("pirBox");saveMe();renderHeader();
+    let g=PIR_RW[Math.floor(Math.random()*PIR_RW.length)];if(b.x)g=pirX15(g);if(xmOn()&&(b.i|0)===Math.floor(pirRnd((b.s|0)%100003)*5)){g=Math.random()<.5?{k:"snowegg",nm:"❄️ 눈꽃 알 1개"}:{k:"egg2",nm:"✨ 고급 알 1개"};try{petMe();}catch(e){}}pirGrant(g);stAdd("pirBox");saveMe();renderHeader();
     pirRwPop(g,!!b.x);broadcast(`🏴‍☠️ ${myName()}님이 해적선 선물상자를 가장 먼저 주웠어요!`,"pirate",{cn:myCn});
   }catch(e){pirGot[key]=0;}}
 function pirStep(t){pirListen();const p=pirTime();
