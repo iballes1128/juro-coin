@@ -2884,7 +2884,7 @@ const BOT_FAQ=[
 {t:"낚싯대 강화",k:"강화|낚싯대강화|강화권|복구권|강화하는법|강화어떻게|강화레벨|강화실패|낚싯대레벨|렙업낚싯대",a:"⚒️ 강화 메뉴의 [낚싯대]에서 강화권을 써서 낚싯대를 강화해요. 강화가 높을수록 좋은 물고기를 낚기 쉬워져요. 강화에는 실패할 수도 있고, 복구권으로 되돌릴 수 있어요. 강화권과 복구권은 🛍️ 상점 → 기타에서 팔아요."},
 {t:"각성",k:"각성|각성모습|각성하는법|각성뭐|캐릭터각성|1각성|2각성|3각성",a:"🌟 강화 메뉴의 [각성]에서 캐릭터를 각성시킬 수 있어요. 각성하면 캐릭터 모습이 바뀌어요. 각성 모습은 미리보기로 볼 수 있어요."},
 {t:"미끼",k:"미끼|미끼종류|중급미끼|고급미끼|최고급미끼|미끼가격|미끼사|미끼효과",a:"🪱 상점 → 미끼에서 살 수 있어요. 중급 100만 원, 고급 200만 원, 최고급 300만 원(각 100개 묶음)이고, 좋을수록 입질이 빨라져요 (중급 20%, 고급 30%, 최고급 40%). 미끼는 낚시할 때마다 하나씩 소모돼요.",pub:1},
-{t:"자동낚시",k:"자동낚시|자동낚시권|이용권|자동으로낚|자동낚|낚시자동|자동으로|돌리는|알아서낚|자낚|낚시권",a:"🤖 자동낚시 이용권은 🛍️ 상점 → 기타에서 단계별로 살 수 있어요. 20장 150만 원 → 50장 300만 원 → 100장 500만 원 순서대로, 각 단계는 하루 한 번만 살 수 있어요. 앞 단계를 사야 다음 단계가 열려요. 낚시터에서 🤖 버튼을 누르면 알아서 던지고 당겨 줘요. 움직이거나 낚시터를 벗어나면 취소되고, 채팅은 해도 괜찮아요.",pub:1},
+{t:"자동낚시",k:"자동낚시|자동낚시권|이용권|자동으로낚|자동낚|낚시자동|자동으로|돌리는|알아서낚|자낚|낚시권",a:"🤖 자동낚시 이용권은 🛍️ 상점 → 기타에서 단계별로 살 수 있어요. 50장 100만 원 → 100장 300만 원 → 200장 1000만 원 순서대로, 각 단계는 하루 한 번만 살 수 있어요. 앞 단계를 사야 다음 단계가 열려요. 낚시터에서 🤖 버튼을 누르면 알아서 던지고 당겨 줘요. 움직이거나 낚시터를 벗어나면 취소되고, 채팅은 해도 괜찮아요.",pub:1},
 {t:"무료 자동낚시",k:"무료자동|무료이용권|공짜낚시|무료낚시권|무료10회",a:"하루에 한 번 무료 자동낚시 10회권을 받을 수 있어요. 🛍️ 상점 → 기타에서 받아 가세요 🎁"},
 {t:"보트",k:"보트|배타|배|선착장|보트타|보트얻|보트어디",a:"🚤 보트는 게임방 인형 뽑기 룰렛에서 나와요. 보트가 여러 개면 탈 때 어떤 보트를 탈지 고를 수 있고, 🛶 나무 2인승, 🦢 백조, 🐉 흑룡선은 2인승이라 가까이 있는 사람이 '동승하기'로 뒷자리에 탈 수 있어요. 가지고 있으면 낚시터 위쪽 버튼으로 타고 강 위에서 움직이며 낚시할 수 있어요."},
 /* 상점, 장비 */
@@ -4886,7 +4886,7 @@ let fBubbles={};function fishBubble(id,text){if(!id)return;fBubbles[id]={text:St
 function drawBubble(c,x,y,text){c.font="8.5px 'Noto Sans KR',sans-serif";const words=[...text],lines=[];let cur="";for(const ch of words){if(c.measureText(cur+ch).width>110){lines.push(cur);cur=ch;}else cur+=ch;}if(cur)lines.push(cur);const ls=lines.slice(0,3),w=Math.max(...ls.map(l=>c.measureText(l).width))+10,h=ls.length*12+6,bx=Math.max(4,Math.min(FW-w-4,x-w/2)),by=y-58-h;
   c.fillStyle="rgba(255,255,255,.95)";c.beginPath();c.roundRect(bx,by,w,h,8);c.fill();c.beginPath();c.moveTo(x-5,by+h);c.lineTo(x+5,by+h);c.lineTo(x,by+h+6);c.fill();c.fillStyle="#111";c.textAlign="left";ls.forEach((l,i)=>c.fillText(l,bx+5,by+12.5+i*12));c.textAlign="center";}
 /* ===== 🤖 자동낚시: 이용권(me.autoN회)을 쓰면 수동 낚시처럼 던지고 기다렸다가 알아서 당겨 줘요, 움직이거나 낚시터를 벗어나면 취소 ===== */
-var AUTO_TIERS=[[20,1500000],[50,3000000],[100,5000000]],fAuto=0,fAutoT=0,fAutoR=0,fAutoCatch=0,fAutoLog=null;
+var AUTO_TIERS=[[50,1000000],[100,3000000],[200,10000000]],fAuto=0,fAutoT=0,fAutoR=0,fAutoCatch=0,fAutoLog=null;
 function autoBtnUpd(){const B=$("fAutoBtn");if(!B)return;const n=me?(me.autoN|0):0,show=(n>0||fAuto)&&(fAuto||fstate==="idle")&&(fAuto||fishSpot(fp.x,fp.y)),tx=fAuto?`⏹ 끄기 (${n}회)`:`🤖 자동낚시 ${n}회`,d=show?"block":"none";if(B.style.display!==d)B.style.display=d;if(B.textContent!==tx){B.textContent=tx;B.classList.toggle("on",!!fAuto);}}
 function autoStop(msg){if(!fAuto)return;fAuto=0;if(msg)toast(msg);setFishBtn();autoBtnUpd();autoSummary();}
 function autoRec(i,base,name,first,fx){const G=fAutoLog;if(!G)return;G.n++;const e=G.L[name]||(G.L[name]={c:0,v:base,i});e.c++;if(base>0){G.pos+=base;G.sell+=base-Math.round(base*.1);}else G.loss+=base;if(first)G.newN++;G.exp+=fx||0;}
