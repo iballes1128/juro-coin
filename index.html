@@ -5505,8 +5505,9 @@ function rpsTick(){const rd=Math.floor(nowS()/RPS_MS);if(rpsLast===null){rpsLast
   fLastSent="";}
 setInterval(rpsTick,250);
 function rpsClaim(){const n=rpsN();if(!n)return toast("🎤 MC 가바보: 아직 연승이 없네요!\n발판에 서서 저를 이겨 보세요");const r=rpsReward(n);
-  if(Date.now()-rpsArm>3000){rpsArm=Date.now();return toast(`🎁 지금 ${n}연승 보상: ${formatMoneyReadable(r)}\n한 번 더 누르면 받고 연승이 초기화돼요`);}
-  rpsArm=0;const rb=Math.floor(r*(typeof petAb==="function"?petAb("npc"):0)/100);me.cash+=r+rb;rpsSet(0);saveMe();renderHeader();fLastSent="";toast(`🎁 ${n}연승 보상 +${formatMoneyReadable(r+rb)}!`+(rb?`\n🐾 펫 보너스 +${formatMoneyReadable(rb)}`:""));}
+  const sn=xmOn()?(n===4?1:n===7?3:0):0;if(Date.now()-rpsArm>3000){rpsArm=Date.now();return toast(`🎁 지금 ${n}연승 보상: ${sn?"❄️ 눈꽃 알 "+sn+"개":formatMoneyReadable(r)}\n한 번 더 누르면 받고 연승이 초기화돼요`);}
+  rpsArm=0;if(sn){me.eggsW=(me.eggsW|0)+sn;rpsSet(0);saveMe();renderHeader();fLastSent="";return toast(`🎁 ${n}연승 보상 ❄️ 눈꽃 알 ${sn}개!\n🥚 펫 마을 우리에 맡기면 겨울 한정 펫이 나와요`);}
+  const rb=Math.floor(r*(typeof petAb==="function"?petAb("npc"):0)/100);me.cash+=r+rb;rpsSet(0);saveMe();renderHeader();fLastSent="";toast(`🎁 ${n}연승 보상 +${formatMoneyReadable(r+rb)}!`+(rb?`\n🐾 펫 보너스 +${formatMoneyReadable(rb)}`:""));}
 /* ===================== 🎰 도박장 (사다리, 주사위) =====================
    도박장 몫 10%: 모든 배수 = 공정 배수 × 0.9 (평균 90% 돌려받음). 판돈의 10%는 국세청 "🎰 도박장"으로 집계 */
 const CAS_MIN=10000,CAS_MAX=100000000,CAS_EDGE=.1,LAD_MULT={2:1.8,3:2.7,4:3.6,5:4.5},LAD_MAXSTREAK=5,LAD_ROWS=9;
