@@ -3185,7 +3185,7 @@ let admNeg=false;$("admSign").onclick=()=>{admNeg=!admNeg;$("admSign").textConte
 {const go=$("admMuGo"),off=$("admMuOff");
   const who=()=>{const id=$("admMuUser").value;if(!id){toast("⚠️ 대상을 먼저 골라 주세요");return null;}if(!isOwner)return null;const p=id===myId?me:players[id];return {id,nm:(typeof anonNm==="function"?anonNm(id,(p&&p.name)||"이름없음"):((p&&p.name)||"이름없음"))};};
   if(go)go.onclick=()=>{const w=who();if(!w)return;const mn=parseInt(($("admMuMin").value||"").replace(/[^0-9]/g,""),10);if(!(mn>=1))return toast("⚠️ 몇 분인지 적어 주세요");const m=Math.min(1440,mn),why=($("admMuWhy").value||"").trim().slice(0,30);
-    broadcast("🔇 "+w.nm+"님 "+m+"분 채금"+(why?", 사유: "+why:""),"mute",{mu:w.id,mux:Date.now()+m*60000,glob:true});toast("🔇 "+w.nm+"님 채팅을 "+m+"분 금지했어요");};
+    broadcast("🔇 "+w.nm+"님 "+m+"분 채금"+(why?"\n사유: "+why:""),"mute",{mu:w.id,mux:Date.now()+m*60000,glob:true});toast("🔇 "+w.nm+"님 채팅을 "+m+"분 금지했어요");};
   if(off)off.onclick=()=>{const w=who();if(!w)return;broadcast("🔊 "+w.nm+"님 채금 해제","mute",{mu:w.id,mux:0,glob:true});toast("🔊 채팅 금지를 풀었어요");};}
 $("admGive").onclick=async()=>{const id=$("admUser").value,raw=parseInt(($("admAmt").value||"").replace(/[,\s-]/g,""),10),amt=isNaN(raw)?NaN:(admNeg?-Math.abs(raw):Math.abs(raw))*(($("admAmt").value||"").trim().startsWith("-")&&!admNeg?-1:1);if(!id||isNaN(amt))return toast("⚠️ 사람과 금액을 확인해주세요");
   if(id===myId){me.cash+=amt;saveMe();}else{const p=players[id];if(!p)return;try{await fdb.ref("players/"+id+"/cash").set((p.cash||0)+amt);}catch(e){return toast("지급 실패");}}
