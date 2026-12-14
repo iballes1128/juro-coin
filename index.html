@@ -281,7 +281,7 @@ body.evIn #evRot.on{display:flex}
   </section>
   <section class="sec" id="s-bank"></section>
   <section class="sec" id="s-rank">
-    <div class="tabs2" id="rankTabs"><button data-k="rich" class="on">💰 부자</button><button data-k="profit">📈 수익률</button><button data-k="att">⭐ 레벨</button><button data-k="fish">🎣 낚시</button><button data-k="enh">⚒️ 강화</button><button data-k="hof">🐋 명예</button></div>
+    <div class="tabs2" id="rankTabs"><button data-k="rich" class="on">💰 부자</button><button data-k="profit">📈 수익률</button><button data-k="att">⭐ 레벨</button><button data-k="fish">🎣 낚시</button><button data-k="ach">🏅 업적</button><button data-k="enh">⚒️ 강화</button><button data-k="hof">🐋 명예</button></div>
     <div class="chips" id="profitChips"></div>
     <div id="rankList"></div>
   </section>
@@ -921,6 +921,7 @@ function renderRank(){const all=anonAll({...players,...(me&&myId?{[myId]:me}:{})
       if(!(cost>0))continue;const pf=ev-cost,r=parseFloat((pf/cost*100).toFixed(1));
       list.push({id,name:p.name,v:r,sub:(profitCoin==="전체"?per.join(", "):per[0])+", "+(pf>=0?"+":"")+formatMoneyReadable(pf),vs:(r>=0?"+":"")+r+"%",cls:r>=0?"up":"down"});}
     list.sort((a,b)=>b.v-a.v);}
+  else if(rankKey==="ach"){const tot=ACH.filter(a=>a.g!=="pet"||petOpenVis()).reduce((n,a)=>n+a.tiers.length,0);list=Object.entries(all).map(([id,p])=>{const has=(p&&p.ach)||{};let n=0;for(const a of ACH){if(a.g==="pet"&&!petOpenVis())continue;for(let i=0;i<a.tiers.length;i++)if(has[achId(a.k,i)])n++;}return {id,name:p.name,v:n,sub:"전체 "+tot+"개 중 "+(tot?(n/tot*100).toFixed(1):0)+"%",vs:n+"개"};}).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);}
   else list=Object.entries(all).map(([id,p])=>({id,name:p.name,v:lvScore(p),sub:"누적 경험치 "+expOf(p).toLocaleString()+(p.lastAtt===todayKey()?", 오늘 출석 ✅":""),vs:"Lv."+lvOf(p)})).sort((a,b)=>b.v-a.v);
   if(!list.length){L.innerHTML='<div class="muted">'+(rankKey==="profit"?(profitCoin==="전체"?"코인을 보유한 사람이 없어요.":profitCoin+"을(를) 보유한 사람이 없어요."):"아직 기록이 없어요.")+'</div>';return;}
   L.innerHTML=list.slice(0,30).map((x,i)=>`<div class="rk${x.id===myId?' me':''}" data-bt="${x.id}" style="cursor:pointer"><div class="n ${i===0?'g':i===1?'s':i===2?'b':''}">${i===0?'👑':i===1?'🥈':i===2?'🥉':i+1}</div><div class="w"><b>${esc(x.name||'이름없음')}</b><small>${esc(x.sub)}</small></div><div class="v ${x.cls||''}">${x.vs}</div></div>`).join("");}
