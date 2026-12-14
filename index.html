@@ -471,7 +471,7 @@ const NEWCOINS=["테더골드","플라즈마","페페","아이리스"];
 /* 신규 상장 시각 (그 전엔 상장 예정) */const LIST_T={"아이리스":Date.parse("2026-11-25T07:36:00Z")};
 const K_V2_T=Date.parse("2026-11-24T12:25:00Z"),K_V3_T=Date.parse("2026-11-24T14:10:00Z"),K_V4_T=Date.parse("2026-11-25T02:10:00Z"),K_V5_T=Date.parse("2026-11-25T03:00:00Z");/* v5: 가끔 큰 출렁임(점프, 짧은 파동) *//* v4: 변동폭 소폭 확대 */const TICK=10000,RELIST=2160,MANUAL=60000,START_CASH=10000000,RELIST_MS=RELIST*TICK;
 /* 11/25 15:57(KST)부터 1초마다 시세 갱신 (그 전 기록은 10초 틱 그대로) */
-const FAST_T=Date.parse("2026-11-25T06:57:00Z"),FTICK=1000,ENG_V=12,APP_V=23;
+const FAST_T=Date.parse("2026-11-25T06:57:00Z"),FTICK=1000,ENG_V=12,APP_V=24;
 /* 11/27 11:50(KST)부터 v14: 바닥 근처에서 폭락, 하락 국면이 덜 나옴 (상폐 확률 살짝 감소, 그 전 가격 기록은 그대로) */const F14_T=Date.parse("2026-11-27T02:50:00Z");let K14=0;
 /* 11/25 19:15(KST)부터 v13: 등락폭 20% 확대 (단타용, 그 전 가격 기록은 그대로) */const F13_T=Date.parse("2026-11-25T10:15:00Z");let K13=0;const VOL13=1.2;
 /* 11/25 17:22(KST)부터 v10 방식으로 되돌림 (지그재그 해제) */const F12_T=Date.parse("2026-11-25T08:22:00Z");let K12=0;
