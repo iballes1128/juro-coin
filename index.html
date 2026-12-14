@@ -303,7 +303,6 @@ body.evIn #evRot.on{display:flex}
       <select id="admUser"></select>
       <div class="l"><button class="a" id="admSign" style="flex:none;width:52px">＋ 지급</button><input id="admAmt" inputmode="numeric" placeholder="금액(원)"><button class="a" id="admGive" style="flex:none;width:64px">지급</button></div>
       <div class="l" style="margin-top:6px"><select id="admGK" style="flex:1.25"><optgroup label="── 치장 ──"><option value="acc">🎀 악세사리</option><option value="aura">✨ 오라</option><option value="wing">🪽 날개</option><option value="plate">🏷️ 명찰</option><option value="skin">🧑 스킨</option></optgroup><optgroup label="── 탈것 ──"><option value="moto">🏍️ 오토바이</option><option value="boat">🚤 보트</option></optgroup><optgroup label="── 아이템 ──"><option value="egg1">🥚 일반 알</option><option value="egg2">✨ 고급 알</option><option value="eggw">❄️ 눈꽃 알</option><option value="auto">🤖 자동낚시권</option><option value="hatch1">⏩ 일반가속권</option><option value="hatch">⏩ 고급가속권</option><option value="hatch3">⏩ 최고급가속권</option><option value="esn">🏆 최고급 강화권</option><option value="esr">🧿 최고급 복구권</option><option value="rrs">🎲 스텟재설정권</option><option value="rra">🔮 능력재설정권</option><option value="pent">🎟️ 우리 이용권</option><option value="fdn">🍖 일반 먹이</option><option value="fdh">🍗 고급 먹이</option><option value="fdm">🥩 최고급 먹이</option></optgroup></select><select id="admGI" style="flex:1.75"></select><button class="a" id="admGrant" style="flex:none;width:64px">🎁 지급</button></div>
-      <div class="l"><button class="a" id="admOfRestore" style="flex:1">🏢 선택한 사람에게 기본 사무실 다시 지급</button></div>
     </div>
     <div class="card" data-ag="give"><h3>🎒 선착순 보따리</h3>
       <div style="font-size:11px;color:var(--sub);margin-bottom:3px">선착순 인원</div><input id="bdAdmN" inputmode="numeric" value="1" style="width:100%;margin-bottom:8px">
@@ -7426,9 +7425,6 @@ function fWhere(){try{if(ofIn)return"";const v=id=>{const d=document.getElementB
 const ofWhLabel=o=>o.fo?"🏢 컴퍼니":(OF_WH_L[o.wh]||"📈 코인");
 
 /* 관리자: 사무실이 사라진 사람에게 기본 사무실을 다시 지급 */
-{const b=document.getElementById("admOfRestore");if(b)b.onclick=async()=>{const id=$("admUser").value;if(!id)return toast("⚠️ 사람을 먼저 골라 주세요");if(!isOwner||!fdb)return;const p=id===myId?me:players[id];if(!p)return toast("사람을 찾을 수 없어요");if(p.of)return toast("이미 사무실이 있어요");
-  const t=ofNow(),of={lv:1,fl:"",wl:"0",it:ofStarter(),nu:5,inv:{},em:[],bx:{a:0,t},rt:t};
-  try{if(id===myId){me.of=of;saveMe();}else await fdb.ref("players/"+id+"/of").set(of);toast("🏢 기본 사무실을 다시 지급했어요\n(가구, 직원은 필요하면 현금으로 보상해 주세요)");}catch(e){toast("복구 실패 ("+((e&&e.code)||"?")+")");}};}
 
 /*OFFICE_END*/
 const btDone=id=>{const b=battles[id];return !!(b&&b.pd&&b.pd[myId])||(me.bdone||[]).includes(id);};
