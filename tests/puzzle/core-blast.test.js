@@ -119,13 +119,12 @@ test("rainbowTargets 순서가 거리순, 무지개+줄이면 conv hv", () => {
   assert.deepStrictEqual(all[0], [1, 1]);
   // null = 가장 많은 펫(0)
   assert.strictEqual(PZ.rainbowTargets(B, null, [0, 0]).length, 14);
-  const B2 = mk(["6h"]);
-  const r = PZ.blast(B2, [[0, 0]], null);
-  assert.deepStrictEqual(r.pend, [{ k: "r", r: 0, c: 0, tt: null }]);
-  assert.strictEqual(PZ.rainbowConv("h"), "hv");
-  assert.strictEqual(PZ.rainbowConv("v"), "hv");
-  assert.strictEqual(PZ.rainbowConv("b"), "b");
-  assert.strictEqual(PZ.rainbowConv("w"), "w");
+  const B2 = mk(full(4, "0"));
+  assert.deepStrictEqual(PZ.comboCells(B2, "r", "h", 1, 1), { cells: [], pend: [{ k: "r", r: 1, c: 1, tt: null, conv: "hv" }] });
+  assert.deepStrictEqual(PZ.comboCells(B2, "v", "r", 1, 1).pend[0].conv, "hv");
+  assert.strictEqual(PZ.comboCells(B2, "r", "b", 1, 1).pend[0].conv, "b");
+  assert.strictEqual(PZ.comboCells(B2, "w", "r", 1, 1).pend[0].conv, "w");
+  assert.deepStrictEqual(PZ.comboCells(B2, "r", "r", 1, 1), { cells: [], pend: [{ k: "r", r: 1, c: 1, tt: "all" }] });
 });
 
 test("wingTarget이 남은 목표 펫을 고름(시드 고정)", () => {
@@ -147,4 +146,12 @@ test("wingTarget이 남은 목표 펫을 고름(시드 고정)", () => {
   assert.deepStrictEqual(a, b);
   assert.ok(a);
   assert.strictEqual(PZ.wingTarget(mk(["f"]), [0, 0], [], PZ.mulberry32(1)), null);
+});
+
+test("blast는 파도 순서: 줄 폭탄 기점이 먼 칸보다 먼저", () => {
+  const B = mk(["0120345"]);
+  B.tile[0][3] = { id: 90, t: 7, sp: "h", chain: 0 };
+  const k = PZ.blast(B, [[0, 3]], null).killed.map(T => T.c);
+  assert.strictEqual(k.length, 7);
+  assert.strictEqual(k[0], 3);
 });

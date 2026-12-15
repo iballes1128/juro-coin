@@ -189,7 +189,7 @@
     const seen = new Set(), boxSeen = new Set();
     const q = cells.slice();
     while (q.length) {
-      const [r, c] = q.pop();
+      const [r, c] = q.shift();
       if (!live(B, r, c)) continue;
       if (B.box[r][c]) {
         const k = r + "," + c;
@@ -237,6 +237,11 @@
   function comboCells(B, spA, spB, r, c) {
     const isL = x => x === "h" || x === "v";
     const L = [], pend = [];
+    if (spA === "r" || spB === "r") {
+      if (spA === "r" && spB === "r") return { cells: [], pend: [{ k: "r", r, c, tt: "all" }] };
+      const o = spA === "r" ? spB : spA;
+      return { cells: [], pend: [{ k: "r", r, c, tt: null, conv: rainbowConv(o) }] };
+    }
     const cross = () => ORTHO.forEach(([a, b]) => L.push([r + a, c + b]));
     if (isL(spA) && isL(spB)) {
       for (let i = 0; i < B.W; i++) L.push([r, i]);
