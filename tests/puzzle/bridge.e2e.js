@@ -32,7 +32,7 @@ const URL = process.argv[2] || process.env.SITE || "http://127.0.0.1:8080/index.
       };
     });
     ok(r.pzh === "object", "window.PZH exists", r);
-    ok(r.keys === "grant,me,myId,now,petLib,players,rew,save", "PZH has the agreed shape", r.keys);
+    ok(r.keys === "close,grant,me,myId,now,petLib,players,rew,save", "PZH has the agreed shape", r.keys);
     ok(r.petLib === "function", "typeof PZH.petLib === 'function'");
     ok(r.libDraw === "function" && !r.libErr, "PZH.petLib() returns a library with draw()", r);
     ok(r.rew === "object" && r.now === "number", "PZH.rew()/now() work", r);

@@ -18,6 +18,8 @@ button{font-family:inherit;cursor:pointer}
 .pill{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:5px 11px;font-size:13px;color:#fff;white-space:nowrap}
 .pill small{opacity:.75;font-size:11px}
 button.pill{font-weight:800}
+#pzClose{padding:5px 10px;font-size:14px}
+@media (max-width:359px){#mapHd{padding-left:8px;padding-right:8px;gap:4px}#mapHd>b{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis}.pills{gap:4px}.pill{padding:5px 7px}}
 .ban{position:absolute;left:50%;transform:translateX(-50%);z-index:2;padding:7px 18px 8px;border-radius:14px;color:#2a1a3a;font-weight:900;font-size:15px;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.25);text-align:center;line-height:1.2}
 .ban small{display:block;font-size:10.5px;opacity:.75}
 .node{position:absolute;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;border:0;color:#fff;cursor:pointer;z-index:1}
@@ -125,7 +127,7 @@ button.pill{font-weight:800}
 .btn.g{background:rgba(255,255,255,.12);color:#fff}
 </style></head><body>
 <div id="notice">주로월드에서 열어주세요</div>
-<div class="scr" id="map"><div id="mapHd"><b>🧩 펫 퍼즐</b><div class="pills"><button class="pill" id="hBar">❤️ <b id="hN">30</b> <small id="hT">가득</small></button><span class="pill" id="gemP">💎 0</span><span class="pill" id="mapStars">⭐ 0</span></div></div><div id="mapIn"></div></div>
+<div class="scr" id="map"><div id="mapHd"><b>🧩 펫 퍼즐</b><div class="pills"><button class="pill" id="hBar">❤️ <b id="hN">30</b> <small id="hT">가득</small></button><span class="pill" id="gemP">💎 0</span><span class="pill" id="mapStars">⭐ 0</span><button class="pill" id="pzClose" aria-label="닫기" title="주로월드로 돌아가기">✕</button></div></div><div id="mapIn"></div></div>
 <div class="scr" id="game"><div class="wrap">
   <div class="hd"><button class="back" id="bBack" hidden>← 지도</button><b style="font-size:17px" id="stT">스테이지</b><span id="zn" hidden></span></div>
   <div class="top"><div class="box" id="mvBox"><small>남은 이동</small><b id="mv">0</b></div><div class="box" id="goals"></div></div>
@@ -156,6 +158,8 @@ button.pill{font-weight:800}
   const m = H && H.me && H.me();
   if (!H || !m || !m._loaded) { document.getElementById("notice").style.display = "flex"; return; }
   window.PZH = H;
+  /* ✕: 주로월드에게 이 창을 닫아 달라고 한다 (PZH.close → index.html pzClose) */
+  document.getElementById("pzClose").onclick = () => { try { if (H.close) H.close(); } catch (e) { console.error(e); } };
   let data;
   try {
     const res = await fetch("puzzle/stages.json", { cache: "no-cache" });

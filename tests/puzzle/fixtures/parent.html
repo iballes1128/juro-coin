@@ -8,7 +8,7 @@
 <script>
 /* 주로월드(index.html)의 window.PZH 와 같은 모양 */
 const me = { _loaded: true, name: "시험", pets: [{ u: "p1", k: "uni" }], petOn: "p1", pz: { it: { hammer: 2, plus5: 1 } } };
-let srvOff = 0, saves = 0, grants = [];
+let srvOff = 0, saves = 0, grants = [], closes = 0;
 const MY_ID = "me1";
 /* 나(me1)도 players 안에 있다: 지도는 나를 빼야 한다 */
 const players = { me1: { name: "시험", pz: { top: 50 } }, f1: { name: "친구", pz: { top: 13 } }, f2: { name: "달님", pz: { top: 0 } }, f3: { name: "기록없음" } };
@@ -27,6 +27,7 @@ window.PZH = {
   myId: () => MY_ID,
   rew: () => PZ_REW,
   petLib: () => (typeof PET_LIB_MAKE === "function" ? PET_LIB_MAKE : stubLib)(),
+  close: () => { closes++; },
 };
 const q = location.search || "";
 document.write('<iframe id="pz" src="../../../puzzle.html' + q + '"></iframe>');

@@ -1,0 +1,285 @@
+/* 펫 퍼즐 x 주로월드 실제 서버(에뮬레이터) e2e.
+   준비 (env.md): 에뮬레이터(database, auth) + 시험 사이트(mksite.py로 만든 site/, puzzle.html, puzzle/ 포함)를 띄우고 DB를 비운다.
+   실행: node tests/puzzle/live.e2e.js   (scratchpad/rt/puzzle_e2e.js 와 같은 파일. DB를 비우고 시작한다)
+   바꿀 수 있는 값 (환경 변수):
+     SITE  시험 사이트 주소       (기본 http://127.0.0.1:8080)
+     DB    RTDB 에뮬레이터 주소    (기본 http://127.0.0.1:9000)
+     NS    RTDB 이름              (기본 demo-juro-default-rtdb)
+     AUTH  Auth 에뮬레이터 주소    (기본 http://127.0.0.1:9099)
+     RULES 규칙 파일              (기본 저장소의 database.rules.json)
+     SHOT  스크린샷 폴더           (기본 /tmp/claude-0/s/793283031848/scratchpad/pz9)
+   덮는 것 (task-9 Step 1):
+     - standalone shows notice: puzzle.html을 바로 열거나 로그인 전 주로월드 안에서 열면 안내만, pz 저장 없음
+     - 주로월드 로그인 → 🧩 펫 퍼즐 → 스테이지 1 하트 30→29 → 성공 → DB players/<id>/pz/st/1
+     - 닫기(✕)와 뒤로가기로 닫힘
+     - 친구 칩: pz.top이 있는 다른 계정이 지도에 보임
+     - 두 기기(같은 계정)에서 다른 스테이지를 깨고 저장 → 둘 다 남고 보석 합산
+     - 관리자 "⚙️ 숫자 바로 바꾸기" PZ_REW~gem=7 → 다음 성공 보석 7 (+ 별 보석) */
+const { chromium } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+
+const SITE = (process.env.SITE || "http://127.0.0.1:8080").replace(/\/$/, "");
+const DB = (process.env.DB || "http://127.0.0.1:9000").replace(/\/$/, "");
+const NS = process.env.NS || "demo-juro-default-rtdb";
+const AUTH = (process.env.AUTH || "http://127.0.0.1:9099").replace(/\/$/, "");
+const RULES = process.env.RULES || (fs.existsSync(path.resolve(__dirname, "../../database.rules.json")) ? path.resolve(__dirname, "../../database.rules.json") : "/home/user/juro-coin/database.rules.json");
+const SHOT = process.env.SHOT || "/tmp/claude-0/s/793283031848/scratchpad/pz9";
+fs.mkdirSync(SHOT, { recursive: true });
+/* 이 시험은 DB를 통째로 비운다: 에뮬레이터(내 컴퓨터) 주소가 아니면 아무것도 하지 않는다 */
+if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(DB) || !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(AUTH)) { console.log("❌ DB/AUTH must be a local emulator: " + DB + " " + AUTH); process.exit(1); }
+
+const HD = { Authorization: "Bearer owner" };
+const dbGet = async p => (await fetch(`${DB}/${p}.json?ns=${NS}`, { headers: HD })).json();
+const dbPut = async (p, v) => { const r = await fetch(`${DB}/${p}.json?ns=${NS}`, { method: "PUT", headers: HD, body: JSON.stringify(v) }); if (!r.ok) throw new Error("PUT " + p + " " + r.status); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let pass = 0, fail = 0;
+function ok(cond, name, extra) {
+  if (cond) { pass++; console.log("✅ " + name); }
+  else { fail++; console.log("❌ " + name + (extra !== undefined ? " -> " + JSON.stringify(extra) : "")); }
+}
+async function until(fn, ms = 10000, step = 200) {
+  const t0 = Date.now(); let v;
+  while (Date.now() - t0 < ms) { try { v = await fn(); if (v) return v; } catch (e) { } await sleep(step); }
+  return v;
+}
+
+const HOOK = `
+(() => { let fb;
+  Object.defineProperty(window, 'firebase', { configurable: true, get(){ return fb; }, set(v){ fb = v;
+    if (v && v.initializeApp && !v.__hooked) { v.__hooked = 1; const orig = v.initializeApp.bind(v);
+      v.initializeApp = (cfg, ...a) => { const app = orig({ ...cfg, projectId: 'demo-juro', databaseURL: '${DB}/?ns=${NS}' }, ...a);
+        try { v.auth().useEmulator('${AUTH}', { disableWarnings: true }); } catch (e) {}
+        return app; }; } } });
+  window.prompt = (msg, def) => { window.__prompts = (window.__prompts || []).concat([msg]); return window.__promptAnswer !== undefined ? window.__promptAnswer : def || null; };
+  window.alert = m => { window.__alerts = (window.__alerts || []).concat([m]); };
+})();`;
+
+const fbCache = {};
+async function newCtx(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 860 } });
+  await ctx.addInitScript(HOOK);
+  await ctx.route(/^https:\/\//, r => r.abort());
+  /* firebase compat 파일은 시험 사이트에 있는 것을 준다 */
+  await ctx.route(/gstatic\.com\/firebasejs\/[^/]+\/(firebase-[a-z]+-compat\.js)/, async route => {
+    const f = route.request().url().match(/(firebase-[a-z]+-compat\.js)/)[1];
+    if (!fbCache[f]) fbCache[f] = await (await fetch(`${SITE}/${f}`)).text();
+    route.fulfill({ body: fbCache[f], contentType: "text/javascript" });
+  });
+  return ctx;
+}
+async function open(ctx, page = "index.html") {
+  const p = await ctx.newPage();
+  p.__errs = [];
+  p.on("pageerror", e => p.__errs.push(e.message));
+  await p.goto(`${SITE}/${page}`, { waitUntil: "domcontentloaded" });
+  return p;
+}
+const loaded = p => p.evaluate(() => !!(typeof me !== "undefined" && me && me._loaded)).catch(() => false);
+async function signup(p, name, pin) {
+  await p.waitForSelector("#auName", { timeout: 30000 });
+  await p.click("#auNew"); await p.fill("#auName", name); await p.fill("#auPin", pin);
+  await p.click("#auC1"); await p.fill("#auCp", "9999"); await p.click("#auOk");
+  await until(() => loaded(p), 30000);
+  await sleep(2500);
+}
+async function login(browser, name, pin) {
+  const ctx = await newCtx(browser); const p = await open(ctx);
+  await p.waitForSelector("#auName", { timeout: 30000 });
+  if (await p.$("#auLog")) await p.click("#auLog");
+  await p.fill("#auName", name); await p.fill("#auPin", pin);
+  await Promise.all([p.waitForNavigation({ timeout: 15000 }).catch(() => { }), p.click("#auOk")]);
+  await until(() => loaded(p), 30000);
+  await sleep(2500);
+  return { ctx, p };
+}
+/* 다른 창(비밀번호, 출석 등)이 있어도 메뉴 버튼은 DOM으로 누른다 */
+async function openPuzzle(p) {
+  await p.evaluate(() => document.getElementById("pzDock").click());
+  await p.waitForSelector("#pzOv iframe", { timeout: 5000 });
+  const fr = await (await p.$("#pzOv iframe")).contentFrame();
+  await fr.waitForFunction(() => window.PZMap && PZMap.ready === true, null, { timeout: 15000 });
+  return fr;
+}
+async function startStage(fr, k) {
+  await fr.evaluate(k => PZMap.open(k), k);
+  await fr.waitForSelector("#pzGo", { timeout: 5000 });
+  await fr.click("#pzGo");
+  await fr.waitForFunction(k => window.Play && Play.G && Play.G.def.id === k, k, { timeout: 8000 });
+}
+/* 진짜로 시작한 판(Play.G)을 성공으로 끝낸다 (애니메이션으로 끝까지 두지 않는다) */
+const winStage = (fr, stars) => fr.evaluate(s => { const G = Play.G; Play.onEnd("win", s, G); return G.def.id; }, stars);
+const pzOf = id => dbGet(`players/${id}/pz`);
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    /* 0. 빈 DB + 저장소 규칙 */
+    await dbPut("", null);
+    { const r = await fetch(`${DB}/.settings/rules.json?ns=${NS}`, { method: "PUT", headers: HD, body: fs.readFileSync(RULES, "utf8") }); ok(r.ok, "repo rules loaded into emulator", r.status); }
+
+    /* 1. standalone shows notice */
+    {
+      const ctx = await newCtx(browser);
+      const p = await open(ctx, "puzzle.html");
+      await sleep(1500);
+      const s = await p.evaluate(() => ({
+        notice: getComputedStyle(document.getElementById("notice")).display !== "none",
+        text: document.getElementById("notice").textContent.trim(),
+        map: document.getElementById("map").classList.contains("on"),
+        game: document.getElementById("game").classList.contains("on"),
+        ready: !!(window.PZMap && PZMap.ready),
+      }));
+      ok(s.notice && s.text === "주로월드에서 열어주세요" && !s.map && !s.game && !s.ready, "standalone shows notice (puzzle.html opened directly)", s);
+      await p.screenshot({ path: SHOT + "/standalone.png" });
+      /* 주로월드 안이지만 아직 로그인 전 (me._loaded 없음): 메뉴는 막고, 억지로 iframe을 넣어도 안내만 */
+      const q = await open(ctx);
+      await q.waitForSelector("#auName", { timeout: 30000 });
+      const pre = await q.evaluate(() => { const b = document.getElementById("pzDock"); if (!b) return { btn: false }; b.click(); return { btn: true, ov: !!document.getElementById("pzOv") }; });
+      ok(pre.btn && !pre.ov, "before login: 펫 퍼즐 button does not open the overlay", pre);
+      await q.evaluate(() => { const f = document.createElement("iframe"); f.id = "pzRaw"; f.src = "puzzle.html"; f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:200000;border:0"; document.body.append(f); });
+      const rf = await (await q.waitForSelector("#pzRaw")).contentFrame();
+      await rf.waitForLoadState("load"); await sleep(1000);
+      const s2 = await rf.evaluate(() => ({ notice: getComputedStyle(document.getElementById("notice")).display !== "none", ready: !!(window.PZMap && PZMap.ready) }));
+      ok(s2.notice && !s2.ready, "inside 주로월드 before login: notice only", s2);
+      const pl = await dbGet("players") || {};
+      ok(!Object.values(pl).some(x => x && x.pz), "standalone: nothing saved to any players/*/pz", Object.keys(pl));
+      await ctx.close();
+    }
+
+    /* 2. 친구 계정 (pz.top 13 → 14번 칸에 칩) */
+    const ctxF = await newCtx(browser);
+    const pf = await open(ctxF);
+    await signup(pf, "퍼즐친구", "135135");
+    const fid = await pf.evaluate(() => myId);
+    await pf.evaluate(() => { me.pz = { top: 13, st: { 1: 3 } }; saveMe(); });
+    ok((await until(async () => ((await pzOf(fid)) || {}).top === 13)) , "friend account saved pz.top=13 to DB");
+
+    /* 3. 주로월드 로그인 → 메뉴 → 펫 퍼즐 */
+    const ctxA = await newCtx(browser);
+    const pa = await open(ctxA);
+    await signup(pa, "퍼즐러", "246810");
+    const id = await pa.evaluate(() => myId);
+    ok(!!id && await loaded(pa), "player A signed up and loaded", id);
+    await pa.evaluate(() => { const b = document.getElementById("spBg"); if (b) b.remove(); });
+    const btn = await pa.evaluate(() => { const b = document.getElementById("pzDock"); if (!b) return null; const r = b.getBoundingClientRect(); return { txt: b.textContent, vis: r.width > 0 && r.height > 0 && getComputedStyle(b).display !== "none", inDock: !!b.closest("#dock") }; });
+    ok(btn && btn.inDock && btn.vis && /🧩/.test(btn.txt) && /펫\s*퍼즐/.test(btn.txt), "🧩 펫 퍼즐 button is in the menu dock", btn);
+    await pa.evaluate(() => { const b = document.getElementById("pzDock"); b.style.outline = "3px solid #ff9ad5"; });
+    await pa.screenshot({ path: SHOT + "/menu-button.png" });
+    await pa.evaluate(() => { document.getElementById("pzDock").style.outline = ""; });
+    await pa.evaluate(() => { window.__noReload = 1; });
+    let fr = await openPuzzle(pa);
+    const ov = await pa.evaluate(() => { const o = document.getElementById("pzOv"), f = o && o.querySelector("iframe"); const cs = o && getComputedStyle(o); return { src: f && f.getAttribute("src"), build: typeof PZ_BUILD !== "undefined" ? PZ_BUILD : null, full: o && cs.position === "fixed" && o.offsetWidth >= innerWidth - 1 && o.offsetHeight >= innerHeight - 1, z: cs && +cs.zIndex, st: history.state }; });
+    ok(ov.src === "puzzle.html?v=" + ov.build && !!ov.build, "overlay iframe src is puzzle.html?v=${PZ_BUILD}", ov);
+    ok(ov.full && ov.z >= 100000, "overlay is full-screen on top (like raid)", ov);
+    ok(ov.st && ov.st.pz, "opening pushes a history entry for back", ov.st);
+    ok(await fr.evaluate(() => document.getElementById("map").classList.contains("on") && getComputedStyle(document.getElementById("notice")).display === "none"), "puzzle map shown inside 주로월드 (no notice)");
+    ok((await fr.textContent("#hN")).trim() === "30", "hearts start at 30", await fr.textContent("#hN"));
+    const chip = await fr.evaluate(() => [...document.querySelectorAll('.fr[data-k="14"]')].map(e => e.textContent));
+    ok(chip.some(t => /퍼즐친구/.test(t)), "friend chip from real players data at stage 14", chip);
+    ok(await fr.evaluate(() => ![...document.querySelectorAll(".fr")].some(e => /퍼즐러/.test(e.textContent))), "my own name is not a friend chip");
+    await pa.screenshot({ path: SHOT + "/map-in-juro.png" });
+    await fr.evaluate(() => PZMap.scrollTo(14)); await sleep(300);
+    await pa.screenshot({ path: SHOT + "/map-friend-chip.png" });
+
+    /* 4. 스테이지 1: 하트 30→29, 성공 → DB */
+    await startStage(fr, 1);
+    ok(await fr.evaluate(() => PZM.hearts(PZH.me().pz, PZH.now()).n) === 29, "start stage 1: hearts 30 -> 29");
+    const full1 = await until(async () => { const z = await pzOf(id); return z && z.full; });
+    ok(full1 > Date.now() + 200000, "heart use saved to DB (pz.full ~ now+5min)", full1);
+    await winStage(fr, 3);
+    const z1 = await until(async () => { const z = await pzOf(id); return z && z.st && z.st[1] === 3 && z; });
+    ok(z1 && z1.st[1] === 3, "DB players/<id>/pz/st/1 === 3", z1);
+    ok(z1 && z1.top === 1 && z1.gem === 9, "DB pz.top 1, pz.gem 9 (3 + 3x2)", z1 && { top: z1.top, gem: z1.gem });
+    await sleep(500);
+    ok(/스테이지 1 성공/.test(await fr.textContent("#ovc")), "win popup shown");
+    await fr.evaluate(() => document.getElementById("ov").style.display = "none");
+    ok((await fr.textContent("#hN")).trim() === "29", "map heart bar shows 29", await fr.textContent("#hN"));
+
+    /* 5. 닫기 ✕ 와 뒤로가기 */
+    ok(await fr.evaluate(() => { const b = document.getElementById("pzClose"); return !!b && !!b.closest("#mapHd"); }), "map header has a ✕ close button");
+    await fr.click("#pzClose");
+    await until(() => pa.evaluate(() => !document.getElementById("pzOv")), 3000);
+    ok(await pa.evaluate(() => !document.getElementById("pzOv")), "✕ closes the puzzle overlay");
+    ok(await pa.evaluate(() => !(history.state && history.state.pz)), "✕ also pops the history entry", await pa.evaluate(() => history.state));
+    fr = await openPuzzle(pa);
+    await sleep(1500);
+    ok(await pa.evaluate(() => !!document.getElementById("pzOv")), "reopened overlay is not closed by the earlier ✕'s fallback timer");
+    await pa.goBack({ waitUntil: "commit", timeout: 3000 }).catch(() => { });
+    await until(() => pa.evaluate(() => !document.getElementById("pzOv")), 3000);
+    const bk = await pa.evaluate(() => ({ ov: !!document.getElementById("pzOv"), url: location.pathname, same: window.__noReload === 1, me: !!(me && me._loaded) }));
+    ok(!bk.ov && /index\.html$/.test(bk.url) && bk.same && bk.me, "browser back closes the overlay and stays in 주로월드 (no reload)", bk);
+    fr = await openPuzzle(pa);
+    ok((await fr.textContent("#hN")).trim() === "29", "reopened puzzle keeps hearts 29");
+
+    /* 6. 스테이지 2를 별 1개로 (나중에 다른 기기가 별을 올린다) */
+    await startStage(fr, 2);
+    await winStage(fr, 1);
+    const z2 = await until(async () => { const z = await pzOf(id); return z && z.st && z.st[2] === 1 && z; });
+    ok(z2 && z2.top === 2 && z2.gem === 14, "stage 2 with 1 star: top 2, gem 14", z2 && { st: z2.st, top: z2.top, gem: z2.gem });
+
+    /* 7. 두 기기 (같은 계정): B가 접속해 A를 끊는다. A는 끊긴 소식을 받기 전에 저장하는 경우를 흉내 낸다 */
+    const B = await login(browser, "퍼즐러", "246810");
+    if (await B.p.isVisible("#sessYes").catch(() => false)) {
+      await Promise.all([B.p.waitForNavigation({ timeout: 15000 }).catch(() => { }), B.p.click("#sessYes")]);
+      await until(() => loaded(B.p), 30000); await sleep(2500);
+    }
+    ok(await B.p.evaluate(() => myId) === id && await B.p.evaluate(() => !sessBlocked), "device B logged into the same account and is active");
+    ok(await until(() => pa.evaluate(() => sessBlocked === true), 8000), "device A was told another device connected");
+    await pa.evaluate(() => { sessBlocked = false; }); // A의 끊김 소식이 늦게 온 경우: A도 저장한다
+    const frB = await openPuzzle(B.p);
+    ok((await frB.textContent("#hN")).trim() === "28" || (await frB.textContent("#hN")).trim() === "29", "device B sees the saved hearts", await frB.textContent("#hN"));
+    /* B: 스테이지 2 별 1 → 3 (+4 보석) */
+    await startStage(frB, 2);
+    await winStage(frB, 3);
+    await until(async () => { const z = await pzOf(id); return z && z.st && z.st[2] === 3; });
+    /* A (예전 상태): 스테이지 3 처음 깨기 (+9 보석) */
+    const aSt = await pa.evaluate(() => ({ ov: !!document.getElementById("pzOv"), same: window.__noReload === 1, url: location.href, loaded: !!(me && me._loaded), sess: document.getElementById("sessMod").style.display }));
+    ok(aSt.ov && aSt.same && aSt.loaded, "device A still has the puzzle open (no reload)", aSt);
+    await startStage(fr, 3);
+    await winStage(fr, 3);
+    const z3 = await until(async () => { const z = await pzOf(id); return z && z.st && z.st[2] === 3 && z.st[3] === 3 && z; }, 15000);
+    ok(z3 && z3.st[1] === 3 && z3.st[2] === 3 && z3.st[3] === 3, "two devices: both stage results kept (st 1,2,3 = 3★)", z3 && z3.st);
+    ok(z3 && z3.top === 3, "two devices: top is the larger (3)", z3 && z3.top);
+    ok(z3 && z3.gem === 14 + 4 + 9, "two devices: gems added (14 + 4 + 9 = 27)", z3 && z3.gem);
+    ok(await until(() => pa.evaluate(() => me.pz && me.pz.st && me.pz.st[2] === 3 && me.pz.gem === 27), 5000), "device A merged the other device's save into its own state (conflict path)");
+
+    /* 8. 관리자: ⚙️ 숫자 바로 바꾸기 PZ_REW~gem = 7 */
+    const ctxC = await newCtx(browser);
+    const pc = await open(ctxC);
+    await signup(pc, "관리자씨", "999111");
+    const uid = await pc.evaluate(() => myUid);
+    await dbPut("admins/" + uid, true);
+    await pc.reload(); await until(() => loaded(pc), 30000); await sleep(3000);
+    ok(await pc.evaluate(() => isOwner === true), "admin account is owner");
+    const opt = await pc.evaluate(() => { tuneUi(); return [...document.getElementById("tnKey").options].map(o => o.value).filter(v => /^PZ_REW~/.test(v)); });
+    ok(opt.includes("PZ_REW~gem") && opt.includes("PZ_REW~star"), "⚙️ 숫자 바로 바꾸기 lists PZ_REW leaves", opt);
+    await pc.evaluate(() => { const S = document.getElementById("tnKey"); S.value = "PZ_REW~gem"; document.getElementById("tnVal").value = "7"; document.getElementById("tnSet").click(); });
+    ok(await until(async () => (await dbGet("market/tune/PZ_REW~gem")) === 7), "tune saved to market/tune/PZ_REW~gem = 7");
+    ok(await until(() => frB.evaluate(() => PZH.rew().gem === 7), 8000), "puzzle (device B) sees PZ_REW.gem = 7 without reload");
+    const g0 = ((await pzOf(id)) || {}).gem | 0;
+    const star = await frB.evaluate(() => PZH.rew().star);
+    await frB.evaluate(() => { document.getElementById("ov").style.display = "none"; });
+    await startStage(frB, 4);
+    await winStage(frB, 1);
+    const z4 = await until(async () => { const z = await pzOf(id); return z && z.st && z.st[4] === 1 && z; });
+    const gain = z4 ? z4.gem - g0 : null;
+    ok(gain === 7 + 1 * star, `next success gives the new base gem 7 (+ 1 star x ${star})`, { g0, gem: z4 && z4.gem, gain });
+    ok(/보석\s*<b>9<\/b>/.test(await frB.evaluate(() => document.getElementById("ovc").innerHTML)), "win popup shows 💎 9", await frB.textContent("#ovc"));
+    await B.p.screenshot({ path: SHOT + "/tuned-win.png" });
+    /* 원래대로 */
+    await pc.evaluate(() => { const S = document.getElementById("tnKey"); S.value = "PZ_REW~gem"; document.getElementById("tnDel").click(); });
+    ok(await until(() => frB.evaluate(() => PZH.rew().gem === 3), 8000), "원래대로: PZ_REW.gem back to 3");
+
+    /* 오류 없음 */
+    const errs = [pa, B.p, pc, pf].flatMap(p => p.__errs);
+    ok(errs.length === 0, "no pageerror on any 주로월드 page", errs.slice(0, 5));
+    const ferr = [];
+    for (const f of [fr, frB]) ferr.push(...await f.evaluate(() => window.__errs || []).catch(() => []));
+    ok(ferr.length === 0, "no puzzle errors (__errs)", ferr.slice(0, 5));
+  } catch (e) { fail++; console.log("❌ exception: " + (e && e.stack || e)); }
+  finally { await browser.close(); }
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})();

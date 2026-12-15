@@ -77,6 +77,12 @@ function petLibSrc() {
     ok(await fr.evaluate(() => document.querySelector('.node[data-k="10"]').classList.contains("mini")), "stage 10 is a mid boss node");
     ok(await fr.evaluate(() => !!document.querySelector("#meIc")), "my pet is drawn beside the current node");
 
+    /* ✕: 지도 머리의 닫기 버튼은 주로월드에게 닫아 달라고 한다 (PZH.close) */
+    ok(await fr.evaluate(() => { const b = document.getElementById("pzClose"); return !!b && !!b.closest("#mapHd") && b.getBoundingClientRect().width > 0; }), "map header has a visible ✕ close button");
+    ok(await fr.evaluate(() => { const h = document.getElementById("mapHd"); return h.scrollWidth <= h.clientWidth + 1; }), "map header fits without overflow");
+    await fr.click("#pzClose");
+    ok(await P(() => closes) === 1, "✕ calls PZH.close() once");
+
     /* 잠긴 칸: 번호 + 자물쇠 */
     const lk = await fr.evaluate(() => { const n = document.querySelector('.node[data-k="5"]'); return { lock: n.classList.contains("lock"), txt: n.textContent }; });
     ok(lk.lock && /5/.test(lk.txt) && /🔒/.test(lk.txt), "locked node 5 shows its number and a lock", lk);
