@@ -178,5 +178,144 @@
     throw new Error("makeBoard: 시작 판을 만들지 못했어요");
   }
 
-  return { NPET, T_RAINBOW, T_ITEM, T_FRUIT, mulberry32, makeBoard, findGroups, cellsOf, specialOf, canSwap, allMoves, hasMove, isItem };
+  /* ===== 터뜨리기 ===== */
+  const ORTHO = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const live = (B, r, c) => inB(B, r, c) && B.on[r][c];
+
+  /* 칸들을 터뜨린다. 아이템은 연쇄. 무지개/날개는 pend에 쌓고 따로 처리한다.
+     ctx.petCnt[종류]에 죽은 펫 수를 더한다. 열매는 안 죽는다. */
+  function blast(B, cells, ctx) {
+    const killed = [], iceHit = [], boxHit = [], pend = [];
+    const seen = new Set(), boxSeen = new Set();
+    const q = cells.slice();
+    while (q.length) {
+      const [r, c] = q.pop();
+      if (!live(B, r, c)) continue;
+      if (B.box[r][c]) {
+        const k = r + "," + c;
+        if (!boxSeen.has(k)) { boxSeen.add(k); B.box[r][c]--; boxHit.push([r, c]); }
+        continue;
+      }
+      const T = B.tile[r][c];
+      if (!T || T.t === T_FRUIT || seen.has(T)) continue;
+      seen.add(T);
+      B.tile[r][c] = null;
+      killed.push(Object.assign({}, T, { r, c }));
+      if (T.t < NPET && ctx && ctx.petCnt) ctx.petCnt[T.t]++;
+      if (B.ice[r][c]) { B.ice[r][c]--; iceHit.push([r, c]); }
+      if (T.t === T_RAINBOW) pend.push({ k: "r", r, c, tt: null });
+      else if (T.t === T_ITEM) {
+        if (T.sp === "h") for (let i = 0; i < B.W; i++) q.push([r, i]);
+        else if (T.sp === "v") for (let i = 0; i < B.H; i++) q.push([i, c]);
+        else if (T.sp === "b") for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) q.push([r + a, c + b]);
+        else if (T.sp === "w") { ORTHO.forEach(([a, b]) => q.push([r + a, c + b])); pend.push({ k: "w", r, c }); }
+      }
+    }
+    return { killed, ice: iceHit, box: boxHit, pend };
+  }
+
+  /* 맞춘 칸 옆의 상자 칸 (칸당 1번) */
+  function matchSide(B, cells) {
+    const seen = new Set(), out = [];
+    cells.forEach(([r, c]) => ORTHO.forEach(([a, b]) => {
+      const rr = r + a, cc = c + b, k = rr + "," + cc;
+      if (live(B, rr, cc) && B.box[rr][cc] && !seen.has(k)) { seen.add(k); out.push([rr, cc]); }
+    }));
+    return out;
+  }
+
+  function uniqCells(B, list) {
+    const seen = new Set(), out = [];
+    list.forEach(([r, c]) => {
+      const k = r + "," + c;
+      if (live(B, r, c) && !seen.has(k)) { seen.add(k); out.push([r, c]); }
+    });
+    return out;
+  }
+
+  /* 아이템 둘이 합쳐졌을 때 터지는 칸과 남는 pend (판 안의 켜진 칸만) */
+  function comboCells(B, spA, spB, r, c) {
+    const isL = x => x === "h" || x === "v";
+    const L = [], pend = [];
+    const cross = () => ORTHO.forEach(([a, b]) => L.push([r + a, c + b]));
+    if (isL(spA) && isL(spB)) {
+      for (let i = 0; i < B.W; i++) L.push([r, i]);
+      for (let i = 0; i < B.H; i++) L.push([i, c]);
+    } else if ((isL(spA) && spB === "b") || (isL(spB) && spA === "b")) {
+      for (let d = -1; d <= 1; d++) {
+        for (let i = 0; i < B.W; i++) L.push([r + d, i]);
+        for (let i = 0; i < B.H; i++) L.push([i, c + d]);
+      }
+    } else if (spA === "b" && spB === "b") {
+      for (let x = -2; x <= 2; x++) for (let y = -2; y <= 2; y++) L.push([r + x, c + y]);
+    } else if (spA === "w" && spB === "w") {
+      L.push([r, c]); cross();
+      pend.push({ k: "w", r, c }, { k: "w", r, c }, { k: "w", r, c });
+    } else if (spA === "w" || spB === "w") {
+      L.push([r, c]); cross();
+      pend.push({ k: "w", r, c, carry: spA === "w" ? spB : spA });
+    }
+    return { cells: uniqCells(B, L), pend };
+  }
+
+  /* 무지개+아이템일 때 펫을 바꿀 아이템 종류 */
+  function rainbowConv(sp) { return sp === "h" || sp === "v" ? "hv" : sp; }
+
+  /* 무지개가 노리는 칸, 가까운 순. tt: 펫 종류 / "all" / null(가장 많은 펫) */
+  function rainbowTargets(B, tt, origin) {
+    if (tt == null) {
+      const cnt = new Array(NPET).fill(0);
+      for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) {
+        const T = B.on[r][c] && !B.box[r][c] && B.tile[r][c];
+        if (T && T.t < NPET) cnt[T.t]++;
+      }
+      tt = cnt.indexOf(Math.max(...cnt));
+    }
+    const all = tt === "all";
+    const L = [];
+    for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) {
+      if (!B.on[r][c]) continue;
+      if (B.box[r][c]) { if (all) L.push([r, c]); continue; }
+      const T = B.tile[r][c];
+      if (T && T.t !== T_FRUIT && (all || T.t === tt)) L.push([r, c]);
+    }
+    const d = p => Math.hypot(p[0] - origin[0], p[1] - origin[1]);
+    return L.map((p, i) => [p, i]).sort((x, y) => d(x[0]) - d(y[0]) || x[1] - y[1]).map(x => x[0]);
+  }
+
+  /* 날개가 내려앉을 곳. goalsLeft = 남은 목표 [{k:"pet",t}|{k:"ice"}|{k:"box"}]
+     펫 종류 -> 얼음 -> 상자 순으로 먼저 노리고, 없으면 아무 타일. 없으면 null */
+  function wingTarget(B, origin, goalsLeft, rng) {
+    rng = rng || Math.random;
+    const gl = goalsLeft || [];
+    const far = (r, c) => Math.abs(r - origin[0]) + Math.abs(c - origin[1]) > 1;
+    const tiers = [[], [], []], any = [];
+    const petNeed = new Set(gl.filter(g => g.k === "pet").map(g => g.t));
+    const needIce = gl.some(g => g.k === "ice"), needBox = gl.some(g => g.k === "box");
+    for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) {
+      if (!B.on[r][c]) continue;
+      if (B.box[r][c]) { if (needBox && far(r, c)) tiers[2].push([r, c]); continue; }
+      const T = B.tile[r][c];
+      if (!T || T.t === T_FRUIT) continue;
+      any.push([r, c]);
+      if (!far(r, c)) continue;
+      if (T.t < NPET && petNeed.has(T.t)) tiers[0].push([r, c]);
+      else if (needIce && B.ice[r][c]) tiers[1].push([r, c]);
+    }
+    const C = tiers.find(t => t.length) || any;
+    return C.length ? C[Math.floor(rng() * C.length)] : null;
+  }
+
+  /* 날개가 내려앉아 터뜨리는 칸 (carry: h/v/b/없음) */
+  function wingCells(B, target, carry) {
+    const [r, c] = target, L = [];
+    if (carry === "h") for (let i = 0; i < B.W; i++) L.push([r, i]);
+    else if (carry === "v") for (let i = 0; i < B.H; i++) L.push([i, c]);
+    else if (carry === "b") for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) L.push([r + a, c + b]);
+    else L.push([r, c]);
+    return uniqCells(B, L);
+  }
+
+  return { NPET, T_RAINBOW, T_ITEM, T_FRUIT, mulberry32, makeBoard, findGroups, cellsOf, specialOf, canSwap, allMoves, hasMove, isItem,
+    blast, matchSide, comboCells, rainbowConv, rainbowTargets, wingTarget, wingCells };
 });
