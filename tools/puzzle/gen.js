@@ -45,6 +45,19 @@ function elementsOf(d) {
   return E;
 }
 
+/* ===== 열매 스테이지 =====
+   41~100 중 약 1/3(20개)이 열매 목표(2~4개)를 갖는다. 41은 처음 나오는 판이라 꼭 넣고,
+   다른 요소가 처음 나오는 판(51, 61, ...)은 그 요소만 보이게 뺀다. 고정 시드로 고른다. */
+const FRUIT_STAGES = (() => {
+  const rng = PZ.mulberry32(0xF5017), L = [];
+  for (let i = 42; i <= 100; i++) if (!INTRO[i]) L.push(i);
+  for (let j = L.length - 1; j > 0; j--) { const k = Math.floor(rng() * (j + 1)); [L[j], L[k]] = [L[k], L[j]]; }
+  const M = new Map([[41, 2]]);
+  L.slice(0, 19).forEach(id => M.set(id, 2 + Math.floor(rng() * 3)));
+  return M;
+})();
+const fruitPlan = id => FRUIT_STAGES.get(id) || 0;
+
 /* ===== 후보 만들기 ===== */
 function pick(rng, L) { return L[Math.floor(rng() * L.length)]; }
 function ri(rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); }
@@ -56,7 +69,13 @@ function decorate(shape, opt, rng) {
   const busy = new Set();
   (shape.portals || []).forEach(([a, b]) => { busy.add(a + ""); busy.add(b + ""); });
   const free = (r, c) => r >= 0 && r < H && c >= 0 && c < W && g[r][c] === "." && !busy.has([r, c] + "");
-  const put = (r, c, ch) => { if (free(r, c)) { g[r][c] = ch; return 1; } return 0; };
+  // 상자 벽 금지: 상자를 놓은 뒤에도 그 줄에 상자가 아닌 칸이 2개 이상 남아야 한다(위에서 떨어질 길)
+  const openInRow = r => g[r].filter(ch => ch !== " " && ch !== "c" && ch !== "C").length;
+  const put = (r, c, ch) => {
+    if (!free(r, c)) return 0;
+    if ((ch === "c" || ch === "C") && openInRow(r) - 1 < 2) return 0;
+    g[r][c] = ch; return 1;
+  };
   // 좌우 대칭으로 놓는다
   const putM = (r, c, ch) => put(r, c, ch) + (W - 1 - c !== c ? put(r, W - 1 - c, ch) : 0);
   const cells = (minR, maxR) => {
@@ -137,7 +156,7 @@ function make(id, rng, s) {
   const useBox = has("box") && (intro === "box" || intro === "thick" || (!intro && rng() < 0.55));
   const useChain = has("chain") && (intro === "chain" || (!intro && rng() < 0.4));
   const useThick = has("thick") && (intro === "thick" || (!intro && rng() < 0.5));
-  const useFruit = has("fruit") && (intro === "fruit" || (!intro && rng() < 0.5));
+  const fruitN = fruitPlan(id), useFruit = fruitN > 0;
   const zones = shapes.map((sh, zi) => {
     const n = liveCount(sh.rows);
     const last = zi === nz - 1;
@@ -174,8 +193,8 @@ function make(id, rng, s) {
   if (intro === "thick" && boxN && !goals.some(g => g.k === "box")) goals.push({ k: "box" });
   let fruit = 0;
   if (useFruit) {
-    const n = Math.max(2, Math.round((3 + rng() * 3) * s));
-    fruit = Math.max(0, n - fN) + ri(rng, 0, 2);
+    const n = fruitN; // 열매 수는 s와 상관없이 고정. 어려움은 다른 목표와 이동 수로 맞춘다
+    fruit = Math.max(0, n - fN) + ri(rng, 1, 2);
     goals.unshift({ k: "fruit", n });
   }
   const want = Math.min(3, Math.max(goals.length, 1 + (rng() < 0.5 ? 1 : 0) + (id > 20 && rng() < 0.3 ? 1 : 0)));
@@ -212,13 +231,18 @@ const W_LO = 18, W_HI = 34; // 이 이동 수 안이면 바로 채택
 function tune(id, log) {
   const rng = PZ.mulberry32(seedOf(id)), b = band(id);
   let s = 1 + 0.25 * bandIdx(id), best = null, tries = 0;
+  const errs = [];
   // 순위: 구간 안 > 이동 수가 창 안에 가까움 > 구간 가운데에 가까움
   const key = (ch) => ch.inB ? [0, Math.max(0, W_LO - ch.m, ch.m - W_HI), ch.dist] : [1, ch.dist, 0];
   const better = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
   for (let k = 0; k < MAX_CAND; k++) {
     tries++;
     let d;
-    try { d = make(id, rng, s); PZ.newGame(d, 0); } catch (e) { continue; }
+    try { d = make(id, rng, s); PZ.newGame(d, 0); } catch (e) {
+      errs.push(e.message);
+      process.stderr.write(`stage ${id} cand ${k}: ${e.message}\n`);
+      continue;
+    }
     const nd = sim.needs(d, N_RATE, M_MAX);
     const ch = chooseM(nd, b), kk = key(ch);
     if (!best || better(kk, best.key)) best = { def: Object.assign({}, d, { m: ch.m }), key: kk, rate: ch.r, inBand: ch.inB };
@@ -230,6 +254,7 @@ function tune(id, log) {
     else if (rMin > b[1] || (ch.inB && ch.m < W_LO)) s *= 1.25;
     else s *= 0.93 + rng() * 0.14;
   }
+  if (!best) throw new Error(`stage ${id}: all ${tries} candidates failed (${[...new Set(errs)].join("; ")})`);
   return { def: best.def, rate: best.rate, inBand: best.inBand, tries };
 }
 
@@ -266,7 +291,13 @@ async function main() {
   });
   // 기존 파일에 합친다 (범위 밖 스테이지는 그대로)
   let J = { v: 1, stages: [] };
-  if (fs.existsSync(out)) try { J = JSON.parse(fs.readFileSync(out, "utf8")); } catch (e) { /* 새로 */ }
+  if (fs.existsSync(out)) {
+    try { J = JSON.parse(fs.readFileSync(out, "utf8")); } catch (e) {
+      console.error(`${out}: 기존 파일을 읽을 수 없어요 (${e.message}). 덮어쓰지 않고 멈춥니다. 파일을 고치거나 지운 뒤 다시 실행하세요.`);
+      process.exit(2);
+    }
+    if (!J || !Array.isArray(J.stages)) { console.error(`${out}: stages 배열이 없어요. 덮어쓰지 않고 멈춥니다.`); process.exit(2); }
+  }
   const byId = new Map(J.stages.map(d => [d.id, d]));
   res.forEach(r => byId.set(r.def.id, r.def));
   J = { v: 1, stages: [...byId.values()].sort((a, b) => a.id - b.id) };
@@ -291,7 +322,7 @@ function stringify(J) {
   return '{"v":1,"stages":[\n' + lines.join(",\n") + "\n]}\n";
 }
 
-module.exports = { INTRO, BANDS, allowed, band, bandIdx, bossOf, seedOf, elementsOf, make, tune, chooseM };
+module.exports = { fruitPlan, INTRO, BANDS, allowed, band, bandIdx, bossOf, seedOf, elementsOf, make, tune, chooseM };
 
 if (require.main === module) {
   const wt = require("worker_threads");

@@ -118,3 +118,20 @@ test("band follows the global table", () => {
   assert.deepStrictEqual(gen.band(71), [0.55, 0.7]);
   assert.deepStrictEqual(gen.band(75), [0.4, 0.55]);
 });
+
+test("no row is a box wall: rows with boxes keep at least 2 open live cells", () => {
+  const { stages } = load();
+  stages.forEach(d => d.zones.forEach((z, zi) => z.rows.forEach((s, r) => {
+    const live = s.split("").filter(ch => ch !== " ").length, boxes = (s.match(/[cC]/g) || []).length;
+    if (!boxes) return;
+    assert.ok(boxes < live, `stage ${d.id} zone ${zi} row ${r} is all boxes`);
+    assert.ok(live - boxes >= 2, `stage ${d.id} zone ${zi} row ${r} keeps <2 open cells`);
+  })));
+});
+
+test("fruit stages: at least 15 of 41..100 have a fruit goal of 2..4", () => {
+  const { stages } = load();
+  const F = stages.filter(d => d.id >= 41 && d.goals.some(g => g.k === "fruit"));
+  assert.ok(F.length >= 15, `only ${F.length} fruit stages`);
+  F.forEach(d => { const g = d.goals.find(g => g.k === "fruit"); assert.ok(g.n >= 2 && g.n <= 4, `stage ${d.id} fruit ${g.n}`); });
+});

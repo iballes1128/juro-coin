@@ -111,8 +111,11 @@
     return false;
   }
 
-  /* pre: 바꾸기 전 판에 이미 매치가 있나 (모르면 undefined -> 판 전체를 본다).
-     a, b가 아닌 칸의 매치는 바꾸기 전과 같으므로 a, b만 보면 된다. */
+  /* 바꾸기 뒤 매치가 생기나. pre = 바꾸기 전 판에 이미 매치가 있나 (allMoves/hasMove가 한 번만 잰다).
+     - pre === false: 바꾸기 전엔 매치가 없었으니, 생긴 매치는 반드시 a나 b를 지난다 -> a, b 두 칸만 보면 정확하다.
+     - pre === true 또는 undefined: 이미 있던 매치가 a/b를 지나면 바꾸면서 깨질 수 있다.
+       그래서 "pre면 true"로 하면 틀린다(테스트: allMoves matches a canSwap loop). 판 전체를 다시 본다.
+     보통 게임에서는 수를 둔 뒤 판에 매치가 남지 않으므로 거의 항상 빠른 길(pre === false)을 탄다. */
   function swapOK(B, a, b, pre) {
     if (!inB(B, a[0], a[1]) || !inB(B, b[0], b[1])) return false;
     if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) !== 1) return false;
@@ -123,7 +126,7 @@
     if (isItem(A) || isItem(D)) return true;
     swapTiles(B, a, b);
     let ok = matchAt(B, a[0], a[1]) || matchAt(B, b[0], b[1]);
-    if (!ok) ok = pre === undefined ? findGroups(B).length > 0 : !!pre;
+    if (!ok && pre !== false) ok = findGroups(B).length > 0;
     swapTiles(B, a, b);
     return ok;
   }

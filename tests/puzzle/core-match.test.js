@@ -116,3 +116,24 @@ test("makeBoard: 칸 없음, 포털, 고정 펫", () => {
   assert.deepStrictEqual(B.portal.get("2,0"), [0, 2]);
   assert.deepStrictEqual(B.tile[1].map(T => T.t), [0, 1, 2, 3, 4, 5]);
 });
+
+test("allMoves matches a canSwap loop, also when the board already has a match", () => {
+  const cnt = [0, 0];
+  for (let seed = 1; seed <= 12; seed++) {
+    const rng = PZ.mulberry32(seed);
+    const B = PZ.makeBoard({ rows: ["........", "..i..i..", "........", "...  ...", "...  ...", "..c..c..", "........", "........"] }, rng);
+    if (seed % 2 === 0) { // 이미 매치가 있는 판 (pre = true 경로)
+      const t = B.tile[7][0].t;
+      B.tile[7][1].t = t; B.tile[7][2].t = t;
+      assert.ok(PZ.findGroups(B).length > 0);
+    }
+    if (seed % 3 === 0) { B.tile[0][0].t = PZ.T_ITEM; B.tile[0][0].sp = "h"; B.tile[6][6].chain = 1; }
+    const loop = [];
+    for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++)
+      for (const [dr, dc] of [[0, 1], [1, 0]]) if (PZ.canSwap(B, [r, c], [r + dr, c + dc])) loop.push([r, c, r + dr, c + dc]);
+    assert.deepStrictEqual(PZ.allMoves(B), loop, "seed " + seed);
+    assert.strictEqual(PZ.hasMove(B), loop.length > 0);
+    cnt[seed % 2] += loop.length;
+  }
+  assert.ok(cnt[0] > 0 && cnt[1] > 0);
+});
