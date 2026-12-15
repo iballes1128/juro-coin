@@ -122,6 +122,31 @@
     g.fillStyle = lg; g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2; g.beginPath(); g.roundRect(px - R, py - R, R * 2, R * 2, R * .3); g.fill(); g.stroke();
     g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px - R * .6, py - R * .2); g.lineTo(px - R * .1, py - R * .7); g.moveTo(px - R * .7, py + R * .3); g.lineTo(px + R * .2, py - R * .6); if (lv > 1) { g.moveTo(px + R * .1, py + R * .7); g.lineTo(px + R * .7, py + R * .1); } g.stroke(); g.restore();
   }
+  /* 얼음 속 펫 위에 덮는 얼음 (펫이 갇힌 것이 보이게). lv 2는 더 두껍고 테두리가 두 겹 */
+  function drawFrozen(g, px, py, sz, lv, now) {
+    const R = sz * .47, a = lv > 1 ? .62 : .46;
+    g.save();
+    const lg = g.createLinearGradient(px - R, py - R, px + R, py + R);
+    lg.addColorStop(0, `rgba(225,247,255,${a})`); lg.addColorStop(.5, `rgba(160,220,250,${a * .75})`); lg.addColorStop(1, `rgba(110,185,240,${a})`);
+    g.fillStyle = lg; g.beginPath(); g.roundRect(px - R, py - R, R * 2, R * 2, R * .28); g.fill();
+    g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = Math.max(2, sz * .06); g.stroke();
+    if (lv > 1) { g.strokeStyle = "rgba(120,200,255,.9)"; g.lineWidth = Math.max(1.5, sz * .035); g.beginPath(); g.roundRect(px - R * .8, py - R * .8, R * 1.6, R * 1.6, R * .22); g.stroke(); }
+    // 반짝이는 빗금
+    const sh = ((now || 0) / 1600) % 1;
+    g.save(); g.beginPath(); g.roundRect(px - R, py - R, R * 2, R * 2, R * .28); g.clip();
+    g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = sz * .07;
+    const x0 = px - R * 2 + sh * R * 4; g.beginPath(); g.moveTo(x0, py + R); g.lineTo(x0 + R, py - R); g.stroke();
+    g.lineWidth = sz * .025; g.beginPath(); g.moveTo(px - R * .7, py - R * .1); g.lineTo(px - R * .15, py - R * .7); g.moveTo(px - R * .75, py + R * .35); g.lineTo(px + R * .1, py - R * .55); g.stroke();
+    g.restore();
+    // 모서리 눈꽃
+    const fx = px + R * .62, fy = py - R * .62, fr = sz * .13;
+    g.strokeStyle = "#ffffff"; g.lineWidth = Math.max(1.2, sz * .03); g.lineCap = "round";
+    g.fillStyle = "rgba(60,140,210,.85)"; g.beginPath(); g.arc(fx, fy, fr * 1.25, 0, 7); g.fill();
+    g.beginPath();
+    for (let i = 0; i < 3; i++) { const an = i * Math.PI / 3; g.moveTo(fx - Math.cos(an) * fr, fy - Math.sin(an) * fr); g.lineTo(fx + Math.cos(an) * fr, fy + Math.sin(an) * fr); }
+    g.stroke();
+    g.restore();
+  }
   function drawBox(g, px, py, sz, lv) {
     g.save(); const R = sz * .45; g.fillStyle = lv > 1 ? "#8a5a2b" : "#c98a4b"; g.strokeStyle = "#5a3613"; g.lineWidth = 2.5; g.beginPath(); g.roundRect(px - R, py - R, R * 2, R * 2, R * .18); g.fill(); g.stroke();
     g.strokeStyle = lv > 1 ? "#5a3613" : "#8a5a2b"; g.lineWidth = R * .14; g.beginPath(); g.moveTo(px - R * .8, py - R * .8); g.lineTo(px + R * .8, py + R * .8); g.moveTo(px + R * .8, py - R * .8); g.lineTo(px - R * .8, py + R * .8); g.stroke();
@@ -161,5 +186,5 @@
     if (T.chain) drawChain(g, px, py, sz);
   }
 
-  root.PZA = { PETS, RB, PORTAL, star4, drawOrb, drawItem, drawFruit, drawChain, drawPortal, drawIce, drawBox, noGlow, makeSprites, drawTile, spr: () => SPR };
+  root.PZA = { PETS, RB, PORTAL, star4, drawOrb, drawItem, drawFruit, drawChain, drawPortal, drawIce, drawFrozen, drawBox, noGlow, makeSprites, drawTile, spr: () => SPR };
 })(typeof self !== "undefined" ? self : this);

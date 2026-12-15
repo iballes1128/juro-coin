@@ -258,6 +258,16 @@ function tune(id, log) {
   return { def: best.def, rate: best.rate, inBand: best.inBand, tries };
 }
 
+/* ===== 별 기준 =====
+   컴퓨터가 이긴 판들의 점수에서 30번째 백분위 = 별 2개, 70번째 = 별 3개 (100 단위로 내림).
+   이긴 판이 없으면 null (core는 옛 공식을 쓴다) */
+function starCut(winScores) {
+  if (!winScores || !winScores.length) return null;
+  const S = winScores.slice().sort((a, b) => a - b);
+  const at = p => Math.floor(S[Math.floor(p * (S.length - 1))] / 100) * 100;
+  return [at(0.3), at(0.7)];
+}
+
 /* ===== 명령줄 ===== */
 function arg(name, def) {
   const i = process.argv.indexOf("--" + name);
@@ -322,7 +332,7 @@ function stringify(J) {
   return '{"v":1,"stages":[\n' + lines.join(",\n") + "\n]}\n";
 }
 
-module.exports = { fruitPlan, INTRO, BANDS, allowed, band, bandIdx, bossOf, seedOf, elementsOf, make, tune, chooseM };
+module.exports = { fruitPlan, INTRO, BANDS, allowed, band, bandIdx, bossOf, seedOf, elementsOf, make, tune, chooseM, starCut };
 
 if (require.main === module) {
   const wt = require("worker_threads");
@@ -334,9 +344,11 @@ if (require.main === module) {
   if (!wt.isMainThread && process.argv.includes("--worker")) {
     wt.parentPort.on("message", id => {
       const r = tune(id);
-      // 확인: 고른 이동 수로 rate를 다시 잰다 (같은 시드라 같아야 한다)
-      const check = sim.rate(r.def, N_RATE);
-      if (Math.abs(check - r.rate) > 1e-9) throw new Error(`stage ${id}: rate check ${check} != ${r.rate}`);
+      // 확인: 고른 이동 수로 rate를 다시 잰다 (같은 시드라 같아야 한다). 이긴 점수로 별 기준을 정한다
+      const st = sim.stats(r.def, N_RATE);
+      if (Math.abs(st.rate - r.rate) > 1e-9) throw new Error(`stage ${id}: rate check ${st.rate} != ${r.rate}`);
+      const cut = starCut(st.winScores);
+      if (cut) r.def.star = cut;
       wt.parentPort.postMessage(r);
     });
   }

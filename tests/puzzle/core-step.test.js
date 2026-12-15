@@ -165,15 +165,15 @@ test("clearing zone 1 ice moves to zone 2", () => {
   assert.strictEqual(G.moves, 9);
 });
 
-test("win: end phase, +300 per move left", () => {
+test("win: end phase, +1000 per move left", () => {
   const G = PZ.newGame(def({ goals: [{ k: "pet", t: 0, n: 3 }] }), 12);
   const ph = PZ.step(G, [0, 2, 1, 2]);
   const end = ph[ph.length - 1];
   assert.strictEqual(end.k, "end");
   assert.strictEqual(end.result, "win");
-  assert.strictEqual(end.bonus, 9 * 300);
+  assert.strictEqual(end.bonus, 9 * 1000);
   assert.strictEqual(G.over, "win");
-  assert.strictEqual(G.score, pts(ph) + 2700);
+  assert.strictEqual(G.score, pts(ph) + 9000);
   assert.strictEqual(PZ.goalLeft(G, G.def.goals[0]), 0);
   assert.strictEqual(PZ.step(G, [0, 0, 0, 1]), null); // 끝난 판
 });

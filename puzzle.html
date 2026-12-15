@@ -111,6 +111,10 @@ button.pill{font-weight:800}
 #zban{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:30px;font-weight:900;pointer-events:none;z-index:11;opacity:0;white-space:nowrap;background:linear-gradient(90deg,#6a5cff,#ff6fd0);padding:10px 26px;border-radius:18px;box-shadow:0 6px 0 rgba(0,0,0,.3)}
 #zban.go{animation:zb 1.3s both}
 @keyframes zb{0%{opacity:0;transform:translate(-150%,-50%)}25%{opacity:1;transform:translate(-50%,-50%)}75%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(50%,-50%)}}
+/* 섞기 글씨 */
+#shuf{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font-size:26px;font-weight:900;pointer-events:none;z-index:11;opacity:0;white-space:nowrap;background:linear-gradient(90deg,#2f9bff,#7a5cff);padding:9px 22px;border-radius:18px;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+#shuf.go{animation:sh 1.2s both}
+@keyframes sh{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}30%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
 /* 팝업 */
 .ov{position:fixed;inset:0;background:rgba(10,10,25,.75);display:none;align-items:center;justify-content:center;z-index:20}
 .card{background:#25213f;border:1px solid rgba(255,255,255,.15);border-radius:22px;padding:20px 22px;text-align:center;width:min(330px,90vw)}
@@ -137,6 +141,7 @@ button.pill{font-weight:800}
 </div></div>
 <div id="cheer"></div>
 <div id="zban">🌟 다음 구역!</div>
+<div id="shuf">🔀 섞는 중…</div>
 <div class="ov" id="ov"><div class="card" id="ovc"></div></div>
 <script src="puzzle/core.js"></script>
 <script src="puzzle/meta.js"></script>

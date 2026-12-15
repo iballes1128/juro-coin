@@ -121,6 +121,7 @@
     if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) !== 1) return false;
     if (!B.on[a[0]][a[1]] || !B.on[b[0]][b[1]]) return false;
     if (B.box[a[0]][a[1]] || B.box[b[0]][b[1]]) return false;
+    if (B.ice[a[0]][a[1]] || B.ice[b[0]][b[1]]) return false; // 얼음 속 펫은 움직이지 못한다 (아이템과도)
     const A = B.tile[a[0]][a[1]], D = B.tile[b[0]][b[1]];
     if (!A || !D || A.chain || D.chain) return false;
     if (isItem(A) || isItem(D)) return true;
@@ -131,7 +132,7 @@
     return ok;
   }
 
-  /* a, b = [r,c]. 쇠사슬 펫은 아이템과도 바꿀 수 없다. */
+  /* a, b = [r,c]. 쇠사슬 펫과 얼음 속 펫은 아이템과도 바꿀 수 없다. */
   function canSwap(B, a, b) { return swapOK(B, a, b); }
 
   function allMoves(B) {
@@ -252,6 +253,16 @@
     return out;
   }
 
+  /* 맞춘 칸 옆의 얼음 칸 (칸당 1번, 맞춘 칸 자신은 빼고). 얼음만 한 겹 깨지고 속 펫은 남는다 */
+  function iceSide(B, cells) {
+    const inHit = new Set(cells.map(p => p[0] + "," + p[1])), seen = new Set(), out = [];
+    cells.forEach(([r, c]) => ORTHO.forEach(([a, b]) => {
+      const rr = r + a, cc = c + b, k = rr + "," + cc;
+      if (live(B, rr, cc) && !B.box[rr][cc] && B.ice[rr][cc] && !inHit.has(k) && !seen.has(k)) { seen.add(k); out.push([rr, cc]); }
+    }));
+    return out;
+  }
+
   function uniqCells(B, list) {
     const seen = new Set(), out = [];
     list.forEach(([r, c]) => {
@@ -316,24 +327,27 @@
     return L.map((p, i) => [p, i]).sort((x, y) => d(x[0]) - d(y[0]) || x[1] - y[1]).map(x => x[0]);
   }
 
-  /* 날개가 내려앉을 곳. goalsLeft = 남은 목표 [{k:"pet",t}|{k:"ice"}|{k:"box"}]
-     펫 종류 -> 얼음 -> 상자 순으로 먼저 노리고, 없으면 아무 타일. 없으면 null */
+  /* 날개가 내려앉을 곳. goalsLeft = 남은 목표 [{k:"pet",t}|{k:"ice"}|{k:"box"}|{k:"fruit"}]
+     얼음 -> 상자 -> 목표 펫 -> 열매 바로 아래 칸 순으로 노린다(원점 바로 옆은 빼고).
+     같은 단계 안에서는 rng로 고른다. 아무것도 없으면 아무 타일, 그것도 없으면 null */
   function wingTarget(B, origin, goalsLeft, rng) {
     rng = rng || Math.random;
     const gl = goalsLeft || [];
     const far = (r, c) => Math.abs(r - origin[0]) + Math.abs(c - origin[1]) > 1;
-    const tiers = [[], [], []], any = [];
+    const tiers = [[], [], [], []], any = [];
     const petNeed = new Set(gl.filter(g => g.k === "pet").map(g => g.t));
-    const needIce = gl.some(g => g.k === "ice"), needBox = gl.some(g => g.k === "box");
+    const needIce = gl.some(g => g.k === "ice"), needBox = gl.some(g => g.k === "box"), needFruit = gl.some(g => g.k === "fruit");
+    const isFruit = (r, c) => live(B, r, c) && !B.box[r][c] && B.tile[r][c] && B.tile[r][c].t === T_FRUIT;
     for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) {
       if (!B.on[r][c]) continue;
-      if (B.box[r][c]) { if (needBox && far(r, c)) tiers[2].push([r, c]); continue; }
+      if (B.box[r][c]) { if (needBox && far(r, c)) tiers[1].push([r, c]); continue; }
       const T = B.tile[r][c];
       if (!T || T.t === T_FRUIT) continue;
       any.push([r, c]);
       if (!far(r, c)) continue;
-      if (T.t < NPET && petNeed.has(T.t)) tiers[0].push([r, c]);
-      else if (needIce && B.ice[r][c]) tiers[1].push([r, c]);
+      if (needIce && B.ice[r][c]) tiers[0].push([r, c]);
+      else if (T.t < NPET && petNeed.has(T.t)) tiers[2].push([r, c]);
+      else if (needFruit && isFruit(r - 1, c)) tiers[3].push([r, c]);
     }
     const C = tiers.find(t => t.length) || any;
     return C.length ? C[Math.floor(rng() * C.length)] : null;
@@ -441,9 +455,50 @@
   }
 
 
+  /* ===== 수 고르기 (컴퓨터와 힌트가 같이 쓴다) ===== */
+  /* 한 수의 점수 (난수 없음). 아이템 둘 > 아이템 하나 > 아이템 만들기 > 얼음/상자/목표/열매 근처 */
+  function moveScore(G, m) {
+    const B = G.B, A = B.tile[m[0]][m[1]], D = B.tile[m[2]][m[3]];
+    const iA = isItem(A), iD = isItem(D);
+    if (iA && iD) return 200;
+    if (iA || iD) return 100;
+    const petNeed = new Set(G.def.goals.filter(g => g.k === "pet" && goalLeft(G, g) > 0).map(g => g.t));
+    const wantFruit = G.def.goals.some(g => g.k === "fruit" && goalLeft(G, g) > 0);
+    B.tile[m[0]][m[1]] = D; B.tile[m[2]][m[3]] = A;
+    const gs = findGroups(B);
+    B.tile[m[0]][m[1]] = A; B.tile[m[2]][m[3]] = D;
+    let v = 1, special = false;
+    const sideSeen = new Set(), hit = new Set();
+    gs.forEach(g => cellsOf(g).forEach(([r, c]) => hit.add(r + "," + c)));
+    gs.forEach(g => {
+      if (specialOf(g)) special = true;
+      cellsOf(g).forEach(([r, c]) => {
+        if (B.ice[r][c]) v += 0.5;
+        ORTHO.forEach(([a, b]) => {
+          const rr = r + a, cc = c + b, k = rr + "," + cc;
+          if (!live(B, rr, cc) || sideSeen.has(k) || hit.has(k)) return;
+          if (B.box[rr][cc] || B.ice[rr][cc]) { sideSeen.add(k); v += 0.5; } // 옆 상자/얼음도 한 겹 깨진다
+        });
+        if (petNeed.has(g.t)) v += 0.3;
+        // 열매 아래를 비우면 열매가 내려온다
+        if (wantFruit) for (let i = r - 1; i >= 0; i--) {
+          const T = B.on[i][c] && B.tile[i][c];
+          if (T && T.t === T_FRUIT) { v += 0.4; break; }
+        }
+      });
+    });
+    if (special) v += 50;
+    return v;
+  }
+  /* 할 수 있는 수 전부, 좋은 것부터. 점수가 같으면 allMoves 순서 (난수 없음) */
+  function rankMoves(G) {
+    return allMoves(G.B).map((m, i) => [m, moveScore(G, m), i])
+      .sort((x, y) => y[1] - x[1] || x[2] - y[2]).map(x => x[0]);
+  }
+
   /* ===== 한 판: 한 수 -> 일어난 일 목록(phases) ===== */
-  const SCORE_PET = 60, SCORE_LAYER = 40, SCORE_MOVE = 300;
-  const STAR2 = 420, STAR3 = 714; // 이동 1당. 714 = 420 * 1.7 (소수 오차 없이)
+  const SCORE_PET = 60, SCORE_LAYER = 40, SCORE_MOVE = 1000;
+  const STAR2 = 420, STAR3 = 714; // def.star가 없을 때만: 이동 1당. 714 = 420 * 1.7 (소수 오차 없이)
   const MAX_WAVES = 60; // 연쇄가 끝없이 이어지는 일 막기
 
   /* stageDef = {id,m,goals,zones,fruit?,boss} */
@@ -478,13 +533,18 @@
   const allDone = G => G.def.goals.every(g => goalLeft(G, g) === 0);
   /* 날개에게 줄 남은 목표 */
   function wingGoals(G) {
-    return G.def.goals.filter(g => (g.k === "pet" || g.k === "ice" || g.k === "box") && goalLeft(G, g) > 0)
+    return G.def.goals.filter(g => (g.k === "pet" || g.k === "ice" || g.k === "box" || g.k === "fruit") && goalLeft(G, g) > 0)
       .map(g => g.k === "pet" ? { k: "pet", t: g.t } : { k: g.k });
   }
 
+  /* 별 2개, 3개 점수. 스테이지마다 def.star = [s2, s3] (생성기가 컴퓨터의 이긴 점수로 정한다) */
+  function starCuts(def) {
+    if (def.star && def.star.length === 2) return [def.star[0], def.star[1]];
+    return [def.m * STAR2, def.m * STAR3];
+  }
   function stars(G) {
-    const m = G.def.m, s = G.score;
-    return s >= m * STAR3 ? 3 : s >= m * STAR2 ? 2 : 1;
+    const [s2, s3] = starCuts(G.def), s = G.score;
+    return s >= s3 ? 3 : s >= s2 ? 2 : 1;
   }
 
   /* blast 결과 -> 점수 + phase. 터진 타일 60, 얼음/상자 한 겹 40 (x 연쇄 배수) */
@@ -556,7 +616,12 @@
       }
       born.push({ at, sp }); bornAt.add(at + "");
     });
+    const side = iceSide(B, hit);
     const res = blast(B, hit.filter(p => !bornAt.has(p + "")).concat(matchSide(B, hit)), G);
+    // 옆 얼음: 한 겹만 깬다(속 펫은 그대로). 이 파도에서 이미 깨진 칸은 다시 깨지 않는다
+    side.forEach(([r, c]) => {
+      if (B.ice[r][c] > 0 && !res.ice.some(p => p[0] === r && p[1] === c)) { B.ice[r][c]--; res.ice.push([r, c]); }
+    });
     const out = [];
     let extra = 0;
     born.forEach(({ at: [r, c], sp }) => {
@@ -644,12 +709,12 @@
     if (!hasMove(G.B)) ph.push(shuffle(G));
   }
 
-  /* 움직일 곳이 없을 때 섞는다 (열매, 쇠사슬, 상자는 그대로). map: [{id,from,to,t,sp}] */
+  /* 움직일 곳이 없을 때 섞는다 (열매, 쇠사슬, 얼음 속 펫, 상자는 그대로). map: [{id,from,to,t,sp}] */
   function shuffle(G) {
     const B = G.B, pos = [], tiles = [];
     for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) {
       const T = live(B, r, c) && !B.box[r][c] && B.tile[r][c];
-      if (T && !T.chain && T.t !== T_FRUIT) { pos.push([r, c]); tiles.push(T); }
+      if (T && !T.chain && !B.ice[r][c] && T.t !== T_FRUIT) { pos.push([r, c]); tiles.push(T); }
     }
     const from = new Map(tiles.map((T, i) => [T.id, pos[i]]));
     const rnd = n => Math.floor(G.rng() * n);
@@ -722,6 +787,6 @@
   }
 
   return { NPET, T_RAINBOW, T_ITEM, T_FRUIT, mulberry32, makeBoard, findGroups, cellsOf, specialOf, canSwap, allMoves, hasMove, isItem,
-    blast, matchSide, comboCells, rainbowConv, rainbowTargets, wingTarget, wingCells, fall,
-    newGame, step, goalLeft, stars, useBooster, hammer, addMoves, shuffle };
+    blast, matchSide, iceSide, comboCells, rainbowConv, rainbowTargets, wingTarget, wingCells, fall,
+    newGame, step, goalLeft, stars, starCuts, useBooster, hammer, addMoves, shuffle, moveScore, rankMoves, SCORE_MOVE };
 });

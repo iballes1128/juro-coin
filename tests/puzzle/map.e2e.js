@@ -49,6 +49,11 @@ function petLibSrc() {
     const page = await browser.newPage({ viewport: { width: 400, height: 820 }, deviceScaleFactor: 2 });
     page.on("pageerror", e => errs.push("pageerror: " + e.message));
     page.on("console", m => { if (m.type() === "error") errs.push("console: " + m.text()); });
+    await page.addInitScript(() => {
+      window.__errs = [];
+      addEventListener("error", e => window.__errs.push(String(e.message)));
+      addEventListener("unhandledrejection", e => window.__errs.push(String(e.reason && e.reason.stack || e.reason)));
+    });
     if (lib) await page.route("**/fixtures/petlib.js", r => r.fulfill({ status: 200, contentType: "text/javascript", body: lib }));
 
     async function open(q) {
@@ -89,6 +94,24 @@ function petLibSrc() {
     ok(await fr.evaluate(() => [...document.querySelectorAll('.fr[data-k="1"]')].some(e => /달님/.test(e.textContent))), "friend with pz.top=0 shown beside node 1");
     ok(await fr.evaluate(() => [...document.querySelectorAll(".fr")].every(e => !/기록없음/.test(e.textContent))), "player without pz is not shown");
     await page.screenshot({ path: SHOT + "/map-region1.png" });
+
+    /* 긴 이름(이모지)은 글자 8개로 자른다 (반쪽 글자 없음) */
+    await P(() => { players.f9 = { name: "🐱🐶🦊🐻🐼🐨🐯🦁🐮🐷", pz: { top: 13 } }; });
+    await fr.evaluate(() => PZMap.draw());
+    const lng = await fr.evaluate(() => { const e = [...document.querySelectorAll('.fr[data-k="14"] span')].find(e => /🐱/.test(e.textContent)); return e && e.textContent; });
+    ok(!!lng && [...lng].length === 8 && lng === "🐱🐶🦊🐻🐼🐨🐯🦁", "long emoji name cut to 8 characters", lng);
+    await P(() => { delete players.f9; });
+    await fr.evaluate(() => PZMap.draw());
+
+    /* 지도 배경은 지금 폭 것만 남긴다 */
+    await page.setViewportSize({ width: 360, height: 820 });
+    await sleep(500);
+    await fr.evaluate(() => PZMap.draw());
+    await page.setViewportSize({ width: 400, height: 820 });
+    await sleep(500);
+    await fr.evaluate(() => PZMap.draw());
+    const bk = await fr.evaluate(() => PZMap.bgKeys());
+    ok(bk.length > 0 && new Set(bk.map(k => k.split(",")[1])).size === 1, "background cache keeps only the current width", bk);
 
     /* ===== 하트 막대 ===== */
     ok(/가득/.test(await fr.textContent("#hBar")) && /30/.test(await fr.textContent("#hBar")), "heart bar: 30 가득 when full", await fr.textContent("#hBar"));
@@ -198,8 +221,20 @@ function petLibSrc() {
     await fr.click("#pzGo");
     await fr.waitForFunction(() => document.getElementById("game").classList.contains("on"), null, { timeout: 5000 });
     ok(await fr.isVisible("#bBack"), "game has a back-to-map button");
+    ok(await fr.evaluate(() => Play.running === true), "game draw loop runs while playing");
     await fr.click("#bBack");
-    ok(await fr.evaluate(() => document.getElementById("map").classList.contains("on")), "back button returns to the map");
+    const cf = await ovText(fr);
+    ok(/하트는 돌려받지 못해요. 나갈까요\?/.test(cf) && await fr.evaluate(() => document.getElementById("game").classList.contains("on")), "mid-game back asks first (heart is not returned)", cf);
+    await sleep(300);
+    await page.screenshot({ path: SHOT + "/leave-confirm.png" });
+    await fr.click("#pzStay");
+    ok(await fr.evaluate(() => document.getElementById("game").classList.contains("on") && document.getElementById("ov").style.display === "none"), "[계속하기] keeps playing");
+    await fr.click("#bBack");
+    await fr.click("#pzLeave");
+    ok(await fr.evaluate(() => document.getElementById("map").classList.contains("on") && !document.getElementById("game").classList.contains("on")), "[나가기] returns to the map");
+    await sleep(200);
+    ok(await fr.evaluate(() => Play.running === false), "game draw loop stops while the game is hidden");
+    ok(await fr.evaluate(() => PZM.hearts(PZH.me().pz, PZH.now()).n) === 27, "leaving does not give the heart back");
 
     /* ===== 보상 이름: 5번(every5: 줄 폭탄 + 주로월드 일반 먹이), 10번(boss1) ===== */
     s0 = await P(() => saves);
@@ -239,6 +274,8 @@ function petLibSrc() {
     ok(await fr.evaluate(() => document.getElementById("map").classList.contains("on")), "?stage= still shows the map");
 
     ok(errs.length === 0, "no page errors", errs);
+    const fe = await fr.evaluate(() => window.__errs || ["no __errs"]);
+    ok(fe.length === 0, "window.__errs is empty", fe);
   } catch (e) {
     fail++; console.log("❌ exception: " + (e && e.stack || e));
   } finally {

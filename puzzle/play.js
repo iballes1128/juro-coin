@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const CHEER = ["", "", "좋아요!", "멋져요!", "대단해요!", "최고예요!!", "전설이에요!!!"];
-  const STAR2 = 420, STAR3 = 714; // core.js 와 같은 값 (이동 1당 점수)
+  const HINT_MS = 5000; // 가만히 있으면 이만큼마다 다음 힌트
   const BOOST = { bh: "h", bb: "b", br: "r", h: "h", b: "b", r: "r" };
 
   let H = null;              // PZH
@@ -19,12 +19,15 @@
   let dIce = [], dBox = [];  // 화면에 보이는 얼음/상자
   let D = null;              // 화면에 보이는 숫자 {moves, score, pet[], fruit, zone}
   let sel = null, down = null, lastAct = 0, hint = null, lastCheer = 1;
-  let stuck = false, noHint = false;
+  let ranked = null;         // 힌트 순서 (PZ.rankMoves). 판이 바뀌면 null로 두고 다시 잰다
+  let stuck = false;
+  let rafOn = false;         // 그리기 루프가 도는 중 (게임 화면이 숨으면 멈춘다)
 
   const P = {
     ready: false, busy: false, mode: null, cur: null, stage: null, hint: null,
     onEnd: null, onBack: null,
     get G() { return G; },
+    get running() { return rafOn; },
   };
 
   /* ---------- 계정 아이템 ---------- */
@@ -64,7 +67,7 @@
 
   /* 판 전체를 G.B 에서 다시 만든다. drop: 위에서 떨어지며 나타남. pre: 다음 섞기 phase(있으면 섞기 전 자리로 둔다) */
   function rebuild(drop, pre) {
-    spr = new Map(); fx = []; sel = null; hint = null;
+    spr = new Map(); fx = []; sel = null; hint = null; ranked = null;
     const B = VB = G.B, back = new Map();
     if (pre) pre.map.forEach(m => back.set(m.id, m));
     dIce = B.ice.map(a => a.slice()); dBox = B.box.map(a => a.slice());
@@ -98,6 +101,8 @@
     return c;
   }
   function buildGoals() {
+    const [s2, s3] = PZ.starCuts(G.def), sp = document.querySelectorAll(".bar span");
+    sp[1].style.left = (s2 / s3 * 99).toFixed(1) + "%"; sp[2].style.left = "99%";
     const el = $("goals"); el.innerHTML = "";
     G.def.goals.forEach((g, i) => {
       const w = document.createElement("div"); w.className = "gl"; w.id = "g" + i;
@@ -115,7 +120,7 @@
       w.classList.toggle("ok", L === 0);
       w.querySelector("span").textContent = g.k === "score" ? (L === 0 ? "완료" : kr(L) + "점") : L;
     });
-    const base = G.def.m * STAR2, top = G.def.m * STAR3;
+    const [base, top] = PZ.starCuts(G.def); // 스테이지마다 정한 별 기준 (core와 같은 값)
     $("bi").style.width = Math.min(100, D.score / top * 100) + "%";
     const st = D.score >= top ? 3 : D.score >= base ? 2 : 1;
     document.querySelectorAll(".bar span").forEach((s, i) => s.classList.toggle("on", [0, base, top][i] <= D.score && i < st));
@@ -267,14 +272,22 @@
       await wait(260);
     }
   }
+  /* 섞기: 글씨를 띄우고, 타일이 가운데로 모였다가 빙글 돌며 새 자리로 흩어진다 */
   async function doShuffle(ph) {
-    msg(ph.fail ? "움직일 곳이 없어요" : "움직일 곳이 없어서 섞었어요");
-    ph.map.forEach(m => {
-      const S = spr.get(m.id); if (!S) return;
-      S.t = m.t; S.sp = m.sp || 0; goTo(S, m.to[0], m.to[1]);
-    });
-    if (ph.fail) stuck = true;
+    const t = ph.fail ? "움직일 곳이 없어요" : "섞는 중…";
+    msg(t);
+    const ban = $("shuf"); ban.textContent = "🔀 " + t; ban.classList.remove("go"); void ban.offsetWidth; ban.classList.add("go");
+    const cr = (VB.H - 1) / 2, cc = (VB.W - 1) / 2;
+    const L = ph.map.map(m => [spr.get(m.id), m]).filter(x => x[0] && !x[0].die);
+    P.stage = "gather";
+    L.forEach(([S]) => { S.spin = 1; S.vy = 0; S.q = [{ r: S.r + (cr - S.r) * .6, c: S.c + (cc - S.c) * .6, via: 0, st: 0 }]; });
+    await wait(420);
+    P.stage = "spread";
+    L.forEach(([S, m]) => { S.q = []; S.vy = 0; S.t = m.t; S.sp = m.sp || 0; goTo(S, m.to[0], m.to[1]); });
     await waitSettle();
+    L.forEach(([S]) => { S.spin = 0; });
+    P.stage = null;
+    if (ph.fail) stuck = true; else msg("");
   }
   async function doZone(ph, rest) {
     const el = $("zban"); el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
@@ -352,21 +365,29 @@
     alive().forEach(S => { if (!seen.has(S.id)) out.push("extra " + S.id + " @" + S.r + "," + S.c); });
     return out;
   };
-  P.sprites = () => alive().map(S => ({ id: S.id, t: S.t, sp: S.sp, r: S.r, c: S.c, hl: S.hl, die: S.die, chain: S.chain }));
+  P.sprites = () => alive().map(S => ({ id: S.id, t: S.t, sp: S.sp, r: S.r, c: S.c, x: S.x, y: S.y, hl: S.hl, die: S.die, chain: S.chain }));
   P.sync = function () { rebuild(false); syncD(); ui(); };
   P.cellXY = (r, c) => ({ x: cxp(c), y: cyp(r) });
-  P.idleSince = ms => { lastAct = performance.now() + ms; hint = null; P.hint = null; noHint = false; };
+  /* 마지막 입력이 ms 뒤(음수면 그만큼 전)였던 것으로 둔다 (e2e: 힌트 시계 앞당기기) */
+  P.idleSince = ms => { lastAct = performance.now() + ms; hint = null; P.hint = null; };
+  /* 움직일 수가 없는 판이면 섞어서 보여 준다. 섞었으면 true */
+  P.unstick = async function () {
+    if (P.busy || !G || G.over || PZ.hasMove(G.B)) return false;
+    P.busy = true; hint = null; P.hint = null;
+    try { await animate([PZ.shuffle(G)]); return true; }
+    finally { P.busy = false; lastAct = performance.now(); afterTurn(); }
+  };
 
   /* ---------- 한 수 ---------- */
   async function swap(a, b) {
     if (P.busy || !G || G.over || P.mode) return false;
     if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) !== 1 || !live(a[0], a[1]) || !live(b[0], b[1])) return false;
-    P.busy = true; sel = null; hint = null; P.hint = null; msg("");
+    P.busy = true; sel = null; hint = null; P.hint = null; ranked = null; msg("");
     try {
       const ph = PZ.step(G, [a[0], a[1], b[0], b[1]]);
       if (!ph) {
         const A = at(a[0], a[1]), B = at(b[0], b[1]);
-        const fixed = !A || !B || A.chain || B.chain || dBox[a[0]][a[1]] || dBox[b[0]][b[1]];
+        const fixed = !A || !B || A.chain || B.chain || dBox[a[0]][a[1]] || dBox[b[0]][b[1]] || dIce[a[0]][a[1]] || dIce[b[0]][b[1]]; // 얼음 속 펫은 꿈쩍만
         if (fixed) { if (A) { A.x += (b[1] - a[1]) * .15; A.y += (b[0] - a[0]) * .15; } await waitSettle(); }
         else {
           goTo(A, b[0], b[1]); goTo(B, a[0], a[1]); await waitSettle();
@@ -379,7 +400,7 @@
       await animate(ph);
       return true;
     } finally {
-      P.busy = false; lastAct = performance.now(); noHint = false;
+      P.busy = false; lastAct = performance.now();
       afterTurn();
     }
   }
@@ -397,7 +418,7 @@
       await wait(220);
       await animate(ph);
       return true;
-    } finally { P.busy = false; lastAct = performance.now(); noHint = false; afterTurn(); }
+    } finally { P.busy = false; lastAct = performance.now(); afterTurn(); }
   }
   P.hammer = useHammer;
 
@@ -411,6 +432,7 @@
   }
   function afterTurn() {
     if (!G) return;
+    ranked = null; // 판이 바뀌었다: 힌트 순서를 다시 잰다
     if (stuck && !G.over && PZ.hasMove(G.B)) stuck = false; // 망치로 길이 열렸으면 풀린다
     if (G.over === "win") return endGame("win");
     if (G.over === "lose" && itemN("plus5") <= 0) return endGame("lose");
@@ -421,13 +443,23 @@
     PZ.addMoves(G, 5);
     syncD(); msg("이동 +5!"); ui();
   }
-  /* Task 8 이 지도 팝업으로 바꾼다. 지금은 간단한 창 */
+  /* 지도(PZMap)가 onEnd를 정하지 않았을 때만 쓰는 간단한 창. 하트 없이 다시 하는 버튼은 두지 않는다 */
   function defaultEnd(result, stars) {
-    $("ovc").innerHTML = result === "win"
-      ? `<h2>🎉 스테이지 ${G.def.id} 성공!</h2><div class="st">${"⭐".repeat(stars)}</div><div>점수 <b>${G.score.toLocaleString()}</b>점</div><div class="btns"><button class="btn" id="ovAgain">다시 하기</button></div>`
-      : `<h2>😢 아쉬워요</h2><div style="color:#c9c7e6">이동 횟수를 다 썼어요</div><div class="btns"><button class="btn" id="ovAgain">다시 하기</button></div>`;
+    $("ovc").innerHTML = (result === "win"
+      ? `<h2>🎉 스테이지 ${G.def.id} 성공!</h2><div class="st">${"⭐".repeat(stars)}</div><div>점수 <b>${G.score.toLocaleString()}</b>점</div>`
+      : `<h2>😢 아쉬워요</h2><div style="color:#c9c7e6">이동 횟수를 다 썼어요</div>`) +
+      `<div class="btns"><button class="btn g" id="ovClose">닫기</button></div>`;
     $("ov").style.display = "flex";
-    $("ovAgain").onclick = () => { $("ov").style.display = "none"; P.start(G.def, []); };
+    $("ovClose").onclick = () => { $("ov").style.display = "none"; };
+  }
+  /* 게임 중에 지도로 나가기: 하트는 이미 썼으니 한 번 묻는다 */
+  function leave() {
+    if (!P.onBack || P.busy) return;
+    if (!G || G.over || ended) { P.onBack(); return; }
+    $("ovc").innerHTML = `<h2>지도로 나갈까요?</h2><div class="sub">하트는 돌려받지 못해요. 나갈까요?</div><div class="btns"><button class="btn g" id="pzStay">계속하기</button><button class="btn" id="pzLeave">나가기</button></div>`;
+    $("ov").style.display = "flex";
+    $("pzStay").onclick = () => { $("ov").style.display = "none"; lastAct = performance.now(); };
+    $("pzLeave").onclick = () => { $("ov").style.display = "none"; ended = true; P.onBack(); };
   }
 
   /* ---------- 입력: 밀기 또는 두 번 누르기 ---------- */
@@ -437,7 +469,7 @@
   }
   function bindInput() {
     cv.addEventListener("pointerdown", e => {
-      lastAct = performance.now(); hint = null; P.hint = null; noHint = false;
+      lastAct = performance.now(); hint = null; P.hint = null;
       if (P.busy || !G) return;
       const [r, c, x, y] = cellOf(e);
       if (!live(r, c)) return;
@@ -464,7 +496,7 @@
     };
     $("bPlus").onclick = plus5;
     $("bQuit").onclick = () => { stuck = false; endGame("lose"); };
-    $("bBack").onclick = () => { if (P.onBack) P.onBack(); };
+    $("bBack").onclick = leave;
   }
 
   /* ---------- 그리기 ---------- */
@@ -485,8 +517,15 @@
     else { S.y += (seg.r - S.y) * Math.min(1, .3 * k); if (Math.abs(seg.r - S.y) < .01) S.y = seg.r; }
     if (S.x === seg.c && S.y === seg.r) { S.q.shift(); if (!S.q.length) S.vy = 0; }
   }
+  /* 그리기 루프: 게임 화면이 보일 때만 돈다 (지도에 있을 때는 멈춤). wake()로 다시 켠다 */
+  function loop(now) {
+    if (!$("game").classList.contains("on")) { rafOn = false; lastNow = 0; return; }
+    requestAnimationFrame(loop);
+    draw(now);
+  }
+  function wake() { if (!rafOn) { rafOn = true; lastNow = 0; requestAnimationFrame(loop); } }
+  P.wake = wake;
   function draw(now) {
-    requestAnimationFrame(draw);
     if (!G || !VB || !cx) return;
     const k = lastNow ? Math.min(3, (now - lastNow) / 16.67) : 1; lastNow = now;
     if (!CS || cv.width !== Math.round(CW * dpr) || !CW) fit();
@@ -498,12 +537,17 @@
     for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) if (B.on[r][c] && dIce[r] && dIce[r][c]) PZA.drawIce(cx, cxp(c), cyp(r), CS, dIce[r][c]);
     if (sel) { const x = cxp(sel[1]), y = cyp(sel[0]), gl = cx.createRadialGradient(x, y, 0, x, y, CS * .6); gl.addColorStop(0, "rgba(255,226,122,.55)"); gl.addColorStop(1, "rgba(255,226,122,0)"); cx.fillStyle = gl; cx.beginPath(); cx.arc(x, y, CS * .6, 0, 7); cx.fill(); }
     if (P.mode === "hammer") { cx.strokeStyle = `rgba(255,207,77,${.35 + .25 * Math.sin(now / 150)})`; cx.lineWidth = 2; for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) if (B.on[r][c]) { cx.beginPath(); cx.roundRect(OX + c * CS + 3, OY + r * CS + 3, CS - 6, CS - 6, CS * .18); cx.stroke(); } }
-    // 힌트: 5초 가만히 있으면
-    if (!P.busy && !G.over && !P.mode && !stuck && !hint && !noHint && now - lastAct > 5000) {
-      const L = PZ.allMoves(B);
-      if (!L.length) noHint = true; // 이번 차례엔 다시 찾지 않는다 (입력이 있으면 풀림)
-      else { const it = L.filter(m => PZ.isItem(B.tile[m[0]][m[1]]) || PZ.isItem(B.tile[m[2]][m[3]])); const C = it.length ? it : L; hint = C[Math.floor(Math.random() * C.length)]; P.hint = hint; }
-    }
+    // 힌트: 5초 가만히 있으면 가장 좋은 수, 그 뒤 5초마다 다음 수 (끝나면 처음부터). 입력이 있으면 다시 5초
+    const idle = performance.now() - lastAct;
+    if (!P.busy && !G.over && !P.mode && !stuck && idle >= HINT_MS && B === G.B) {
+      if (!ranked) ranked = PZ.rankMoves(G);
+      hint = ranked.length ? ranked[(Math.floor(idle / HINT_MS) - 1) % ranked.length] : null;
+    } else hint = null;
+    P.hint = hint;
+    if (hint) [[hint[0], hint[1]], [hint[2], hint[3]]].forEach(([r, c]) => { // 두 칸에 은은한 빛
+      const x = cxp(c), y = cyp(r), a = .35 + .2 * Math.sin(now / 260), gl = cx.createRadialGradient(x, y, CS * .1, x, y, CS * .62);
+      gl.addColorStop(0, `rgba(255,240,160,${a})`); gl.addColorStop(1, "rgba(255,240,160,0)"); cx.fillStyle = gl; cx.beginPath(); cx.arc(x, y, CS * .62, 0, 7); cx.fill();
+    });
     // 빛줄기
     fx.forEach(f => {
       if (f.k !== "beam") return; f.t += k; if (f.S.die) { f.dead = 1; return; }
@@ -521,10 +565,16 @@
       const px = cxp(S.x), py = cyp(S.y);
       const hinted = hint && !P.busy && ((hint[0] === S.r && hint[1] === S.c) || (hint[2] === S.r && hint[3] === S.c));
       cx.globalAlpha = Math.max(0, Math.min(1, S.a));
-      if (hinted) { const ph = (now % 1400) / 1400, w = ph < .45 ? Math.sin(ph / .45 * Math.PI * 4) * .13 : 0; cx.save(); cx.translate(px, py); cx.rotate(w); cx.scale(1 + Math.abs(w) * .5, 1 + Math.abs(w) * .5); PZA.drawTile(cx, S, 0, 0, CS * .98 * S.s, now); cx.restore(); }
+      if (hinted || S.spin) {
+        // 힌트: 쉬지 않고 살랑살랑 / 섞기: 빙글
+        const w = S.spin ? now / 70 + S.id : Math.sin(now / 160) * .09, k2 = S.spin ? .82 : 1 + Math.abs(Math.sin(now / 320)) * .06;
+        cx.save(); cx.translate(px, py); cx.rotate(w); cx.scale(k2, k2); PZA.drawTile(cx, S, 0, 0, CS * .98 * S.s, now); cx.restore();
+      }
       else PZA.drawTile(cx, S, px, py, CS * .98 * S.s, now);
       cx.globalAlpha = 1;
     }
+    // 얼음 속 펫: 위에 얼음을 한 번 더 덮어 못 움직이는 것이 보이게
+    for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) if (B.on[r][c] && dIce[r] && dIce[r][c]) PZA.drawFrozen(cx, cxp(c), cyp(r), CS, dIce[r][c], now);
     for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) if (B.on[r][c] && dBox[r] && dBox[r][c]) PZA.drawBox(cx, cxp(c), cyp(r), CS, dBox[r][c]);
     // 통로: 입구(칸 아래)와 출구(칸 위)에 같은 색 소용돌이
     let pi = 0;
@@ -591,12 +641,12 @@
     try { lib = H.petLib(); } catch (e) { lib = null; }
     PZA.makeSprites(lib || { draw() { throw new Error("no lib"); } });
     bindInput();
-    requestAnimationFrame(draw);
   };
   /* boosters: "bh"/"bb"/"br" (또는 "h"/"b"/"r"). 아이템 개수는 여기서 줄이지 않는다(시작 창이 하트와 함께 쓴다) */
   P.start = function (def, boosters, seed) {
     $("game").classList.add("on");
     $("ov").style.display = "none";
+    wake();
     const sd = seed == null || isNaN(seed) ? (Math.random() * 2 ** 32) >>> 0 : seed >>> 0;
     G = PZ.newGame(def, sd);
     G.seed = sd;

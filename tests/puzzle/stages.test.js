@@ -135,3 +135,17 @@ test("fruit stages: at least 15 of 41..100 have a fruit goal of 2..4", () => {
   assert.ok(F.length >= 15, `only ${F.length} fruit stages`);
   F.forEach(d => { const g = d.goals.find(g => g.k === "fruit"); assert.ok(g.n >= 2 && g.n <= 4, `stage ${d.id} fruit ${g.n}`); });
 });
+
+test("every stage has star thresholds [s2, s3] from bot win scores", () => {
+  const { stages } = load();
+  stages.forEach(d => {
+    assert.ok(Array.isArray(d.star) && d.star.length === 2, `stage ${d.id} star`);
+    const [a, b] = d.star;
+    assert.ok(Number.isInteger(a) && Number.isInteger(b) && a % 100 === 0 && b % 100 === 0, `stage ${d.id} star x100`);
+    assert.ok(a > 0 && a <= b, `stage ${d.id} star order ${a} ${b}`);
+  });
+});
+
+test("moves stay in the 18..34 window", () => {
+  load().stages.forEach(d => assert.ok(d.m >= 18 && d.m <= 34, `stage ${d.id} m=${d.m}`));
+});

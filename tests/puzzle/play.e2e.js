@@ -75,7 +75,7 @@ function petLibSrc() {
     /* ===== 1. 스테이지 51(통로): 정해둔 한 수 ===== */
     let fr = await open("?stage=51&seed=7");
     await page.screenshot({ path: SHOT + "/s51-start.png" });
-    ok(await fr.evaluate(() => Play.G.def.id === 51 && Play.G.B.portal.size === 3), "stage 51 opens with 3 portals");
+    ok(await fr.evaluate(() => Play.G.def.id === 51 && Play.G.B.portal.size > 0 && Play.G.B.portal.size === Play.G.def.zones[0].portals.length), "stage 51 opens with its portals");
     const m0 = await fr.evaluate(() => Play.G.moves);
     const mv = await fr.evaluate(() => PZ.allMoves(Play.G.B)[0]);
     const r1 = await fr.evaluate(mv => Play.swap([mv[0], mv[1]], [mv[2], mv[3]]).then(x => x), mv);
@@ -290,8 +290,94 @@ function petLibSrc() {
     const ends = await fr.evaluate(() => window.__ends);
     ok(ends.length === 1 && ends[0][0] === "win" && ends[0][1] >= 1 && ends[0][1] === await fr.evaluate(() => PZ.stars(Play.G)), "win -> onEnd('win', stars)", ends);
     ok(await fr.textContent("#mv") === "0" && await fr.textContent("#scv") === (await fr.evaluate(() => Play.G.score)).toLocaleString("en-US"), "moves shown 0 and score includes bonus");
-    ok(await fr.evaluate(() => Play.G.score) >= (mvW - 1) * 300, "bonus 300 per move left");
+    ok(await fr.evaluate(() => Play.G.score) >= (mvW - 1) * 1000, "bonus 1000 per move left");
     await page.screenshot({ path: SHOT + "/s1-win.png" });
+
+    /* ===== 8b: 별 막대는 스테이지 기준(def.star) ===== */
+    fr = await open("?stage=12&seed=2");
+    const sb = await fr.evaluate(() => {
+      const [a, b] = PZ.starCuts(Play.G.def), L = [...document.querySelectorAll(".bar span")].map(e => parseFloat(e.style.left));
+      return { a, b, L, star: Play.G.def.star };
+    });
+    ok(Array.isArray(sb.star) && Math.abs(sb.L[1] - sb.a / sb.b * 99) < 0.6 && Math.abs(sb.L[2] - 99) < 0.6, "star bar marks follow def.star", sb);
+
+    /* ===== 8b: 힌트는 5초마다 다음 수 (rankMoves 순서) ===== */
+    fr = await open("?stage=11&seed=3");
+    const rk = await fr.evaluate(() => PZ.rankMoves(Play.G).map(m => m.join(",")));
+    ok(rk.length >= 3, "stage 11 has at least 3 moves", rk.length);
+    const hintNow = () => fr.evaluate(() => Play.hint && Play.hint.join(","));
+    await fr.evaluate(() => Play.idleSince(-4000));
+    await sleep(150);
+    ok(!(await hintNow()), "no hint before 5 s");
+    await fr.evaluate(() => Play.idleSince(-5100));
+    await sleep(150);
+    const h0 = await hintNow();
+    ok(h0 === rk[0], "after 5 s the hint is the best move", [h0, rk[0]]);
+    await page.screenshot({ path: SHOT + "/hint-1.png" });
+    await fr.evaluate(() => Play.idleSince(-9600)); // 0.4초 뒤 10초를 넘는다: 진짜 시간으로 다음 수로 넘어가는지
+    await sleep(150);
+    ok(await hintNow() === rk[0], "still the best move at 9.7 s");
+    await sleep(700);
+    const h1 = await hintNow();
+    ok(h1 === rk[1] && h1 !== h0, "after another 5 s the hint moves to the 2nd move", [h1, rk[1]]);
+    await page.screenshot({ path: SHOT + "/hint-2.png" });
+    await fr.evaluate(() => Play.idleSince(-15100));
+    await sleep(150);
+    ok(await hintNow() === rk[2], "then the 3rd move", [await hintNow(), rk[2]]);
+    await fr.evaluate(n => Play.idleSince(-(n * 5000 + 5100)), rk.length);
+    await sleep(150);
+    ok(await hintNow() === rk[0], "wraps to the best move after the last");
+    // 입력이 있으면 처음부터
+    await fr.locator("#bd").dispatchEvent("pointerdown", { clientX: 0, clientY: 0 });
+    await sleep(100);
+    ok(!(await hintNow()), "input clears the hint");
+
+    /* ===== 8b: 얼음 속 펫은 못 움직인다 ===== */
+    const fz = await fr.evaluate(() => {
+      const B = Play.G.B;
+      for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) {
+        if (!B.ice[r][c] || !B.tile[r][c]) continue;
+        for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+          const rr = r + a, cc = c + b;
+          if (rr >= 0 && rr < B.H && cc >= 0 && cc < B.W && B.on[rr][cc] && !B.box[rr][cc] && B.tile[rr][cc]) return [r, c, rr, cc];
+        }
+      }
+      return null;
+    });
+    ok(!!fz, "stage 11 has a frozen pet with a neighbour", fz);
+    const mvF = await fr.evaluate(() => Play.G.moves);
+    const rf = await fr.evaluate(f => Play.swap([f[0], f[1]], [f[2], f[3]]), fz);
+    await idle(fr);
+    ok(rf === false && await fr.evaluate(() => Play.G.moves) === mvF, "swapping a frozen pet is refused, no move used");
+    ok(await fr.evaluate(() => PZ.allMoves(Play.G.B).every(m => !Play.G.B.ice[m[0]][m[1]] && !Play.G.B.ice[m[2]][m[3]])), "no legal move touches a frozen cell");
+    ok(await fr.evaluate(() => Play.check().length === 0), "screen matches board after refused frozen swap");
+    await page.screenshot({ path: SHOT + "/frozen.png" });
+
+    /* ===== 8b: 맞출 게 없으면 섞는다 (보이게) ===== */
+    fr = await open("?stage=1&seed=4");
+    await fr.evaluate(() => {
+      const B = Play.G.B;
+      for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) { const T = B.on[r][c] && B.tile[r][c]; if (T && T.t < 6) T.t = (r % 2 ? 3 : 0) + (c % 3); }
+      Play.sync();
+    });
+    ok(await fr.evaluate(() => PZ.allMoves(Play.G.B).length === 0 && PZ.findGroups(Play.G.B).length === 0), "forced a board with no moves");
+    await fr.evaluate(() => { window.__u = Play.unstick(); });
+    let shufSeen = null;
+    for (let i = 0; i < 200 && !shufSeen; i++) {
+      shufSeen = await fr.evaluate(() => Play.cur && Play.cur.k === "shuffle" ? { msg: document.getElementById("msg").textContent, ban: getComputedStyle(document.getElementById("shuf")).opacity } : null);
+      if (!shufSeen) await sleep(10);
+    }
+    await sleep(250);
+    await page.screenshot({ path: SHOT + "/shuffle.png" });
+    ok(!!shufSeen && /섞는 중/.test(shufSeen.msg), "shuffle phase is animated with 섞는 중…", shufSeen);
+    const moved = await fr.evaluate(() => Play.sprites().some(s => Math.abs(s.x - s.c) > .05 || Math.abs(s.y - s.r) > .05));
+    ok(moved, "tiles are moving during the shuffle");
+    ok(await fr.evaluate(() => window.__u) === true, "unstick reports a shuffle");
+    await idle(fr);
+    ok(await fr.evaluate(() => PZ.allMoves(Play.G.B).length > 0), "moves exist after the shuffle");
+    ok(await fr.evaluate(() => Play.check().length === 0), "screen matches board after the shuffle", await fr.evaluate(() => Play.check()));
+    ok(await fr.evaluate(() => !/섞는 중/.test(document.getElementById("msg").textContent)), "shuffle message goes away");
+    ok((await frameErrs(fr)).length === 0, "no screen errors (8b)", await frameErrs(fr));
 
     ok(errs.length === 0, "no page errors", errs);
   } catch (e) {

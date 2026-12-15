@@ -33,7 +33,7 @@
   const FR_COL = ["#ff7a9a", "#ffb84d", "#5fcf6a", "#3fb6d9", "#a46bff", "#ff9ad5", "#4cc3ff", "#e8c25a"];
 
   let H = null, STAGES = [], lib = null;
-  const bgCache = {};           // "지역,폭" -> 배경 캔버스
+  let bgCache = {}, bgW = 0;    // "지역,폭" -> 배경 캔버스 (지금 폭 bgW 것만 남긴다)
   const done = new WeakSet();   // 이미 처리한 성공 판(G)
   const lastR = new WeakMap();  // G -> 그때 받은 보상
   let waitEl = null;            // 시작 창의 "남은 시간" 칸 (1초마다 바꾼다)
@@ -129,6 +129,7 @@
   /* 지역 배경은 무거우니 폭마다 한 번만 그린다 */
   function background(ci, w) {
     const key = ci + "," + w;
+    if (w !== bgW) { bgCache = {}; bgW = w; } // 폭이 바뀌면 옛 배경은 버린다
     if (bgCache[key]) return bgCache[key];
     const ch = CHAPTERS[ci % CHAPTERS.length], cvs = document.createElement("canvas"), dp = Math.min(2, window.devicePixelRatio || 1);
     cvs.width = w * dp; cvs.height = CH_H * dp; cvs.style.cssText = `width:${w}px;height:${CH_H}px;position:absolute;left:0;top:0`;
@@ -165,7 +166,7 @@
       const nm = String(p.name || "").trim(); if (!nm) continue;
       const k = Math.max(1, Math.min(total(), (p.pz.top | 0) + 1));
       let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-      out.push({ id, nm: nm.slice(0, 8), k, col: FR_COL[h % FR_COL.length] });
+      out.push({ id, nm: [...nm].slice(0, 8).join(""), k, col: FR_COL[h % FR_COL.length] });
     }
     return out;
   }
@@ -348,6 +349,7 @@
     show();
     P.ready = true;
   };
+  P.bgKeys = () => Object.keys(bgCache);
   P.draw = draw; P.open = open; P.show = show; P.onEnd = onEnd; P.scrollTo = scrollTo; P.bars = bars;
   P.CHAPTERS = CHAPTERS;
   root.PZMap = P;
