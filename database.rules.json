@@ -12,7 +12,7 @@
       ".read": "auth != null",
       "$id": {
         "$uid": {
-          ".write": "auth != null && $uid === auth.uid && newData.val() === true && (!root.child('players/' + $id).exists() || !root.child('owners/' + $id).exists() || (root.child('pins/' + $id).exists() && newData.parent().parent().parent().child('pinTry/' + $id + '/' + $uid).val() === root.child('pins/' + $id).val()))"
+          ".write": "auth != null && $uid === auth.uid && newData.val() === true && (!root.child('players/' + $id).exists() || (root.child('pins/' + $id).exists() && root.child('pinLast/' + $id + '/u').val() === auth.uid && now - root.child('pinLast/' + $id + '/t').val() < 20000 && root.child('pinLast/' + $id + '/h').val() === root.child('pins/' + $id).val()))"
         }
       }
     },
@@ -22,11 +22,9 @@
         ".validate": "newData.isString() && newData.val().length === 64"
       }
     },
-    "pinTry": {
+    "pinLast": {
       "$id": {
-        "$uid": {
-          ".write": "auth != null && $uid === auth.uid"
-        }
+        ".write": "auth != null && newData.child('u').val() === auth.uid && newData.child('t').val() === now && newData.child('h').isString() && newData.child('h').val().length === 64 && (!data.exists() || now - data.child('t').val() >= 3000)"
       }
     },
     "players": {

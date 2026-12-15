@@ -748,7 +748,16 @@ function toast0(t){const e=$("toast");e.textContent=t;e.classList.add("on");clea
 function toast(t){if(EVO&&(evIn||(typeof me!="undefined"&&me&&me._loaded)))return;toast0(t);}
 const myName=()=>(me&&me.name)||"나";
 function assetOf(p){let s=(p.cash||0)-(typeof lnOwed==="function"?lnOwed(p.ln):0);for(const d of(p.bk||[]))s+=Math.floor(+d.a||0);if(p.of&&p.of.bx)s+=Math.floor(p.of.bx.a||0);for(const n in(p.coins||{})){const ci=COINS.findIndex(c=>c[0]===n);if(ci>=0)s+=(p.coins[n].count||0)*priceOf(ci);}return s;}
-function adoptServerMe(v){me=JSON.parse(JSON.stringify(v));me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;try{renderAll();}catch(e){}}
+let meBase=null;const jcEmp=x=>x==null||(typeof x==="object"&&Object.keys(x).length===0);
+function jcEq(a,b){if(a===b)return true;if(jcEmp(a)&&jcEmp(b))return true;if(typeof a!=="object"||typeof b!=="object"||a==null||b==null)return false;const ks=new Set([...Object.keys(a),...Object.keys(b)]);for(const k of ks)if(!jcEq(a[k],b[k]))return false;return true;}
+function jcMerge(b,l,s){if(jcEq(l,b))return s;if(jcEq(s,b)||jcEq(l,s))return l;
+  if(typeof l==="number"&&typeof s==="number"&&typeof b==="number")return s+(l-b);
+  if(Array.isArray(l)&&Array.isArray(s)&&l.every(x=>x&&x.u)&&s.every(x=>x&&x.u)){const lu=new Set(l.map(x=>x.u)),bu=new Set((Array.isArray(b)?b:[]).map(x=>x&&x.u));return l.concat(s.filter(x=>!lu.has(x.u)&&!bu.has(x.u)));}
+  if(l&&s&&typeof l==="object"&&typeof s==="object"&&!Array.isArray(l)&&!Array.isArray(s)){const o={},bb=b&&typeof b==="object"?b:{};for(const k of new Set([...Object.keys(l),...Object.keys(s)])){const v=jcMerge(bb[k],l[k],s[k]);if(v!==undefined&&v!==null)o[k]=v;}return o;}
+  return l;}
+/* 서버 값 v 를 받아서 아직 저장 안 된 내 변경을 살려 합쳐요. 합친 결과가 서버와 다르면 true */
+function meFromServer(v){const sv=JSON.parse(JSON.stringify(v));let pend=false;if(me&&me._loaded&&meBase){const{_loaded,...lo}=me;const mg=jcMerge(meBase,JSON.parse(JSON.stringify(lo)),sv);mg.ver=sv.ver;if(sv.t)mg.t=sv.t;pend=!jcEq(mg,sv);me=mg;}else me=sv;meBase=JSON.parse(JSON.stringify(sv));/* me와 같은 객체를 가리키면 저장 충돌 때 내 변경을 잃어요 */me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;return pend;}
+function adoptServerMe(v){me=JSON.parse(JSON.stringify(v));meBase=JSON.parse(JSON.stringify(v));me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;try{renderAll();}catch(e){}}
 /* 💾 계정 자동 백업: ①이 기기 ②서버의 백업 칸(쓸 수 있는 곳을 찾아서) 두 군데에 남겨요. 실수로 지워져도 되살릴 수 있어요 */
 let BK_PATH=(()=>{try{return localStorage.getItem("jc_bkpath")||"";}catch(e){return "";}})(),bkT=0,bkSig="",bkLocT=0,bkTried=0;
 const BK_CAND=["market/bak","evt/bak","market/event/bak","market/event/ctl/_bak","evt/chat/_bak"];
@@ -797,12 +806,17 @@ async function saveMe(){if(sessBlocked)return;if(window.EV_GUEST)return;if(local
     if(window._verOff){delete data.ver;await fdb.ref("players/"+myId).set(data);r={committed:true};}
     else{try{r=await fdb.ref("players/"+myId).transaction(cur=>{if(cur&&(cur.ver|0)!==base)return;return data;});}
       catch(e2){if(e2&&/PERMISSION/i.test(String(e2.code||e2.message))){window._verOff=1;delete data.ver;await fdb.ref("players/"+myId).set(data);r={committed:true};}else throw e2;}}
-    if(r&&r.committed){if(!window._verOff)me.ver=nv;try{bkAfterSave();}catch(_){}}
-    else{dirty=false;const sn=await fdb.ref("players/"+myId).once("value"),v=sn.val();if(v){adoptServerMe(v);toast("☁️ 다른 기기에서 바뀐 내용이 있어서 최신 상태로 불러왔어요");}}
+    if(r&&r.committed){if(!window._verOff)me.ver=nv;meBase=data;try{bkAfterSave();}catch(_){}}
+    else{/* 충돌: 서버 최신값에 내 변경을 합쳐서 다시 저장 */
+      for(let k=0;k<4&&!(r&&r.committed);k++){const sv=(await fdb.ref("players/"+myId).once("value")).val();if(!sv)break;const b2=sv.ver|0,mg=jcMerge(meBase||sv,JSON.parse(JSON.stringify(data)),JSON.parse(JSON.stringify(sv)));mg.ver=b2+1;mg.t=Date.now();delete mg._loaded;
+        r=await fdb.ref("players/"+myId).transaction(cur=>{if(cur&&(cur.ver|0)!==b2)return;return mg;});
+        if(r&&r.committed){const{_loaded,...cu}=me;const nm=jcMerge(data,JSON.parse(JSON.stringify(cu)),mg);nm.ver=b2+1;nm.coins=nm.coins||{};nm.claimed=nm.claimed||[];nm.log=nm.log||[];nm.att=nm.att||0;nm._loaded=true;me=nm;meBase=mg;try{bkAfterSave();}catch(_){}try{renderAll();}catch(_){}}}
+    }
+    if(!(r&&r.committed)){dirty=false;const sn=await fdb.ref("players/"+myId).once("value"),v=sn.val();if(v){adoptServerMe(v);toast("☁️ 다른 기기에서 바뀐 내용이 있어서 최신 상태로 불러왔어요");}}
   }catch(e){const cd=e&&(e.code||e.message)||"?";try{console.error("saveMe",e);}catch(_){}toast("저장 실패 ("+String(cd).slice(0,40)+"): 인터넷 연결을 확인해 주세요");}
   saving=false;if(dirty){dirty=false;saveMe();}}
 /* 앱으로 돌아왔을 때 서버가 더 최신이면 먼저 불러와요 */
-document.addEventListener("visibilitychange",async()=>{if(document.hidden||!fdb||!myId||!me||!me._loaded||saving||localMode)return;try{const sn=await fdb.ref("players/"+myId).once("value"),v=sn.val();if(v&&!saving&&(v.ver|0)>(me.ver|0)){adoptServerMe(v);toast("☁️ 최신 상태로 불러왔어요");}}catch(e){}});
+document.addEventListener("visibilitychange",async()=>{if(document.hidden||!fdb||!myId||!me||!me._loaded||saving||localMode)return;try{const sn=await fdb.ref("players/"+myId).once("value"),v=sn.val();if(v&&!saving&&(v.ver|0)>(me.ver|0)){if(meFromServer(v))saveMe();try{renderAll();}catch(_){}}}catch(e){}});
 
 /* ===================== 시바이누·리플 개편: 보유 수량 병합 (가치 유지) ===================== */
 let cfgReady=false,evReady=false;
@@ -1804,7 +1818,7 @@ $("admSet").onclick=async()=>{const c=$("admCoin").value,ci=COINS.findIndex(x=>x
 let admNeg=false;$("admSign").onclick=()=>{admNeg=!admNeg;$("admSign").textContent=admNeg?"－ 회수":"＋ 지급";$("admGive").textContent=admNeg?"회수":"지급";$("admSign").style.color=admNeg?"var(--up)":"";};
 $("admTmpPin").onclick=async()=>{const id=$("admUser").value;if(!id)return toast("⚠️ 사람을 골라주세요");const nm=((id===myId?me:players[id])||{}).name||id;if(!confirm(nm+"님에게 임시 비밀번호를 발급할까요?\n지금 쓰던 비밀번호는 더 이상 안 돼요."))return;const r=new Uint32Array(1);crypto.getRandomValues(r);const t=String(r[0]%1000000).padStart(6,"0");try{await fdb.ref().update({["pins/"+id]:await sha(id+":"+t),["market/pinTmp/"+id]:1});}catch(e){return toast("⚠️ 발급 실패. 관리자 등록된 기기인지 확인해주세요");}prompt(nm+"님 임시 비밀번호예요. 친구에게만 알려주세요.\n이걸로 로그인하면 바로 새 비밀번호를 정하게 돼요.",t);};
 $("admGive").onclick=async()=>{const id=$("admUser").value,raw=parseInt(($("admAmt").value||"").replace(/[,\s-]/g,""),10),amt=isNaN(raw)?NaN:(admNeg?-Math.abs(raw):Math.abs(raw))*(($("admAmt").value||"").trim().startsWith("-")&&!admNeg?-1:1);if(!id||isNaN(amt))return toast("⚠️ 사람과 금액을 확인해주세요");
-  if(id===myId){me.cash+=amt;saveMe();}else{const p=players[id];if(!p)return;try{await fdb.ref("players/"+id+"/cash").set((p.cash||0)+amt);}catch(e){return toast("지급 실패");}}
+  if(id===myId){me.cash+=amt;saveMe();}else{const p=players[id];if(!p)return;try{/* 버전을 올려서 친구 기기가 저장할 때 덮어쓰지 않고 합치게 */const r=await fdb.ref("players/"+id).transaction(cur=>{if(!cur)return cur;cur.cash=(cur.cash||0)+amt;cur.ver=(cur.ver|0)+1;delete cur.pinH;return cur;});if(!r||!r.committed)throw 0;}catch(e){return toast("지급 실패");}}
   $("admAmt").value="";const nm=id===myId?myName():(players[id].name||"");if(id!==myId&&fdb)fdb.ref("market/adminMsg/"+id).set({amt,t:Date.now(),k:Math.random().toString(36).slice(2,9)}).catch(()=>{});toast(amt<0?"회수 완료":"지급 완료");renderAll();};
 /* 관리자: 선택한 사람에게 악세사리·오라·날개·명찰·스킨 지급 (서버에서 한 번에 고치고 ver도 올려서, 오래된 기기가 덮어쓰지 못하게 해요) */
 function admGrantList(k){if(k==="acc")return ACCS.concat(ACCB).map(a=>[a[0],a[2]+" "+a[1]]);if(k==="skin")return CH_ORDER.map(v=>[String(v),CHARS[v][0]]);return((COS[k]||{}).list||[]).map(x=>[x[0],x[1]]);}
@@ -1814,11 +1828,11 @@ $("admGK").onchange=admGrantFill;
 $("admGrant").onclick=async()=>{const id=$("admUser").value,k=$("admGK").value,i=$("admGI").value;if(!id||!i)return;const nm=($("admGI").selectedOptions[0]||{}).textContent||i;
   if(id===myId){admGrantApply(me,k,i);saveMe();renderAll();return toast("🎁 지급 완료: "+nm);}
   const p=players[id];if(!p)return toast("플레이어를 찾을 수 없어요");if(!fdb)return toast("서버에 연결되지 않았어요");
-  try{const r=await fdb.ref("players/"+id).transaction(cur=>{if(!cur)return cur;admGrantApply(cur,k,i);cur.ver=(cur.ver|0)+1;return cur;});
+  try{const r=await fdb.ref("players/"+id).transaction(cur=>{if(!cur)return cur;admGrantApply(cur,k,i);cur.ver=(cur.ver|0)+1;delete cur.pinH;return cur;});
     if(r&&r.committed&&r.snapshot&&r.snapshot.val())toast(`🎁 ${esc(p.name||"")}님께 지급 완료: ${nm}`);else toast("지급하지 못했어요. 다시 시도해 주세요");}
   catch(e){toast("지급 실패 ("+String((e&&e.code)||(e&&e.message)||"?").slice(0,40)+")");}};
 $("admReset").onclick=async()=>{if(!confirmReset())return;const t=Date.now();
-  for(const[id,p]of Object.entries(players)){if(id===myId)continue;let sum=0;for(const n in(p.coins||{}))sum+=p.coins[n].cost||0;try{await fdb.ref("players/"+id).update({cash:(p.cash||0)+sum,coins:null,t});}catch(e){}}
+  for(const[id,p]of Object.entries(players)){if(id===myId)continue;let sum=0;for(const n in(p.coins||{}))sum+=p.coins[n].cost||0;try{await fdb.ref("players/"+id).transaction(cur=>{if(!cur)return cur;let sm=0;for(const n in(cur.coins||{}))sm+=cur.coins[n].cost||0;cur.cash=(cur.cash||0)+sm;cur.coins=null;cur.t=t;cur.ver=(cur.ver|0)+1;delete cur.pinH;return cur;});}catch(e){}}
   let s=0;for(const n in me.coins)s+=me.coins[n].cost||0;me.cash+=s;me.coins={};saveMe();
   try{await fdb.ref("market/config").set({epoch:Math.floor(t/TICK)*TICK});await fdb.ref("market/events").set({list:"[]"});await fdb.ref("chat").remove();}catch(e){}
   broadcast("🧹 [ 코인 시장 전면 초기화 완료 ]\n모든 코인이 기본 가격으로 리셋되고, 매수 원금이 현금으로 전액 환불되었습니다! 💰","",{glob:1});toast("초기화 완료");};
@@ -4563,7 +4577,7 @@ function evAuthOpen(){if($("evAuth")||(me&&me._loaded))return;let mode=(EVP&&EVP
   let busy=false;const go=async()=>{if(busy)return;const nm=g("#eaN").value.trim().replace(/\s+/g," ").slice(0,10),pin=g("#eaP").value.trim(),E=g("#eaE");if(!nm)return E.textContent="닉네임을 입력하세요";if(!/^\d{6}$/.test(pin))return E.textContent="비밀번호는 숫자 6자리예요";busy=true;
     try{if(mode==="new"){if(nameTaken(nm,myId))return E.textContent="이미 있는 닉네임이에요. 내 계정이면 '계정 있어요'로 로그인하세요";const h=await sha(myId+":"+pin);try{await fdb.ref().update({["owners/"+myId+"/"+myUid]:true,["pins/"+myId]:h});}catch(e){console.error(e);}
         me=JSON.parse(JSON.stringify(local));me.name=nm;me.pinSet=1;me.cn=myCn;me.mig=1;me.skinRV=1;me.ch=11;me._loaded=true;saveMe();try{pushPresence();}catch(e){}try{renderAll();}catch(e){}try{broadcast(`👋 ${nm}님이 주로월드에 처음 들어왔어요!`);}catch(e){}d.remove();fLastSent="";evPanelDirty=1;}
-      else{const low=nm.toLowerCase();let found=null;if(!myUid)return bg.querySelector("#auErr").textContent="서버 로그인 중이에요. 잠시 뒤 다시 눌러 주세요";for(const[id,p]of Object.entries(players).concat(me&&me.name&&!players[myId]?[[myId,me]]:[])){if(!(p&&String(p.name||"").trim().toLowerCase()===low))continue;try{await fdb.ref().update({["owners/"+id+"/"+myUid]:true,["pinTry/"+id+"/"+myUid]:await sha(id+":"+pin)});found=id;break;}catch(e){}}
+      else{const low=nm.toLowerCase();let found=null,busy=false;if(!myUid)return bg.querySelector("#auErr").textContent="서버 로그인 중이에요. 잠시 뒤 다시 눌러 주세요";for(const[id,p]of Object.entries(players).concat(me&&me.name&&!players[myId]?[[myId,me]]:[])){if(!(p&&String(p.name||"").trim().toLowerCase()===low))continue;/* 비밀번호 대입 방지: 시도를 먼저 서버에 기록(계정마다 3초에 한 번만 됨), 그 기록이 맞는 비밀번호일 때만 주인 등록 */const h=await sha(id+":"+pin);let rec=false;for(let a=0;a<3&&!rec;a++){try{await fdb.ref("pinLast/"+id).set({u:myUid,t:firebase.database.ServerValue.TIMESTAMP,h});rec=true;}catch(e){await new Promise(r=>setTimeout(r,3200));}}if(!rec){busy=true;continue;}try{await fdb.ref("owners/"+id+"/"+myUid).set(true);found=id;break;}catch(e){}}
         if(!found)return E.textContent="닉네임이나 비밀번호가 맞지 않아요 (비밀번호를 만들어 둔 계정만 로그인돼요)";
         try{localStorage.setItem("jc_id",found);localStorage.setItem("jc_cn",players[found].cn===2?"2":"1");}catch(e){}try{fdb.ref("online/"+myId).remove().catch(()=>{});}catch(e){}location.reload();}
     }finally{busy=false;}};
@@ -6926,8 +6940,8 @@ function showAuth(onNew,loginOnly){let mode="new";const bg=modal('<div style="fo
   set(loginOnly?"log":"new");bg.querySelector("#auNew").onclick=()=>set("new");bg.querySelector("#auLog").onclick=()=>set("log");
   const go=async()=>{const nm=bg.querySelector("#auName").value.trim().slice(0,10),pin=bg.querySelector("#auPin").value.trim();if(!nm)return bg.querySelector("#auErr").textContent="닉네임을 입력하세요";if(!pinOk(pin))return bg.querySelector("#auErr").textContent="비밀번호는 숫자 6자리예요";
     if(mode==="new"){if(!chSel)return bg.querySelector("#auErr").textContent="채널을 선택하세요";if(await sha("ch:"+bg.querySelector("#auCp").value.trim())!==CH_H[chSel])return bg.querySelector("#auErr").textContent="채널 비밀번호가 맞지 않아요";if(nameTaken(nm,myId))return bg.querySelector("#auErr").textContent="이미 있는 닉네임이에요. 내 계정이면 '계정 있어요'로 로그인하세요";bg.remove();chSet(chSel);onNew(nm,await sha(myId+":"+pin));}
-    else{const low=nm.toLowerCase();let found=null;if(!myUid)return bg.querySelector("#auErr").textContent="서버 로그인 중이에요. 잠시 뒤 다시 눌러 주세요";for(const[id,p]of Object.entries(players).concat(me&&me.name&&!players[myId]?[[myId,me]]:[])){if(!(p&&String(p.name||"").trim().toLowerCase()===low))continue;try{await fdb.ref().update({["owners/"+id+"/"+myUid]:true,["pinTry/"+id+"/"+myUid]:await sha(id+":"+pin)});found=id;break;}catch(e){}}
-      if(!found)return bg.querySelector("#auErr").textContent="닉네임이나 비밀번호가 맞지 않아요";try{localStorage.setItem("jc_id",found);localStorage.setItem("jc_cn",players[found].cn===2?"2":"1");}catch(e){}fdb.ref("online/"+myId).remove().catch(()=>{});if(sessActive)try{sessRef().remove();}catch(e){}location.reload();}};
+    else{const low=nm.toLowerCase();let found=null,busy=false;if(!myUid)return bg.querySelector("#auErr").textContent="서버 로그인 중이에요. 잠시 뒤 다시 눌러 주세요";for(const[id,p]of Object.entries(players).concat(me&&me.name&&!players[myId]?[[myId,me]]:[])){if(!(p&&String(p.name||"").trim().toLowerCase()===low))continue;/* 비밀번호 대입 방지: 시도를 먼저 서버에 기록(계정마다 3초에 한 번만 됨), 그 기록이 맞는 비밀번호일 때만 주인 등록 */const h=await sha(id+":"+pin);let rec=false;for(let a=0;a<3&&!rec;a++){try{await fdb.ref("pinLast/"+id).set({u:myUid,t:firebase.database.ServerValue.TIMESTAMP,h});rec=true;}catch(e){await new Promise(r=>setTimeout(r,3200));}}if(!rec){busy=true;continue;}try{await fdb.ref("owners/"+id+"/"+myUid).set(true);found=id;break;}catch(e){}}
+      if(!found)return bg.querySelector("#auErr").textContent=(busy?"로그인 시도가 너무 많아요. 잠시 뒤 다시 해 주세요":"닉네임이나 비밀번호가 맞지 않아요");try{localStorage.setItem("jc_id",found);localStorage.setItem("jc_cn",players[found].cn===2?"2":"1");}catch(e){}fdb.ref("online/"+myId).remove().catch(()=>{});if(sessActive)try{sessRef().remove();}catch(e){}location.reload();}};
   bg.querySelector("#auOk").onclick=go;["auName","auPin"].forEach(x=>bg.querySelector("#"+x).addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)go();}));setTimeout(()=>bg.querySelector("#auName").focus(),50);}
 function chLbl(){const e=document.getElementById("chCur");if(e)e.textContent="🔀 "+myCn+"채널";}
 function chSet(n){n=n===2?2:1;if(n===myCn)return;let cw=false;try{cw=!!(clw&&clw.on);if(cw)clwUnlisten();}catch(e){}myCn=n;try{if(cw){clw.m=null;clw.s=null;clw.rs=null;clw.log=[];clwListen();}}catch(e){}try{localStorage.setItem("jc_cn",n===2?"2":"1");}catch(e){}applyOnline();if(typeof updOnline==="function")updOnline();try{fishSyncOthers();}catch(e){}lastPres="";if(me&&me._loaded){me.cn=n;saveMe();}try{pushPresence();}catch(e){}if(window.chatAttach)chatAttach(1);chLbl();try{renderAll();}catch(e){}}
@@ -6966,7 +6980,7 @@ setInterval(()=>{try{if(me&&me._loaded&&!localMode&&!window._needRelogin&&!me.pi
   fdb.ref("market/kicked/"+myId).on("value",s=>{if(!s.val())return;try{localStorage.removeItem("jc_mebak_"+myId);}catch(e){}fdb.ref("market/kicked/"+myId).remove().catch(()=>{});me._loaded=false;try{localStorage.removeItem("jc_id");localStorage.removeItem("jc_admin");}catch(e){}alert("관리자가 이 계정을 정리했어요. 닉네임을 다시 정해 주세요.");location.reload();});
   let first=true;
   fdb.ref("players").on("value",s=>{const p=s.val()||{};
-    if(p[myId]){if(!me._loaded||!saving){const mine=p[myId];me=JSON.parse(JSON.stringify(mine));me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;if(!me.of){try{const bk=JSON.parse(localStorage.getItem("jc_ofbak_"+myId)||"null");if(bk&&bk.it&&bk.it.length&&Date.now()-(window._ofRestT||0)>30000){window._ofRestT=Date.now();me.of=bk;setTimeout(()=>{saveMe();toast("🏢 사라졌던 사무실을 복구했어요");},400);}}catch(e){}}
+    if(p[myId]){if(!me._loaded||!saving){const mine=p[myId];if(meFromServer(mine)&&Date.now()-(window._mgSv||0)>3000){window._mgSv=Date.now();setTimeout(()=>{if(!saving)saveMe();},60);}if(!me.of){try{const bk=JSON.parse(localStorage.getItem("jc_ofbak_"+myId)||"null");if(bk&&bk.it&&bk.it.length&&Date.now()-(window._ofRestT||0)>30000){window._ofRestT=Date.now();me.of=bk;setTimeout(()=>{saveMe();toast("🏢 사라졌던 사무실을 복구했어요");},400);}}catch(e){}}
       if(me.skinRV!==1){me.skinRV=1;me.ch=11;me.skins={};setTimeout(()=>{saveMe();if(fdb)fdb.ref("online/"+myId).update({ch:11}).catch(()=>{});},500);}}}
     delete p[myId];players=p;if(me._loaded&&!pushPresence.ok){pushPresence.ok=1;lastPres="";pushPresence();}
     if(first){first=false;if(window._needRelogin&&me._loaded){me._loaded=false;toast("🔐 보안이 강화됐어요\n이 기기에서 한 번만 다시 로그인해 주세요");setTimeout(()=>showAuth(()=>{},true),300);}else if(me._loaded&&!me.pinSet)askSetPin();else if(me._loaded)fdb.ref("market/pinTmp/"+myId).once("value").then(x=>{if(x.val())askSetPin(1);}).catch(()=>{});if(!window._needRelogin&&!me._loaded&&typeof EVO!=="undefined"&&EVO){bkGate(evAuthOpen);}else if(!window._needRelogin&&!me._loaded){bkGate(()=>showAuth(async(nm,pinH)=>{try{await fdb.ref().update({["owners/"+myId+"/"+myUid]:true,["pins/"+myId]:pinH});}catch(e){console.error(e);}me=JSON.parse(JSON.stringify(local));me.name=nm;me.pinSet=1;me.cn=myCn;me.mig=1;me.skinRV=1;me.ch=11;me._loaded=true;saveMe();pushPresence();renderAll();broadcast(`👋 ${nm}님이 거래소에 처음 들어왔어요!`);}));}}
