@@ -321,6 +321,92 @@
     return uniqCells(B, L);
   }
 
+  /* ===== 떨어지기 ===== */
+  const emptyAt = (B, r, c) => live(B, r, c) && !B.box[r][c] && !B.tile[r][c];
+  const movable = (B, r, c) => live(B, r, c) && !B.box[r][c] && B.tile[r][c] && !B.tile[r][c].chain;
+  const blocked = (B, r, c) => live(B, r, c) && (B.box[r][c] || (B.tile[r][c] && B.tile[r][c].chain));
+
+  /* 떨어뜨리고 채운다. fruitQ={left}: 아직 나올 열매 수. 반환 {moves, fruitOut} */
+  function fall(B, rng, fruitQ) {
+    rng = rng || Math.random;
+    fruitQ = fruitQ || { left: 0 };
+    const moves = [];
+    let fruitOut = 0;
+    const exits = new Map(); // "r,c" 출구 -> 입구 [r,c]
+    B.portal.forEach((ex, k) => exits.set(ex[0] + "," + ex[1], k.split(",").map(Number)));
+    const entrances = new Set(B.portal.keys());
+    const usedPortal = new Set(); // 통로는 타일마다 한 번만 (되돌이 방지)
+
+    function rec(id, from, to, via) {
+      const last = moves.length ? moves.slice().reverse().find(m => m.id === id) : null;
+      if (last && !via && !last.via && last.to[0] === from[0] && last.to[1] === from[1]) { last.to = to; return; }
+      const m = { id, from, to };
+      if (via) m.via = via;
+      moves.push(m);
+    }
+    function put(T, from, r, c, via) {
+      B.tile[from[0]][from[1]] = null;
+      B.tile[r][c] = T;
+      rec(T.id, from, [r, c], via);
+    }
+    function spawn(r, c, allowFruit) {
+      let T;
+      if (allowFruit && fruitQ.left > 0 && rng() < 0.15) { fruitQ.left--; T = newTile(B, T_FRUIT); }
+      else T = newTile(B, Math.floor(rng() * NPET));
+      B.tile[r][c] = T;
+      rec(T.id, "new", [r, c]);
+    }
+
+    // 한 번 훑으면서 한 칸씩 채운다. 바뀐 게 있으면 true
+    function pass() {
+      let changed = false;
+      for (let r = B.H - 1; r >= 0; r--) for (let c = 0; c < B.W; c++) {
+        if (!emptyAt(B, r, c)) continue;
+        // 1. 위에서 내려온다
+        if (movable(B, r - 1, c)) { put(B.tile[r - 1][c], [r - 1, c], r, c); changed = true; continue; }
+        // 2. 통로 출구
+        const en = exits.get(r + "," + c);
+        if (en) {
+          const T = movable(B, en[0], en[1]) ? B.tile[en[0]][en[1]] : null;
+          if (T && !usedPortal.has(T.id) && !live(B, en[0] + 1, en[1])) {
+            usedPortal.add(T.id); put(T, en, r, c, "portal"); changed = true; continue;
+          }
+        }
+        // 3. 생성 칸
+        if (!live(B, r - 1, c) && !en) { spawn(r, c, true); changed = true; continue; }
+        // 4. 위가 막히면 위 대각선에서 미끄러진다 (그 타일 아래가 차 있을 때만)
+        if (blocked(B, r - 1, c)) {
+          for (const dc of [-1, 1]) {
+            const rr = r - 1, cc = c + dc;
+            if (movable(B, rr, cc) && !emptyAt(B, r, cc) && live(B, r, cc)) {
+              put(B.tile[rr][cc], [rr, cc], r, c); changed = true; break;
+            }
+          }
+        }
+      }
+      return changed;
+    }
+
+    const cap = B.H * B.W * 4;
+    for (let it = 0; it < cap; it++) {
+      let n = 0;
+      while (pass() && n++ < cap) { /* 바뀐 게 없을 때까지 */ }
+      // 5. 남은 빈칸은 새 펫
+      for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) if (emptyAt(B, r, c)) spawn(r, c, false);
+      // 6. 맨 아랫칸의 열매를 뺀다 (통로 입구 제외)
+      let out = 0;
+      for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) {
+        const T = live(B, r, c) && !B.box[r][c] && B.tile[r][c];
+        if (T && T.t === T_FRUIT && !live(B, r + 1, c) && !entrances.has(r + "," + c)) {
+          B.tile[r][c] = null; out++;
+        }
+      }
+      fruitOut += out;
+      if (!out) break;
+    }
+    return { moves, fruitOut };
+  }
+
   return { NPET, T_RAINBOW, T_ITEM, T_FRUIT, mulberry32, makeBoard, findGroups, cellsOf, specialOf, canSwap, allMoves, hasMove, isItem,
-    blast, matchSide, comboCells, rainbowConv, rainbowTargets, wingTarget, wingCells };
+    blast, matchSide, comboCells, rainbowConv, rainbowTargets, wingTarget, wingCells, fall };
 });
