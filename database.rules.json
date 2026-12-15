@@ -1,0 +1,111 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+    "owners": {
+      ".read": "auth != null",
+      "$id": {
+        "$uid": {
+          ".write": "auth != null && $uid === auth.uid && newData.val() === true && (!root.child('players/' + $id).exists() || !root.child('owners/' + $id).exists() || (root.child('pins/' + $id).exists() && newData.parent().parent().parent().child('pinTry/' + $id + '/' + $uid).val() === root.child('pins/' + $id).val()))"
+        }
+      }
+    },
+    "pins": {
+      "$id": {
+        ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || newData.parent().parent().child('owners/' + $id + '/' + auth.uid).val() === true)",
+        ".validate": "newData.isString() && newData.val().length === 64"
+      }
+    },
+    "pinTry": {
+      "$id": {
+        "$uid": {
+          ".write": "auth != null && $uid === auth.uid"
+        }
+      }
+    },
+    "players": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || newData.parent().parent().child('owners/' + $id + '/' + auth.uid).val() === true)",
+        "pinH": {
+          ".validate": false
+        }
+      }
+    },
+    "online": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null && (root.child('owners/' + $id + '/' + auth.uid).val() === true || root.child('admins/' + auth.uid).val() === true)"
+      }
+    },
+    "chat": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "t"
+      ],
+      "$k": {
+        ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('owners/' + newData.child('from').val() + '/' + auth.uid).val() === true) || (data.exists() && !newData.exists() && data.child('t').val() < now - 86400000) || root.child('admins/' + auth.uid).val() === true)"
+      }
+    },
+    "transfers": {
+      ".read": "auth != null",
+      "$k": {
+        ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('owners/' + newData.child('from').val() + '/' + auth.uid).val() === true) || (data.exists() && !newData.exists() && root.child('owners/' + data.child('to').val() + '/' + auth.uid).val() === true) || root.child('admins/' + auth.uid).val() === true)",
+        "amount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        }
+      }
+    },
+    "ofsteal": {
+      "$id": {
+        ".read": "auth != null && root.child('owners/' + $id + '/' + auth.uid).val() === true",
+        "$k": {
+          ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('owners/' + newData.child('by').val() + '/' + auth.uid).val() === true) || (data.exists() && !newData.exists() && root.child('owners/' + $id + '/' + auth.uid).val() === true))"
+        }
+      }
+    },
+    "market": {
+      ".read": "auth != null",
+      "$sec": {
+        ".write": "auth != null && (($sec !== 'config' && $sec !== 'notice' && $sec !== 'forceReload') || root.child('admins/' + auth.uid).val() === true)"
+      },
+      "kicked": {
+        "$id": {
+          ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || (!newData.exists() && root.child('owners/' + $id + '/' + auth.uid).val() === true))"
+        }
+      },
+      "adminMsg": {
+        "$id": {
+          ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || (!newData.exists() && root.child('owners/' + $id + '/' + auth.uid).val() === true))"
+        }
+      },
+      "sessions": {
+        "$id": {
+          ".write": "auth != null && (root.child('owners/' + $id + '/' + auth.uid).val() === true || root.child('admins/' + auth.uid).val() === true)"
+        }
+      }
+    },
+    "evt": {
+      ".read": "auth != null",
+      "state": {
+        ".write": "auth != null && root.child('admins/' + auth.uid).val() === true"
+      },
+      "scores": {
+        ".write": "auth != null && root.child('admins/' + auth.uid).val() === true"
+      },
+      "chat": {
+        "$ch": {
+          "$k": {
+            ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('owners/' + newData.child('f').val() + '/' + auth.uid).val() === true) || root.child('admins/' + auth.uid).val() === true)"
+          }
+        }
+      }
+    }
+  }
+}
