@@ -60,7 +60,6 @@ input[type=range]{width:100%}
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LO=36,HI=96;/* 도2 ~ 도7 : 5옥타브 + 1 */
@@ -130,7 +129,7 @@ $("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"🔇 남의 소
 /* ---------- 네트워크: 서로 친 소리 듣기 ---------- */
 let REF=null,offs=0,tAttach=0,lastWho={},logT=0;
 try{firebase.initializeApp({apiKey:"AIzaSyA_pAOrECvY-WCkbOaqZEQtI_LXvUbeUGc",authDomain:"juro-coin.firebaseapp.com",databaseURL:"https://juro-coin-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"juro-coin",storageBucket:"juro-coin.firebasestorage.app",messagingSenderId:"661254337078",appId:"1:661254337078:web:9857a6bc73e208c4749e97"});
-  const db=firebase.database();db.ref(".info/serverTimeOffset").on("value",s=>{offs=s.val()||0;});firebase.auth().signInAnonymously().then(()=>{REF=db.ref("market/pianoTest");if(!tAttach)listen();}).catch(e=>console.error(e));}catch(e){}
+  const db=firebase.database();db.ref(".info/serverTimeOffset").on("value",s=>{offs=s.val()||0;});REF=db.ref("market/pianoTest");}catch(e){}
 function send(m,on,vel){if(!REF)return;try{const k=REF.push({m,o:on,v:Math.round(vel*100),s:sid,n:myNm,t:Date.now()+offs});setTimeout(()=>{try{k.remove();}catch(e){}},6000);}catch(e){}}
 function listen(){if(!REF)return;tAttach=Date.now();REF.limitToLast(30).on("child_added",s=>{const v=s.val();if(!v||v.s===sid)return;const age=Date.now()+offs-(v.t||0);if(age>3000)return;
   const key="rm"+v.s+"_"+v.m;if(v.o){if(!muted&&distMul()>0)noteOn(v.m,(v.v||70)/100,key,distMul());mark(v.m,"rm",true);clearTimeout(lastWho[key]);lastWho[key]=setTimeout(()=>{noteOff(key);mark(v.m,"rm",false);},8000);

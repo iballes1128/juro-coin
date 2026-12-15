@@ -226,7 +226,6 @@ nav button.on{color:var(--tx);font-weight:700}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style id="evCss">
 body.evIn{overflow:hidden}
 body.evIn header,body.evIn #nav,body.evIn #dock,body.evIn #fTkCol,body.evIn #fTkShow,body.evIn #chatFab,body.evIn #admFab,body.evIn #gNotice,body.evIn #dealNote,body.evIn #alerts,body.evIn #ltBan,body.evIn #fishBtn,body.evIn .fhelp,body.evIn #fBoatBtn,body.evIn #fAutoBtn,body.evIn #fMotoBtn,body.evIn #fBoostBtn,body.evIn #fBridgeLock,body.evIn #fFeed,body.evIn #fishRes,body.evIn #evJoin{display:none!important}
@@ -848,7 +847,7 @@ async function bkRestore(){try{const raw=localStorage.getItem("jc_mebak_"+myId);
   const o=JSON.parse(b.d);if(!o||!o.name)return false;me=JSON.parse(JSON.stringify(o));me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;await saveMe();try{pushPresence();}catch(e){}try{renderAll();}catch(e){}toast("♻️ 서버에서 사라진 계정을 이 기기의 백업으로 되살렸어요");return true;}catch(e){return false;}}
 function bkGate(fn){return fn();}
 async function saveMe(){if(sessBlocked)return;if(localMode){try{const{_loaded,...o}=me;localStorage.setItem(LKEY,JSON.stringify(o));}catch(e){}return;}if(!fdb||!myId||!me||!me._loaded){return;}if(saving){dirty=true;return;}saving=true;
-  try{const{_loaded,pinH,...o}=me;if(o.of){try{localStorage.setItem("jc_ofbak_"+myId,JSON.stringify(o.of));}catch(_){}}
+  try{const{_loaded,...o}=me;if(o.of){try{localStorage.setItem("jc_ofbak_"+myId,JSON.stringify(o.of));}catch(_){}}
     /* 다른 기기가 먼저 저장한 게 있으면(버전이 다르면) 덮어쓰지 않고 최신 상태를 불러와요 → 예전 시점으로 되돌아가는 문제 방지 */
     const base=me.ver|0,nv=base+1,data=JSON.parse(JSON.stringify({...o,ver:nv,t:Date.now()}));
     let r;
@@ -7993,28 +7992,27 @@ setInterval(()=>{const K=nowK(),now=tnow(),D=curTick(),left=now>=TSe?FTICK-((now
 
 /* ===================== Firebase 연결 ===================== */
 const firebaseConfig={apiKey:"AIzaSyA_pAOrECvY-WCkbOaqZEQtI_LXvUbeUGc",authDomain:"juro-coin.firebaseapp.com",databaseURL:"https://juro-coin-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"juro-coin",storageBucket:"juro-coin.firebasestorage.app",messagingSenderId:"661254337078",appId:"1:661254337078:web:9857a6bc73e208c4749e97"};
-var myUid="";
 const ADMIN_HASH="114157f190724fdba8bcc97d531f7dbe4688ee074907c83924eed773042e1485";
 async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 function nameTaken(nm,exceptId){nm=nm.trim().toLowerCase();for(const[id,p]of Object.entries(players)){if(id!==exceptId&&p&&String(p.name||"").trim().toLowerCase()===nm)return true;}if(me&&me._loaded&&myId!==exceptId&&String(me.name||"").trim().toLowerCase()===nm)return true;return false;}
-const pinOk=v=>/^\d{6}$/.test(v);
+const pinOk=v=>/^\d{4}$/.test(v);
 function askBuy(name,price,yes,note){if(!me||!me._loaded)return toast("닉네임부터 정해 주세요");if(me.cash<price)return toast(`💸 잔액이 부족해요 (${formatMoneyReadable(price)} 필요)`);
   const bg=modal(`<div style="font-size:16.5px;font-weight:900;margin-bottom:10px">🛍️ 구매할까요?</div><div style="font-size:15px;font-weight:800;margin-bottom:6px">${esc(name)}</div>${note?`<div style="font-size:11.5px;color:var(--sub);margin-bottom:6px">${esc(note)}</div>`:""}<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px"><span style="color:var(--sub)">가격</span><b style="color:var(--acc)">${formatMoneyReadable(price)}</b></div><div style="display:flex;justify-content:space-between;font-size:12px;margin:4px 0 16px"><span style="color:var(--sub)">내 현금</span><span>${formatMoneyReadable(me.cash)} → ${formatMoneyReadable(me.cash-price)}</span></div><div style="display:flex;gap:8px"><button id="abNo" style="flex:1;padding:12px 0;border-radius:11px;background:var(--card2);font-weight:800">아니오</button><button id="abYes" style="flex:1;padding:12px 0;border-radius:11px;background:var(--acc);color:#111;font-weight:900">예, 살게요</button></div>`);
   const close=()=>{try{bg.remove();}catch(e){}};bg.style.zIndex=70;bg.onclick=e=>{if(e.target===bg)close();};bg.querySelector("#abNo").onclick=close;bg.querySelector("#abYes").onclick=()=>{close();yes();};}
 function modal(html){const bg=document.createElement("div");bg.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px";bg.innerHTML='<div style="background:var(--card);border-radius:16px;padding:20px;width:100%;max-width:360px">'+html+'</div>';document.body.appendChild(bg);return bg;}
-const PIN_IN=(id,ph)=>`<input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="${ph}" class="pinIn" style="margin-top:8px">`;
+const PIN_IN=(id,ph)=>`<input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="${ph}" class="pinIn" style="margin-top:8px">`;
 function showAuth(onNew,loginOnly){let mode="new";const bg=modal('<div style="font-size:16.5px;font-weight:900;margin-bottom:10px">🪙 주로월드</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px"><button id="auNew" style="padding:12px 6px;border-radius:12px;line-height:1.35"><div style="font-size:15px;font-weight:900">🆕 처음이에요</div><div style="font-size:11px;font-weight:600;margin-top:2px">새 계정 만들기</div></button><button id="auLog" style="padding:12px 6px;border-radius:12px;line-height:1.35"><div style="font-size:15px;font-weight:900">🔑 계정 있어요</div><div style="font-size:11px;font-weight:600;margin-top:2px">로그인하기</div></button></div><div id="auDesc" style="font-size:13px;color:var(--tx);margin-bottom:12px;line-height:1.65;background:var(--card);border-radius:10px;padding:10px 12px;word-break:keep-all"></div><input id="auName" maxlength="10" placeholder="닉네임 (최대 10자)">'+PIN_IN("auPin","비밀번호 숫자 4자리")+'<div id="auCh" style="margin-top:12px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button id="auC1" style="padding:9px 4px;border-radius:10px;font-weight:900;font-size:13px">1채널 🔒</button><button id="auC2" style="padding:9px 4px;border-radius:10px;font-weight:900;font-size:13px">2채널 🔒</button></div>'+PIN_IN("auCp","채널 비밀번호")+'</div>'+'<div id="auErr" style="color:#f04452;font-size:11px;min-height:16px;margin-top:6px"></div><button id="auOk" class="go buy" style="margin-top:6px"></button>');
   const sty=(el,on)=>{el.style.background=on?"var(--acc)":"var(--card2)";el.style.color=on?"#111":"var(--sub)";el.style.border=on?"2px solid var(--acc)":"2px solid var(--line)";el.style.boxShadow=on?"0 2px 10px rgba(0,0,0,.35)":"none";};
   let set=m=>{mode=m;sty(bg.querySelector("#auNew"),m==="new");sty(bg.querySelector("#auLog"),m==="log");bg.querySelector("#auErr").textContent="";
-    bg.querySelector("#auDesc").innerHTML=m==="new"?"✅ <b>처음 오신 분</b>은 여기예요!<br>닉네임과 <b>숫자 6자리 비밀번호</b>를 정해 주세요.<br>다른 폰에서도 이걸로 로그인하면 이어서 할 수 있어요.<br>🎁 <b>현금 1000만 원</b>으로 시작해요!":"🔑 <b>이미 계정이 있는 분</b>은 여기예요!<br>쓰던 <b>닉네임</b>과 <b>비밀번호 6자리</b>를 입력하세요.";bg.querySelector("#auOk").textContent=m==="new"?"시작하기":"로그인";};
+    bg.querySelector("#auDesc").innerHTML=m==="new"?"✅ <b>처음 오신 분</b>은 여기예요!<br>닉네임과 <b>숫자 4자리 비밀번호</b>를 정해 주세요.<br>다른 폰에서도 이걸로 로그인하면 이어서 할 수 있어요.<br>🎁 <b>현금 1000만 원</b>으로 시작해요!":"🔑 <b>이미 계정이 있는 분</b>은 여기예요!<br>쓰던 <b>닉네임</b>과 <b>비밀번호 4자리</b>를 입력하세요.";bg.querySelector("#auOk").textContent=m==="new"?"시작하기":"로그인";};
   if(loginOnly){bg.querySelector("#auNew").parentNode.style.display="none";const c=document.createElement("button");c.textContent="취소";c.style.cssText="width:100%;margin-top:8px;color:var(--sub);font-size:12px";c.onclick=()=>bg.remove();bg.querySelector("#auOk").after(c);}
   let chSel=0;const chUp=()=>{sty(bg.querySelector("#auC1"),chSel===1);sty(bg.querySelector("#auC2"),chSel===2);};
   const set0=set;set=m=>{set0(m);bg.querySelector("#auCh").style.display=m==="new"?"":"none";chUp();};
   bg.querySelector("#auC1").onclick=()=>{chSel=1;chUp();};bg.querySelector("#auC2").onclick=()=>{chSel=2;chUp();};
   set(loginOnly?"log":"new");bg.querySelector("#auNew").onclick=()=>set("new");bg.querySelector("#auLog").onclick=()=>set("log");
-  const go=async()=>{const nm=bg.querySelector("#auName").value.trim().slice(0,10),pin=bg.querySelector("#auPin").value.trim();if(!nm)return bg.querySelector("#auErr").textContent="닉네임을 입력하세요";if(!pinOk(pin))return bg.querySelector("#auErr").textContent="비밀번호는 숫자 6자리예요";
+  const go=async()=>{const nm=bg.querySelector("#auName").value.trim().slice(0,10),pin=bg.querySelector("#auPin").value.trim();if(!nm)return bg.querySelector("#auErr").textContent="닉네임을 입력하세요";if(!pinOk(pin))return bg.querySelector("#auErr").textContent="비밀번호는 숫자 4자리예요";
     if(mode==="new"){if(!chSel)return bg.querySelector("#auErr").textContent="채널을 선택하세요";if(await sha("ch:"+bg.querySelector("#auCp").value.trim())!==CH_H[chSel])return bg.querySelector("#auErr").textContent="채널 비밀번호가 맞지 않아요";if(nameTaken(nm,myId))return bg.querySelector("#auErr").textContent="이미 있는 닉네임이에요. 내 계정이면 '계정 있어요'로 로그인하세요";bg.remove();chSet(chSel);onNew(nm,await sha(myId+":"+pin));}
-    else{const low=nm.toLowerCase();let found=null;if(!myUid)return bg.querySelector("#auErr").textContent="서버 로그인 중이에요. 잠시 뒤 다시 눌러 주세요";for(const[id,p]of Object.entries(players)){if(!(p&&String(p.name||"").trim().toLowerCase()===low))continue;try{await fdb.ref().update({["owners/"+id+"/"+myUid]:true,["pinTry/"+id+"/"+myUid]:await sha(id+":"+pin)});found=id;break;}catch(e){}}
+    else{const low=nm.toLowerCase();let found=null;for(const[id,p]of Object.entries(players)){if(p&&String(p.name||"").trim().toLowerCase()===low&&p.pinH&&p.pinH===await sha(id+":"+pin)){found=id;break;}}
       if(!found)return bg.querySelector("#auErr").textContent="닉네임이나 비밀번호가 맞지 않아요";try{localStorage.setItem("jc_id",found);localStorage.setItem("jc_cn",players[found].cn===2?"2":"1");}catch(e){}fdb.ref("online/"+myId).remove().catch(()=>{});if(sessActive)try{sessRef().remove();}catch(e){}location.reload();}};
   bg.querySelector("#auOk").onclick=go;["auName","auPin"].forEach(x=>bg.querySelector("#"+x).addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)go();}));setTimeout(()=>bg.querySelector("#auName").focus(),50);}
 function chLbl(){const e=document.getElementById("chCur");if(e)e.textContent="🔀 "+myCn+"채널";}
@@ -8027,20 +8025,13 @@ function chMove(){const bg=modal('<div style="font-size:15.5px;font-weight:900;m
   q("#cm2").onclick=()=>pick(2);q("#cm1").onclick=()=>pick(1);
   const go=async()=>{if(!tg)return;if(await sha("ch:"+q("#cmP").value.trim())!==CH_H[tg])return q("#cmErr").textContent="채널 비밀번호가 맞지 않아요";chSet(tg);bg.remove();toast(tg+"채널로 이동했어요");};
   q("#cmOk").onclick=go;q("#cmP").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)go();});}
-function askSetPin(){const bg=modal(`<div style="font-size:15.5px;font-weight:900;margin-bottom:6px">🔐 비밀번호 만들기</div><div style="font-size:12px;color:var(--sub);margin-bottom:10px;line-height:1.5"><b style="color:#fff">${esc(myName())}</b>님, 숫자 6자리 비밀번호를 정해 주세요.<br><b style="color:var(--acc)">보안이 강화돼서 모두 새로 정해야 해요.</b><br>다른 폰에서 닉네임과 이 비밀번호로 로그인하면 지금 계정을 그대로 쓸 수 있어요.</div>`+PIN_IN("spPin","숫자 6자리")+PIN_IN("spPin2","한 번 더")+'<div id="spErr" style="color:#f04452;font-size:11px;min-height:16px;margin-top:6px"></div><button id="spOk" class="go buy" style="margin-top:6px">저장</button>');
-  $("spOk").onclick=async()=>{const a=$("spPin").value.trim(),b=$("spPin2").value.trim();if(!pinOk(a))return $("spErr").textContent="숫자 6자리로 입력하세요";if(a!==b)return $("spErr").textContent="두 번 입력한 게 달라요";
-    try{await fdb.ref("pins/"+myId).set(await sha(myId+":"+a));}catch(e){return $("spErr").textContent="저장에 실패했어요. 새로고침 후 다시 해 주세요";}me.pinSet=1;delete me.pinH;saveMe();bg.remove();toast("🔐 비밀번호 저장 완료!\n다른 폰에서도 로그인할 수 있어요");};setTimeout(()=>$("spPin").focus(),50);}
-(async function(){try{
-  try{myId=localStorage.getItem("jc_id");if(!myId){myId="u"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem("jc_id",myId);}isOwner=false;localStorage.removeItem("jc_admin");}catch(e){myId="u"+Math.random().toString(36).slice(2,12);}
+function askSetPin(){const bg=modal(`<div style="font-size:15.5px;font-weight:900;margin-bottom:6px">🔐 비밀번호 만들기</div><div style="font-size:12px;color:var(--sub);margin-bottom:10px;line-height:1.5"><b style="color:#fff">${esc(myName())}</b>님, 숫자 4자리 비밀번호를 정해 주세요.<br>다른 폰에서 닉네임과 이 비밀번호로 로그인하면 지금 계정을 그대로 쓸 수 있어요.</div>`+PIN_IN("spPin","숫자 4자리")+PIN_IN("spPin2","한 번 더")+'<div id="spErr" style="color:#f04452;font-size:11px;min-height:16px;margin-top:6px"></div><button id="spOk" class="go buy" style="margin-top:6px">저장</button>');
+  $("spOk").onclick=async()=>{const a=$("spPin").value.trim(),b=$("spPin2").value.trim();if(!pinOk(a))return $("spErr").textContent="숫자 4자리로 입력하세요";if(a!==b)return $("spErr").textContent="두 번 입력한 게 달라요";
+    me.pinH=await sha(myId+":"+a);saveMe();bg.remove();toast("🔐 비밀번호 저장 완료!\n다른 폰에서도 로그인할 수 있어요");};setTimeout(()=>$("spPin").focus(),50);}
+(function(){try{
+  try{myId=localStorage.getItem("jc_id");if(!myId){myId="u"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem("jc_id",myId);}isOwner=localStorage.getItem("jc_admin")==="1";}catch(e){myId="u"+Math.random().toString(36).slice(2,12);}
   canWrite=true;if(isOwner)$("navAdmin").style.display="";
-  firebase.initializeApp(firebaseConfig);
-  try{const cr=await firebase.auth().signInAnonymously();myUid=cr.user.uid;}catch(e){console.error(e);toast("서버 로그인 실패: 새로고침해 주세요");}
-  {const db0=firebase.database();
-   try{isOwner=myUid?(await db0.ref("admins/"+myUid).once("value")).val()===true:false;}catch(e){isOwner=false;}
-   $("navAdmin").style.display=isOwner?"":"none";$("admLogin").textContent=isOwner?"🔓 관리자 로그아웃":"🔑 관리자 로그인";
-   if(myUid){let mine=false;try{mine=(await db0.ref("owners/"+myId+"/"+myUid).once("value")).val()===true;}catch(e){}
-     if(!mine){try{await db0.ref("owners/"+myId+"/"+myUid).set(true);}catch(e){window._needRelogin=true;}}}}
-  fdb=firebase.database();
+  firebase.initializeApp(firebaseConfig);fdb=firebase.database();
   fdb.ref(".info/connected").on("value",s=>{fbConnected=!!s.val();if(fbConnected){lastPres="";pushPresence();}updOnline();});
   fdb.ref("online").on("value",s=>{onlineRaw=s.val()||{};applyOnline();const now=Date.now();for(const k in onlineMap){if(!onlineMap[k]||now-(onlineMap[k].t||0)>180000)delete onlineMap[k];}updOnline();fishSyncOthers();});
   setInterval(()=>{pushPresence.t=0;pushPresence();},60000);
@@ -8054,7 +8045,7 @@ function askSetPin(){const bg=modal(`<div style="font-size:15.5px;font-weight:90
     if(p[myId]){if(!me._loaded||!saving){const mine=p[myId];if(meFromServer(mine)&&Date.now()-(window._mgSv||0)>3000){window._mgSv=Date.now();setTimeout(()=>{if(!saving)saveMe();},60);}if(!me.of){try{const bk=JSON.parse(localStorage.getItem("jc_ofbak_"+myId)||"null");if(bk&&bk.it&&bk.it.length&&Date.now()-(window._ofRestT||0)>30000){window._ofRestT=Date.now();me.of=bk;setTimeout(()=>{saveMe();toast("🏢 사라졌던 사무실을 복구했어요");},400);}}catch(e){}}
       if(me.skinRV!==1){me.skinRV=1;me.ch=11;me.skins={};setTimeout(()=>{saveMe();if(fdb)fdb.ref("online/"+myId).update({ch:11}).catch(()=>{});},500);}}}
     delete p[myId];players=p;if(me._loaded&&!pushPresence.ok){pushPresence.ok=1;lastPres="";pushPresence();}
-    if(first){first=false;if(window._needRelogin&&me._loaded){me._loaded=false;toast("🔐 보안이 강화됐어요\n이 기기에서 한 번만 다시 로그인해 주세요");setTimeout(()=>showAuth(()=>{},true),300);}else if(me._loaded&&!me.pinSet)askSetPin();if(!me._loaded){bkGate(()=>showAuth(async(nm,pinH)=>{try{await fdb.ref().update({["owners/"+myId+"/"+myUid]:true,["pins/"+myId]:pinH});}catch(e){console.error(e);}me=JSON.parse(JSON.stringify(local));me.name=nm;me.pinSet=1;me.cn=myCn;me.mig=1;me.skinRV=1;me.ch=11;me._loaded=true;saveMe();pushPresence();renderAll();broadcast(`👋 ${nm}님이 거래소에 처음 들어왔어요!`);}));}}
+    if(first){first=false;if(me._loaded&&!me.pinH)askSetPin();if(!me._loaded){bkGate(()=>showAuth((nm,pinH)=>{me=JSON.parse(JSON.stringify(local));me.name=nm;me.pinH=pinH;me.cn=myCn;me.mig=1;me.skinRV=1;me.ch=11;me._loaded=true;saveMe();pushPresence();renderAll();broadcast(`👋 ${nm}님이 거래소에 처음 들어왔어요!`);}));}}
     checkDelist();renderAll();});
   fdb.ref("transfers").orderByChild("to").equalTo(myId).on("value",s=>{if(!me._loaded)return;const v=s.val()||{};let got=0;const names=[],notes=[];
     let gotFish=0;for(const id in v){const x=v[id];if(me.claimed.includes(id))continue;if(typeof x.fish==="number"&&FISH[x.fish]){me.fish=me.fish||{};me.fish[fKey(x.fish)]=(me.fish[fKey(x.fish)]||0)+1;gotFish++;if(String(x.note||"").includes("교환"))stAdd("mktTradeN");}else if(x.net>0&&String(x.note||"").includes("거래소 판매 완료")){stAdd("mktSoldN");stAdd("mktSoldAmt",x.net);}else if(x.net>0&&!x.note){stAdd("recvN");stAdd("recvAmt",x.net);}else if(!(x.net>0))continue;me.cash+=x.net||0;got+=x.net||0;if(x.note)notes.push(x.note);else names.push(x.fromName||"누군가");me.claimed.push(id);fdb.ref("transfers/"+id).remove().catch(()=>{});}
@@ -8067,16 +8058,13 @@ function askSetPin(){const bg=modal(`<div style="font-size:15.5px;font-weight:90
   setInterval(()=>{fdb.ref("chat").orderByChild("t").endAt(Date.now()-86400000).limitToFirst(50).once("value",s=>{const v=s.val();if(v)for(const k in v)fdb.ref("chat/"+k).remove().catch(()=>{});});},300000);
   showNotices();renderAll();
 }catch(e){console.error(e);toast("서버 연결 실패: 새로고침해 주세요");}})();
-$("admLogin").onclick=async()=>{if(isOwner){isOwner=false;$("navAdmin").style.display="none";$("admLogin").textContent="🔑 관리자 로그인";lastPres="";pushPresence();return toast("관리자 로그아웃");}
-  let ok=false;try{ok=(await fdb.ref("admins/"+myUid).once("value")).val()===true;}catch(e){}
-  if(!ok){const pw=prompt("관리자 비밀번호");if(!pw)return;if(await sha(pw)!==ADMIN_HASH)return toast("비밀번호가 달라요");
-    try{await fdb.ref("admins/"+myUid).set(true);}catch(e){prompt("이 기기는 아직 관리자로 등록되지 않았어요.\nFirebase 콘솔 > Realtime Database > admins 아래에\n이 값을 이름으로, true를 값으로 추가하세요.",myUid);return;}}
-  isOwner=true;sessOwnerOn();$("navAdmin").style.display="";$("admLogin").textContent="🔓 관리자 로그아웃";lastPres="";pushPresence();renderAll();toast("관리자 모드 켜짐");};
+$("admLogin").onclick=async()=>{if(isOwner){isOwner=false;try{localStorage.removeItem("jc_admin");}catch(e){}$("navAdmin").style.display="none";$("admLogin").textContent="🔑 관리자 로그인";lastPres="";pushPresence();return toast("관리자 로그아웃");}
+  const pw=prompt("관리자 비밀번호");if(!pw)return;if(await sha(pw)!==ADMIN_HASH)return toast("비밀번호가 달라요");isOwner=true;sessOwnerOn();try{localStorage.setItem("jc_admin","1");}catch(e){}$("navAdmin").style.display="";$("admLogin").textContent="🔓 관리자 로그아웃";lastPres="";pushPresence();renderAll();toast("관리자 모드 켜짐");};
 if(isOwner)$("admLogin").textContent="🔓 관리자 로그아웃";
 $("pinChange").onclick=()=>{if(me&&me._loaded)askSetPin();};
 $("chMove").onclick=()=>{if(me&&me._loaded)chMove();};
 $("chCur").onclick=()=>{if(me&&me._loaded)chMove();};chLbl();
-$("accSwitch").onclick=()=>{if(!me||!me._loaded)return;if(!me.pinSet){toast("먼저 이 계정의 비밀번호를 만들어 두세요\n(안 그러면 이 계정으로 돌아올 수 없어요)");return askSetPin();}showAuth(()=>{},true);};
+$("accSwitch").onclick=()=>{if(!me||!me._loaded)return;if(!me.pinH){toast("먼저 이 계정의 비밀번호를 만들어 두세요\n(안 그러면 이 계정으로 돌아올 수 없어요)");return askSetPin();}showAuth(()=>{},true);};
 
 </script>
 <script>

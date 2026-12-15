@@ -1,10 +1,4 @@
 name: db-backup
-# Backs up the database every 10 minutes to the db-backup branch.
-# This repository is public, so every backup file is encrypted.
-# Needs two repository secrets (Settings > Secrets and variables > Actions):
-#   FIREBASE_DB_SECRET  - Firebase console > Project settings > Service accounts > Database secrets
-#   BACKUP_PASSPHRASE   - any long random password; keep a copy somewhere safe to decrypt backups
-# Decrypt a file:  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in players.json.enc -out players.json -pass pass:<BACKUP_PASSPHRASE>
 on:
   schedule:
     - cron: "*/10 * * * *"
@@ -17,16 +11,7 @@ concurrency:
 jobs:
   backup:
     runs-on: ubuntu-latest
-    env:
-      FIREBASE_DB_SECRET: ${{ secrets.FIREBASE_DB_SECRET }}
-      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
     steps:
-      - name: Check secrets
-        run: |
-          if [ -z "$FIREBASE_DB_SECRET" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
-            echo "::error::Set the FIREBASE_DB_SECRET and BACKUP_PASSPHRASE repository secrets. No backup is written without them."
-            exit 1
-          fi
       - name: Prepare db-backup branch
         run: |
           git clone --no-tags https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} repo
@@ -36,43 +21,27 @@ jobs:
           else
             git checkout --orphan db-backup && git rm -rf . >/dev/null 2>&1 || true
           fi
-      - name: Download and encrypt database
+      - name: Download database
         working-directory: repo
         run: |
-          set -euo pipefail
           DB=https://juro-coin-default-rtdb.asia-southeast1.firebasedatabase.app
-          mkdir -p ../plain
-          for p in players market online owners pins admins evt; do
-            curl -fsS --retry 4 --retry-delay 5 -G "$DB/$p.json" --data-urlencode "format=export" --data-urlencode "auth=$FIREBASE_DB_SECRET" -o "../plain/$p.new"
-            python3 -c "import json;d=json.load(open('../plain/$p.new'));json.dump(d,open('../plain/$p.json','w'),ensure_ascii=False,indent=1,sort_keys=True)"
-            rm "../plain/$p.new"
+          for p in players market online; do
+            curl -fsS --retry 4 --retry-delay 5 "$DB/$p.json?format=export" -o "$p.new"
+            python3 -c "import json,sys;d=json.load(open('$p.new'));assert d is not None" 
+            python3 -c "import json;d=json.load(open('$p.new'));json.dump(d,open('$p.json','w'),ensure_ascii=False,indent=1,sort_keys=True)"
+            rm "$p.new"
           done
           python3 - <<'PY'
           import json
-          p=json.load(open('../plain/players.json'))
+          p=json.load(open('players.json'))
           assert isinstance(p,dict) and len(p)>=1, "players empty - refusing to overwrite backup"
           PY
-          # Plain-text copies from before encryption must not stay on the branch.
-          git rm -q --ignore-unmatch players.json market.json online.json
-          touch hashes.txt
-          changed=0
-          for p in players market online owners pins admins evt; do
-            h=$(sha256sum "../plain/$p.json" | cut -d' ' -f1)
-            if ! grep -qx "$p $h" hashes.txt || [ ! -f "$p.json.enc" ]; then
-              openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -in "../plain/$p.json" -out "$p.json.enc" -pass env:BACKUP_PASSPHRASE
-              changed=1
-            fi
-            echo "$p $h" >> hashes.new
-          done
-          mv hashes.new hashes.txt
-          rm -rf ../plain
-          echo "changed=$changed"
       - name: Commit if changed
         working-directory: repo
         run: |
           git config user.name "db-backup"
           git config user.email "db-backup@users.noreply.github.com"
-          git add -A .
+          git add players.json market.json online.json
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -m "backup $(date -u +%Y-%m-%dT%H:%MZ)"
           git push origin db-backup
