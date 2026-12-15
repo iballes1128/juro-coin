@@ -326,12 +326,13 @@
   const movable = (B, r, c) => live(B, r, c) && !B.box[r][c] && B.tile[r][c] && !B.tile[r][c].chain;
   const blocked = (B, r, c) => live(B, r, c) && (B.box[r][c] || (B.tile[r][c] && B.tile[r][c].chain));
 
-  /* 떨어뜨리고 채운다. fruitQ={left}: 아직 나올 열매 수. 반환 {moves, fruitOut} */
+  /* 떨어뜨리고 채운다. fruitQ={left}: 아직 나올 열매 수. 반환 {moves, fruitOut, fruitCells} */
   function fall(B, rng, fruitQ) {
     rng = rng || Math.random;
     fruitQ = fruitQ || { left: 0 };
     const moves = [];
     let fruitOut = 0;
+    const fruitCells = []; // 열매가 빠진 칸 [r,c]
     const exits = new Map(); // "r,c" 출구 -> 입구 [r,c]
     B.portal.forEach((ex, k) => exits.set(ex[0] + "," + ex[1], k.split(",").map(Number)));
     const entrances = new Set(B.portal.keys());
@@ -398,15 +399,282 @@
       for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) {
         const T = live(B, r, c) && !B.box[r][c] && B.tile[r][c];
         if (T && T.t === T_FRUIT && !live(B, r + 1, c) && !entrances.has(r + "," + c)) {
-          B.tile[r][c] = null; out++;
+          B.tile[r][c] = null; out++; fruitCells.push([r, c]);
         }
       }
       fruitOut += out;
       if (!out) break;
     }
-    return { moves, fruitOut };
+    return { moves, fruitOut, fruitCells };
+  }
+
+
+  /* ===== 한 판: 한 수 -> 일어난 일 목록(phases) ===== */
+  const SCORE_PET = 60, SCORE_LAYER = 40, SCORE_MOVE = 300;
+  const STAR2 = 420, STAR3 = 714; // 이동 1당. 714 = 420 * 1.7 (소수 오차 없이)
+  const MAX_WAVES = 60; // 연쇄가 끝없이 이어지는 일 막기
+
+  /* stageDef = {id,m,goals,zones,fruit?,boss} */
+  function newGame(def, seed) {
+    const rng = mulberry32(seed >>> 0);
+    const G = { def, zone: 0, B: null, moves: def.m, score: 0, petCnt: new Array(NPET).fill(0), fruitGot: 0,
+      chain: 1, rng, over: false, fruitQ: { left: def.fruit || 0 } };
+    G.B = makeBoard(def.zones[0], rng);
+    return G;
+  }
+
+  function countRows(rows, re) {
+    let n = 0;
+    rows.forEach(s => { for (const ch of s) if (re.test(ch)) n++; });
+    return n;
+  }
+  /* 남은 목표 수. ice/box는 칸 수(현재 구역 + 뒤 구역) */
+  function goalLeft(G, g) {
+    if (g.k === "pet") return Math.max(0, g.n - G.petCnt[g.t]);
+    if (g.k === "score") return Math.max(0, g.n - G.score);
+    if (g.k === "fruit") return Math.max(0, g.n - G.fruitGot);
+    if (g.k === "ice" || g.k === "box") {
+      const B = G.B, L = B[g.k];
+      let n = 0;
+      for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) if (B.on[r][c] && L[r][c]) n++;
+      const re = g.k === "ice" ? /[iI]/ : /[cC]/;
+      for (let z = G.zone + 1; z < G.def.zones.length; z++) n += countRows(G.def.zones[z].rows, re);
+      return n;
+    }
+    return 0;
+  }
+  const allDone = G => G.def.goals.every(g => goalLeft(G, g) === 0);
+  /* 날개에게 줄 남은 목표 */
+  function wingGoals(G) {
+    return G.def.goals.filter(g => (g.k === "pet" || g.k === "ice" || g.k === "box") && goalLeft(G, g) > 0)
+      .map(g => g.k === "pet" ? { k: "pet", t: g.t } : { k: g.k });
+  }
+
+  function stars(G) {
+    const m = G.def.m, s = G.score;
+    return s >= m * STAR3 ? 3 : s >= m * STAR2 ? 2 : 1;
+  }
+
+  /* blast 결과 -> 점수 + phase. 터진 타일 60, 얼음/상자 한 겹 40 (x 연쇄 배수) */
+  function blastPhase(G, res, born, extra) {
+    const pts = (res.killed.length * SCORE_PET + (res.ice.length + res.box.length) * SCORE_LAYER) * G.chain + (extra || 0);
+    G.score += pts;
+    return { k: "blast", killed: res.killed, ice: res.ice, box: res.box, born: born || [], chain: G.chain, pts };
+  }
+  function mergeRes(a, b) {
+    a.killed.push(...b.killed); a.ice.push(...b.ice); a.box.push(...b.box); a.pend.push(...b.pend);
+    return a;
+  }
+  /* 아이템/무지개를 효과 없이 뺀다 (합체할 때) */
+  function takeOut(B, [r, c], res) {
+    const T = B.tile[r][c];
+    if (!T) return;
+    B.tile[r][c] = null;
+    res.killed.push(Object.assign({}, T, { r, c }));
+    if (B.ice[r][c]) { B.ice[r][c]--; res.ice.push([r, c]); }
+  }
+
+  function doFall(G, ph) {
+    const f = fall(G.B, G.rng, G.fruitQ);
+    G.fruitGot += f.fruitOut;
+    ph.push({ k: "fall", moves: f.moves, fruitOut: f.fruitOut, fruitCells: f.fruitCells });
+  }
+
+  /* 무지개/날개 pend를 모두 처리한다 */
+  function runPends(G, pend, ph) {
+    const B = G.B;
+    for (let guard = 0; pend.length && guard < 1000; guard++) {
+      const p = pend.shift();
+      let res;
+      if (p.k === "r") {
+        const targets = rainbowTargets(B, p.tt, [p.r, p.c]);
+        if (p.conv) targets.forEach(([r, c]) => {
+          const T = !B.box[r][c] && B.tile[r][c];
+          if (!T || T.t >= NPET) return;
+          G.petCnt[T.t]++; // 아이템으로 바뀐 펫도 센다
+          T.t = T_ITEM;
+          T.sp = p.conv === "hv" ? (G.rng() < 0.5 ? "h" : "v") : p.conv;
+        });
+        ph.push({ k: "rainbow", o: [p.r, p.c], targets, conv: p.conv || 0 });
+        res = blast(B, targets, G);
+      } else {
+        const to = wingTarget(B, [p.r, p.c], wingGoals(G), G.rng);
+        if (!to) continue;
+        ph.push({ k: "wing", o: [p.r, p.c], to, carry: p.carry || 0 });
+        res = blast(B, wingCells(B, to, p.carry), G);
+      }
+      ph.push(blastPhase(G, res));
+      pend.push(...res.pend);
+    }
+  }
+
+  /* 매치 한 파도: 맞춘 칸 + 옆 상자를 터뜨리고 아이템을 만든다. 남은 pend 반환 */
+  function matchWave(G, gs, swapCells, ph) {
+    const B = G.B, hit = [], born = [], bornAt = new Set();
+    gs.forEach(g => {
+      const cs = cellsOf(g);
+      hit.push(...cs);
+      const sp = specialOf(g);
+      if (!sp) return;
+      let at = swapCells && cs.find(p => swapCells.some(s => s[0] === p[0] && s[1] === p[1]));
+      if (!at) {
+        const free = cs.filter(p => !B.tile[p[0]][p[1]].chain);
+        const L = free.length ? free : cs;
+        at = L[Math.floor(L.length / 2)];
+      }
+      born.push({ at, sp }); bornAt.add(at + "");
+    });
+    const res = blast(B, hit.filter(p => !bornAt.has(p + "")).concat(matchSide(B, hit)), G);
+    const out = [];
+    let extra = 0;
+    born.forEach(({ at: [r, c], sp }) => {
+      const T = B.tile[r][c];
+      if (!T || T.t >= NPET) return; // 다른 아이템에 휩쓸려 이미 터짐
+      G.petCnt[T.t]++; // 아이템을 만든 펫도 센다
+      extra += SCORE_PET * G.chain;
+      if (B.ice[r][c]) { B.ice[r][c]--; res.ice.push([r, c]); }
+      T.chain = 0;
+      if (sp === "r") { T.t = T_RAINBOW; T.sp = 0; } else { T.t = T_ITEM; T.sp = sp; }
+      out.push({ r, c, t: T.t, sp: T.sp });
+    });
+    ph.push(blastPhase(G, res, out, extra));
+    return res.pend;
+  }
+
+  /* pend 처리 -> 떨어지기 -> 다시 매치. pend가 null이면 매치부터 */
+  function cascade(G, ph, pend, swapCells) {
+    for (let w = 0; ; w++) {
+      if (pend) { runPends(G, pend, ph); doFall(G, ph); G.chain++; }
+      const gs = findGroups(G.B);
+      if (!gs.length || w >= MAX_WAVES) break;
+      pend = matchWave(G, gs, swapCells, ph);
+      swapCells = null;
+    }
+  }
+
+  /* 아이템/무지개를 바꿨을 때. A는 b로, D는 a로 옮겨진 뒤 */
+  function activate(G, A, D, a, b, ph) {
+    const B = G.B, res = { killed: [], ice: [], box: [], pend: [] };
+    const spOf = T => T.t === T_RAINBOW ? "r" : T.sp;
+    let pend;
+    if (isItem(A) && isItem(D)) {
+      takeOut(B, a, res); takeOut(B, b, res);
+      const cb = comboCells(B, spOf(A), spOf(D), b[0], b[1]);
+      const r2 = blast(B, cb.cells, G);
+      mergeRes(res, r2);
+      pend = cb.pend.concat(r2.pend);
+    } else {
+      const I = isItem(A) ? A : D, at = I === A ? b : a, O = I === A ? D : A;
+      if (I.t === T_RAINBOW) {
+        takeOut(B, at, res);
+        pend = [{ k: "r", r: at[0], c: at[1], tt: O.t < NPET ? O.t : null }];
+      } else {
+        const r2 = blast(B, [at], G);
+        mergeRes(res, r2);
+        pend = r2.pend;
+      }
+    }
+    res.pend = [];
+    ph.push(blastPhase(G, res));
+    cascade(G, ph, pend, null);
+  }
+
+  function zoneClear(B) {
+    for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) if (B.on[r][c] && (B.ice[r][c] || B.box[r][c])) return false;
+    return true;
+  }
+
+  /* 수가 끝난 뒤: 승리 -> 구역 넘김 -> 패배 -> 섞기 */
+  function finish(G, ph) {
+    if (allDone(G)) {
+      const bonus = G.moves * SCORE_MOVE;
+      G.score += bonus; G.moves = 0; G.over = "win";
+      ph.push({ k: "end", result: "win", bonus });
+      return;
+    }
+    if (G.zone < G.def.zones.length - 1 && zoneClear(G.B)) {
+      G.zone++;
+      G.B = makeBoard(G.def.zones[G.zone], G.rng);
+      ph.push({ k: "zone", to: G.zone });
+    }
+    if (G.moves <= 0) { G.over = "lose"; ph.push({ k: "end", result: "lose" }); return; }
+    if (!hasMove(G.B)) ph.push(shuffle(G));
+  }
+
+  /* 움직일 곳이 없을 때 섞는다 (열매, 쇠사슬, 상자는 그대로). map: [{id,from,to,t,sp}] */
+  function shuffle(G) {
+    const B = G.B, pos = [], tiles = [];
+    for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) {
+      const T = live(B, r, c) && !B.box[r][c] && B.tile[r][c];
+      if (T && !T.chain && T.t !== T_FRUIT) { pos.push([r, c]); tiles.push(T); }
+    }
+    const from = new Map(tiles.map((T, i) => [T.id, pos[i]]));
+    const rnd = n => Math.floor(G.rng() * n);
+    const ok = () => findGroups(B).length === 0 && hasMove(B);
+    let good = false;
+    for (let i = 0; i < 300 && !good; i++) {
+      for (let j = tiles.length - 1; j > 0; j--) { const k = rnd(j + 1); [tiles[j], tiles[k]] = [tiles[k], tiles[j]]; }
+      tiles.forEach((T, j) => { B.tile[pos[j][0]][pos[j][1]] = T; });
+      good = ok();
+    }
+    // 대체: 펫 종류를 다시 뽑는다
+    for (let i = 0; i < 1000 && !good; i++) {
+      tiles.forEach(T => { if (T.t < NPET) T.t = rnd(NPET); });
+      good = ok();
+    }
+    return { k: "shuffle", map: tiles.map((T, j) => ({ id: T.id, from: from.get(T.id), to: pos[j], t: T.t, sp: T.sp })) };
+  }
+
+  /* 한 수. mv = [r,c,r2,c2]. 안 되는 수면 null (상태 그대로) */
+  function step(G, mv) {
+    if (G.over || !mv) return null;
+    const B = G.B, a = [mv[0], mv[1]], b = [mv[2], mv[3]];
+    if (!canSwap(B, a, b)) return null;
+    const A = B.tile[a[0]][a[1]], D = B.tile[b[0]][b[1]];
+    swapTiles(B, a, b);
+    G.moves--; G.chain = 1;
+    const ph = [{ k: "swap", a, b }];
+    if (isItem(A) || isItem(D)) activate(G, A, D, a, b, ph);
+    else cascade(G, ph, null, [a, b]);
+    finish(G, ph);
+    return ph;
+  }
+
+  /* 망치: 한 칸을 깬다. 이동은 쓰지 않는다. 깰 게 없으면 null */
+  function hammer(G, r, c) {
+    const B = G.B;
+    if (G.over || !live(B, r, c)) return null;
+    const T = B.tile[r][c];
+    if (!B.box[r][c] && (!T || T.t === T_FRUIT)) return null;
+    G.chain = 1;
+    const res = blast(B, [[r, c]], G);
+    const pend = res.pend; res.pend = [];
+    const ph = [blastPhase(G, res)];
+    cascade(G, ph, pend, null);
+    finish(G, ph);
+    return ph;
+  }
+
+  /* 시작 전 부스터: "r" 무지개 / "h" 가로·세로 줄 / "b" 폭탄을 아무 펫 자리에. 둔 곳 반환 */
+  function useBooster(G, kind) {
+    const B = G.B, L = [];
+    for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) {
+      const T = live(B, r, c) && !B.box[r][c] && B.tile[r][c];
+      if (T && T.t < NPET && !T.chain) L.push([r, c]);
+    }
+    if (!L.length || !["r", "h", "b"].includes(kind)) return null;
+    const [r, c] = L[Math.floor(G.rng() * L.length)], T = B.tile[r][c];
+    if (kind === "r") { T.t = T_RAINBOW; T.sp = 0; }
+    else { T.t = T_ITEM; T.sp = kind === "b" ? "b" : G.rng() < 0.5 ? "h" : "v"; }
+    return { r, c, t: T.t, sp: T.sp };
+  }
+
+  function addMoves(G, n) {
+    G.moves += n == null ? 5 : n;
+    if (G.over === "lose" && G.moves > 0) G.over = false;
   }
 
   return { NPET, T_RAINBOW, T_ITEM, T_FRUIT, mulberry32, makeBoard, findGroups, cellsOf, specialOf, canSwap, allMoves, hasMove, isItem,
-    blast, matchSide, comboCells, rainbowConv, rainbowTargets, wingTarget, wingCells, fall };
+    blast, matchSide, comboCells, rainbowConv, rainbowTargets, wingTarget, wingCells, fall,
+    newGame, step, goalLeft, stars, useBooster, hammer, addMoves, shuffle };
 });
