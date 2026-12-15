@@ -593,8 +593,19 @@
       return;
     }
     if (G.zone < G.def.zones.length - 1 && zoneClear(G.B)) {
+      const old = G.B;
+      // 판에 남은 열매는 아직 못 딴 것: 다음 구역에서 다시 나오게 돌려준다
+      for (let r = 0; r < old.H; r++) for (let c = 0; c < old.W; c++) {
+        const T = old.on[r][c] && old.tile[r][c];
+        if (T && T.t === T_FRUIT) G.fruitQ.left++;
+      }
       G.zone++;
-      G.B = makeBoard(G.def.zones[G.zone], G.rng);
+      const nb = makeBoard(G.def.zones[G.zone], G.rng);
+      // 타일 id는 구역이 바뀌어도 겹치지 않게 이어 붙인다
+      let id = old.nextId;
+      for (let r = 0; r < nb.H; r++) for (let c = 0; c < nb.W; c++) if (nb.tile[r][c]) nb.tile[r][c].id = id++;
+      nb.nextId = id;
+      G.B = nb;
       ph.push({ k: "zone", to: G.zone });
     }
     if (G.moves <= 0) { G.over = "lose"; ph.push({ k: "end", result: "lose" }); return; }
@@ -622,7 +633,9 @@
       tiles.forEach(T => { if (T.t < NPET) T.t = rnd(NPET); });
       good = ok();
     }
-    return { k: "shuffle", map: tiles.map((T, j) => ({ id: T.id, from: from.get(T.id), to: pos[j], t: T.t, sp: T.sp })) };
+    const ph = { k: "shuffle", map: tiles.map((T, j) => ({ id: T.id, from: from.get(T.id), to: pos[j], t: T.t, sp: T.sp })) };
+    if (!good) ph.fail = true; // 움직일 수 있는 판을 못 만들었다
+    return ph;
   }
 
   /* 한 수. mv = [r,c,r2,c2]. 안 되는 수면 null (상태 그대로) */
@@ -637,6 +650,7 @@
     if (isItem(A) || isItem(D)) activate(G, A, D, a, b, ph);
     else cascade(G, ph, null, [a, b]);
     finish(G, ph);
+    G.chain = 1;
     return ph;
   }
 
@@ -652,6 +666,7 @@
     const ph = [blastPhase(G, res)];
     cascade(G, ph, pend, null);
     finish(G, ph);
+    G.chain = 1;
     return ph;
   }
 

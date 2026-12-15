@@ -274,3 +274,29 @@ test("random play keeps the board sound", () => {
     assert.strictEqual(G.over, "lose");
   }
 });
+
+test("zone change returns board fruit to the queue and keeps ids unique", () => {
+  const G = PZ.newGame(def({ goals: [{ k: "ice" }, { k: "fruit", n: 1 }], zones: [{ rows: ROWS }, { rows: ["i...", "....", "....", "...."] }] }), 21);
+  G.B.ice[0][0] = 1;
+  G.fruitQ.left = 0;
+  G.B.tile[1][3] = { id: G.B.nextId++, t: PZ.T_FRUIT, sp: 0, chain: 0 }; // 3열은 안 떨어진다
+  const ph = PZ.step(G, [0, 2, 1, 2]);
+  assert.ok(ph.some(p => p.k === "zone"));
+  assert.strictEqual(G.fruitQ.left, 1);
+  const prevMax = Math.max(...ph.filter(p => p.k === "fall").flatMap(p => p.moves.map(m => m.id)));
+  const ids = G.B.tile.flat().filter(Boolean).map(T => T.id);
+  assert.strictEqual(new Set(ids).size, ids.length);
+  assert.ok(Math.min(...ids) > prevMax);
+  assert.ok(G.B.nextId > Math.max(...ids));
+  assert.strictEqual(G.chain, 1);
+});
+
+test("shuffle that cannot find a move is marked fail", () => {
+  const G = PZ.newGame(def(), 22);
+  const T = t => ({ id: G.B.nextId++, t, sp: 0, chain: 0 });
+  G.B = { H: 1, W: 2, on: [[true, true]], tile: [[T(0), T(1)]], ice: [[0, 0]], box: [[0, 0]], portal: new Map(), nextId: G.B.nextId };
+  const ph = PZ.shuffle(G);
+  assert.strictEqual(ph.k, "shuffle");
+  assert.strictEqual(ph.fail, true);
+  assert.strictEqual(PZ.shuffle(PZ.newGame(def(), 23)).fail, undefined);
+});
