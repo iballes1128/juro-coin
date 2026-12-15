@@ -354,7 +354,8 @@
   const movable = (B, r, c) => live(B, r, c) && !B.box[r][c] && B.tile[r][c] && !B.tile[r][c].chain;
   const blocked = (B, r, c) => live(B, r, c) && (B.box[r][c] || (B.tile[r][c] && B.tile[r][c].chain));
 
-  /* 떨어뜨리고 채운다. fruitQ={left}: 아직 나올 열매 수. 반환 {moves, fruitOut, fruitCells} */
+  /* 떨어뜨리고 채운다. fruitQ={left}: 아직 나올 열매 수. 반환 {moves, fruitOut, fruitCells}
+     moves: {id, from:[r,c]|"new", to, via?, t?(새 타일의 종류)} */
   function fall(B, rng, fruitQ) {
     rng = rng || Math.random;
     fruitQ = fruitQ || { left: 0 };
@@ -367,10 +368,11 @@
     const usedPortal = new Set(); // 통로는 타일마다 한 번만 (되돌이 방지)
 
     const lastOf = new Map(); // 타일 id -> 그 타일의 마지막 기록
-    function rec(id, from, to, via) {
+    function rec(id, from, to, via, t) {
       const last = lastOf.get(id);
       if (last && !via && !last.via && last.to[0] === from[0] && last.to[1] === from[1]) { last.to = to; return; }
       const m = { id, from, to };
+      if (t != null) m.t = t; // 새 타일은 종류를 함께 알려준다 (화면이 그릴 수 있게)
       if (via) m.via = via;
       moves.push(m);
       lastOf.set(id, m);
@@ -385,7 +387,7 @@
       if (allowFruit && fruitQ.left > 0 && rng() < 0.15) { fruitQ.left--; T = newTile(B, T_FRUIT); }
       else T = newTile(B, Math.floor(rng() * NPET));
       B.tile[r][c] = T;
-      rec(T.id, "new", [r, c]);
+      rec(T.id, "new", [r, c], null, T.t);
     }
 
     // 한 번 훑으면서 한 칸씩 채운다. 바뀐 게 있으면 true

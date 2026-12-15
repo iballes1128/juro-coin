@@ -1,0 +1,301 @@
+/* 펫 퍼즐 게임 화면 e2e. 실행: node tests/puzzle/play.e2e.js
+   - 저장소 뿌리를 python3 http.server로 띄운다 (빈 포트, 끝나면 그 프로세스만 끈다)
+   - 가짜 parent(tests/puzzle/fixtures/parent.html)가 window.PZH를 주고 puzzle.html을 iframe으로 연다
+   - petlib.js 요청에는 index.html의 PET_LIB_MAKE 원문을 넣어 준다 (진짜 펫 그림)
+   스크린샷: SHOT 폴더 (기본 /tmp/claude-0/s/793283031848/scratchpad/pz7) */
+const { chromium } = require("playwright");
+const { spawn } = require("child_process");
+const fs = require("fs");
+const net = require("net");
+const path = require("path");
+
+const ROOT = path.resolve(__dirname, "../..");
+const SHOT = process.env.SHOT || "/tmp/claude-0/s/793283031848/scratchpad/pz7";
+fs.mkdirSync(SHOT, { recursive: true });
+
+let pass = 0, fail = 0;
+function ok(cond, name, extra) {
+  if (cond) { pass++; console.log("✅ " + name); }
+  else { fail++; console.log("❌ " + name + (extra !== undefined ? " -> " + JSON.stringify(extra) : "")); }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function freePort() {
+  return new Promise((res, rej) => {
+    const s = net.createServer();
+    s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => res(p)); });
+    s.on("error", rej);
+  });
+}
+function petLibSrc() {
+  const s = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const a = s.indexOf("function PET_LIB_MAKE(){");
+  const r = s.indexOf("\nreturn{draw(ctx,k,side,ph,s3,t)", a);
+  const e = s.indexOf("\n", r + 1);
+  if (a < 0 || r < 0) return null;
+  return s.slice(a, e);
+}
+
+(async () => {
+  const port = await freePort();
+  const srv = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
+  const base = `http://127.0.0.1:${port}/tests/puzzle/fixtures/parent.html`;
+  for (let i = 0; i < 50; i++) {
+    try { await new Promise((res, rej) => { const c = net.connect(port, "127.0.0.1", res); c.on("error", rej); }); break; }
+    catch (e) { await sleep(100); }
+  }
+  const lib = petLibSrc();
+  const browser = await chromium.launch();
+  const errs = [];
+  try {
+    const page = await browser.newPage({ viewport: { width: 400, height: 820 }, deviceScaleFactor: 2 });
+    page.on("pageerror", e => errs.push("pageerror: " + e.message));
+    page.on("console", m => { if (m.type() === "error") errs.push("console: " + m.text()); });
+    await page.addInitScript(() => {
+      window.__errs = [];
+      addEventListener("error", e => window.__errs.push(String(e.message)));
+      addEventListener("unhandledrejection", e => window.__errs.push(String(e.reason && e.reason.stack || e.reason)));
+    });
+    if (lib) await page.route("**/fixtures/petlib.js", r => r.fulfill({ status: 200, contentType: "text/javascript", body: lib }));
+
+    async function open(q) {
+      await page.goto(base + q);
+      const fr = page.frame({ url: /puzzle\.html/ });
+      await fr.waitForFunction(() => window.Play && Play.ready === true, null, { timeout: 15000 });
+      await fr.waitForTimeout(900); // 처음 떨어지는 연출
+      return fr;
+    }
+    const frameErrs = fr => fr.evaluate(() => (window.__errs || []).concat(window.__err || []));
+    const idle = fr => fr.waitForFunction(() => !Play.busy, null, { timeout: 30000 });
+    const parentVal = fn => page.evaluate(fn);
+
+    /* ===== 1. 스테이지 51(통로): 정해둔 한 수 ===== */
+    let fr = await open("?stage=51&seed=7");
+    await page.screenshot({ path: SHOT + "/s51-start.png" });
+    ok(await fr.evaluate(() => Play.G.def.id === 51 && Play.G.B.portal.size === 3), "stage 51 opens with 3 portals");
+    const m0 = await fr.evaluate(() => Play.G.moves);
+    const mv = await fr.evaluate(() => PZ.allMoves(Play.G.B)[0]);
+    const r1 = await fr.evaluate(mv => Play.swap([mv[0], mv[1]], [mv[2], mv[3]]).then(x => x), mv);
+    await idle(fr);
+    ok(r1 === true, "fixed move accepted", r1);
+    ok(await fr.evaluate(() => Play.G.moves) === m0 - 1, "G.moves dropped by 1 after phases");
+    ok(await fr.evaluate(() => Play.check().length === 0), "screen matches board after animation", await fr.evaluate(() => Play.check()));
+    ok((await frameErrs(fr)).length === 0, "no screen errors after a move", await frameErrs(fr));
+    await page.screenshot({ path: SHOT + "/s51-after-move.png" });
+
+    /* 안 되는 수: 바꿨다가 되돌린다, 이동은 그대로 */
+    const bad = await fr.evaluate(() => {
+      const B = Play.G.B;
+      for (let r = 0; r < B.H; r++) for (let c = 0; c + 1 < B.W; c++)
+        if (B.on[r][c] && B.on[r][c + 1] && B.tile[r][c] && B.tile[r][c + 1] && !PZ.canSwap(B, [r, c], [r, c + 1])
+          && !B.tile[r][c].chain && !B.tile[r][c + 1].chain && !B.box[r][c] && !B.box[r][c + 1]) return [r, c, r, c + 1];
+      return null;
+    });
+    const m1 = await fr.evaluate(() => Play.G.moves);
+    const rb = await fr.evaluate(b => Play.swap([b[0], b[1]], [b[2], b[3]]), bad);
+    ok(rb === false && await fr.evaluate(() => Play.G.moves) === m1 && await fr.evaluate(() => Play.check().length === 0), "no-match swap goes back, moves unchanged");
+
+    /* 통로: 출구 칸을 망치로 깨면 입구의 펫이 통로로 넘어온다 */
+    const pv = await fr.evaluate(async () => {
+      PZH.me().pz.it.hammer = 9;
+      const B = Play.G.B, [r, c] = [...B.portal.values()][0]; // 출구 칸을 깨면 입구 타일이 넘어온다
+      const ph = Play.hammer(r, c);
+      window.__p = ph;
+      return true;
+    });
+    let portalSeen = false;
+    for (let i = 0; i < 300 && !portalSeen; i++) {
+      portalSeen = await fr.evaluate(() => !!Play.cur && Play.cur.k === "fall" && Play.cur.moves.some(m => m.via === "portal"));
+      if (!portalSeen) await sleep(10);
+    }
+    await sleep(120);
+    await page.screenshot({ path: SHOT + "/s51-portal-fall.png" });
+    await fr.evaluate(() => window.__p);
+    await idle(fr);
+    ok(portalSeen, "a fall through the portal is animated");
+    ok(await fr.evaluate(() => Play.check().length === 0), "screen matches board after portal fall", await fr.evaluate(() => Play.check()));
+    await fr.evaluate(() => { PZH.me().pz.it.hammer = 2; Play.ui(); });
+
+    /* ===== 2. 무지개 스왑: 빛줄기 단계에 대상 칸 hl ===== */
+    const rbMv = await fr.evaluate(() => {
+      const B = Play.G.B;
+      for (let r = 0; r < B.H; r++) for (let c = 0; c + 1 < B.W; c++) {
+        const A = B.on[r][c] && !B.box[r][c] && B.tile[r][c], D = B.on[r][c + 1] && !B.box[r][c + 1] && B.tile[r][c + 1];
+        if (A && D && A.t < 6 && D.t < 6 && !A.chain && !D.chain) { A.t = PZ.T_RAINBOW; A.sp = 0; Play.sync(); return [r, c, r, c + 1, D.t]; }
+      }
+      return null;
+    });
+    ok(!!rbMv, "placed a rainbow next to a pet");
+    await fr.evaluate(mv => { window.__rb = Play.swap([mv[0], mv[1]], [mv[2], mv[3]]); }, rbMv);
+    let seen = null;
+    for (let i = 0; i < 200 && !seen; i++) {
+      seen = await fr.evaluate(() => {
+        const p = Play.cur;
+        if (!p || p.k !== "rainbow" || Play.stage !== "beam") return null;
+        const tg = new Set(p.targets.map(x => x + ""));
+        const hl = Play.sprites().filter(s => s.hl && !s.die);
+        if (!hl.length) return null;
+        return { n: hl.length, onTarget: hl.every(s => tg.has(s.r + "," + s.c)), targets: p.targets.length };
+      });
+      if (!seen) await sleep(15);
+    }
+    if (seen) { await sleep(330); await page.screenshot({ path: SHOT + "/s51-rainbow-beam.png" }); }
+    ok(!!seen && seen.n > 0 && seen.onTarget, "rainbow beam phase marks target cells hl", seen);
+    await fr.evaluate(() => window.__rb);
+    await idle(fr);
+    ok(await fr.evaluate(() => Play.check().length === 0), "screen matches board after rainbow", await fr.evaluate(() => Play.check()));
+
+    /* ===== 3. 망치 ===== */
+    await fr.evaluate(() => { PZH.me().pz.it.hammer = 2; Play.ui(); });
+    const hamTxt = await fr.textContent("#bHam");
+    ok(/2/.test(hamTxt), "hammer button shows count", hamTxt);
+    const s0 = await parentVal(() => saves);
+    await fr.click("#bHam");
+    ok(await fr.evaluate(() => Play.mode === "hammer"), "hammer mode on");
+    const hc = await fr.evaluate(() => {
+      const B = Play.G.B;
+      for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) { const T = B.on[r][c] && B.tile[r][c]; if (T && T.t < 6) return Play.cellXY(r, c); }
+    });
+    const mvH = await fr.evaluate(() => Play.G.moves);
+    await fr.locator("#bd").click({ position: { x: hc.x, y: hc.y } });
+    await sleep(50);
+    await idle(fr);
+    ok(await parentVal(() => me.pz.it.hammer) === 1, "hammer spent (2 -> 1)");
+    ok(await parentVal(() => saves) === s0 + 1, "save called once after hammer");
+    ok(await fr.evaluate(() => Play.G.moves) === mvH, "hammer uses no move");
+    ok(await fr.evaluate(() => Play.check().length === 0), "screen matches board after hammer", await fr.evaluate(() => Play.check()));
+
+    /* ===== 4. 이동 0 -> "이동 +5" (아이템 있을 때만) ===== */
+    await fr.evaluate(() => { PZH.me().pz.it.plus5 = 1; Play.G.moves = 1; window.__ends = []; Play.onEnd = (r, s) => window.__ends.push([r, s]); Play.ui(); });
+    async function lastMove() {
+      const mv = await fr.evaluate(() => {
+        const L = PZ.allMoves(Play.G.B), B = Play.G.B;
+        // 목표를 우연히 다 채우지 않게 아이템 아닌 수
+        return L.find(m => B.tile[m[0]][m[1]].t < 6 && B.tile[m[2]][m[3]].t < 6) || L[0];
+      });
+      await fr.evaluate(mv => Play.swap([mv[0], mv[1]], [mv[2], mv[3]]), mv);
+      await idle(fr);
+    }
+    await lastMove();
+    ok(await fr.evaluate(() => Play.G.over) === "lose", "out of moves -> lose state");
+    ok(await fr.isVisible("#bPlus"), "'이동 +5' button shown when plus5 item owned");
+    ok(/이동 \+5/.test(await fr.textContent("#bPlus")), "button says 이동 +5");
+    await page.screenshot({ path: SHOT + "/s51-plus5.png" });
+    ok((await fr.evaluate(() => window.__ends)).length === 0, "onEnd not called while +5 is offered");
+    const s1 = await parentVal(() => saves);
+    await fr.click("#bPlus");
+    await idle(fr);
+    ok(await fr.evaluate(() => Play.G.moves) === 5 && await fr.evaluate(() => Play.G.over) === false, "+5 moves and game continues");
+    ok(await parentVal(() => me.pz.it.plus5) === 0 && await parentVal(() => saves) === s1 + 1, "plus5 spent and saved");
+    ok(!(await fr.isVisible("#bPlus")), "+5 button hidden again");
+
+    await fr.evaluate(() => { Play.G.moves = 1; Play.ui(); });
+    await lastMove();
+    ok(!(await fr.isVisible("#bPlus")), "no '+5' button without the item");
+    ok(JSON.stringify(await fr.evaluate(() => window.__ends)) === JSON.stringify([["lose", 0]]), "onEnd('lose') called", await fr.evaluate(() => window.__ends));
+    ok((await frameErrs(fr)).length === 0, "no screen errors (stage 51)", await frameErrs(fr));
+
+    /* ===== 5. 스크린샷: 쇠사슬(61), 열매(41), 2구역 넘어가기(71) ===== */
+    fr = await open("?stage=61&seed=3");
+    await page.screenshot({ path: SHOT + "/s61-chain.png" });
+    ok(await fr.evaluate(() => Play.G.B.tile.flat().some(T => T && T.chain)), "stage 61 has chained pets");
+
+    fr = await open("?stage=41&seed=3");
+    await page.screenshot({ path: SHOT + "/s41-fruit.png" });
+    // 열매를 맨 아랫줄 바로 위로 옮기고 그 아래를 터뜨리면 열매가 빠진다
+    const fr41 = await fr.evaluate(async () => {
+      const G = Play.G, B = G.B;
+      let got = 0;
+      for (let i = 0; i < 6 && G.fruitGot === 0 && !G.over; i++) {
+        const L = PZ.allMoves(B); if (!L.length) break;
+        await Play.swap([L[0][0], L[0][1]], [L[0][2], L[0][3]]);
+      }
+      return { fruitGot: G.fruitGot };
+    });
+    await idle(fr);
+    // 열매를 아랫줄 바로 위에 두고 그 밑을 망치로 깨면 열매가 내려와 빠진다
+    const fcell = await fr.evaluate(() => {
+      const B = Play.G.B;
+      for (let c = 0; c < B.W; c++) {
+        const r = B.H - 2, T = B.tile[r][c], U = B.tile[r + 1][c];
+        if (B.on[r][c] && B.on[r + 1][c] && T && U && T.t < 6 && U.t < 6 && !T.chain && !U.chain && !B.box[r][c] && !B.box[r + 1][c]) {
+          T.t = PZ.T_FRUIT; Play.sync(); return [r, c];
+        }
+      }
+      return null;
+    });
+    await sleep(200);
+    await page.screenshot({ path: SHOT + "/s41-fruit-on-board.png" });
+    const fg0 = await fr.evaluate(() => Play.G.fruitGot);
+    await fr.evaluate(c => { PZH.me().pz.it.hammer = 5; window.__h = Play.hammer(c[0] + 1, c[1]); }, fcell);
+    await sleep(520);
+    await page.screenshot({ path: SHOT + "/s41-fruit-collect.png" });
+    await fr.evaluate(() => window.__h);
+    await idle(fr);
+    ok(await fr.evaluate(() => Play.G.fruitGot) >= fg0 + 1, "fruit reaching the bottom is collected", await fr.evaluate(() => Play.G.fruitGot));
+    ok(await fr.evaluate(() => Play.check().length === 0), "screen matches board after fruit out", await fr.evaluate(() => Play.check()));
+    ok(await fr.evaluate(() => document.querySelector("#g0 span").textContent) === String(Math.max(0, 2 - await fr.evaluate(() => Play.G.fruitGot))), "fruit goal counter updated");
+
+    // 날개: 펫 하나를 날개로 바꾸고 옆 펫과 바꾼다
+    await fr.evaluate(() => {
+      const B = Play.G.B;
+      for (let r = 0; r < B.H; r++) for (let c = 0; c + 1 < B.W; c++) {
+        const A = B.on[r][c] && !B.box[r][c] && B.tile[r][c], D = B.on[r][c + 1] && !B.box[r][c + 1] && B.tile[r][c + 1];
+        if (A && D && A.t < 6 && D.t < 6 && !A.chain && !D.chain) { A.t = PZ.T_ITEM; A.sp = "w"; Play.sync(); window.__w = Play.swap([r, c], [r, c + 1]); return; }
+      }
+    });
+    let wingSeen = false;
+    for (let i = 0; i < 200 && !wingSeen; i++) { wingSeen = await fr.evaluate(() => !!Play.cur && Play.cur.k === "wing"); if (!wingSeen) await sleep(10); }
+    await sleep(260);
+    await page.screenshot({ path: SHOT + "/s41-wing.png" });
+    await fr.evaluate(() => window.__w);
+    await idle(fr);
+    ok(wingSeen, "wing phase shown");
+    ok(await fr.evaluate(() => Play.check().length === 0), "screen matches board after wing", await fr.evaluate(() => Play.check()));
+    await page.screenshot({ path: SHOT + "/s41-fruit-after.png" });
+    ok(await fr.evaluate(() => Play.check().length === 0), "stage 41 screen matches board after moves", await fr.evaluate(() => Play.check()));
+    console.log("   (41: fruitGot after a few moves = " + fr41.fruitGot + ")");
+
+    fr = await open("?stage=71&seed=3");
+    await page.screenshot({ path: SHOT + "/s71-zone1.png" });
+    await fr.evaluate(() => { const B = Play.G.B; for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) B.ice[r][c] = 0; Play.sync(); });
+    await fr.evaluate(() => { const L = PZ.allMoves(Play.G.B), B = Play.G.B; const m = L.find(m => B.tile[m[0]][m[1]].t < 6 && B.tile[m[2]][m[3]].t < 6) || L[0]; window.__z = Play.swap([m[0], m[1]], [m[2], m[3]]); });
+    let zs = false;
+    for (let i = 0; i < 400 && !zs; i++) { zs = await fr.evaluate(() => Play.cur && Play.cur.k === "zone"); if (!zs) await sleep(15); }
+    await sleep(250);
+    await page.screenshot({ path: SHOT + "/s71-zone-transition.png" });
+    await fr.evaluate(() => window.__z);
+    await idle(fr);
+    await sleep(700);
+    await page.screenshot({ path: SHOT + "/s71-zone2.png" });
+    ok(zs && await fr.evaluate(() => Play.G.zone === 1), "stage 71 moves to zone 2");
+    ok(await fr.evaluate(() => Play.check().length === 0), "zone 2 screen matches board", await fr.evaluate(() => Play.check()));
+    ok((await frameErrs(fr)).length === 0, "no screen errors (41/61/71)", await frameErrs(fr));
+
+    /* 힌트: 5초 가만히 */
+    await fr.evaluate(() => { Play.idleSince(-6000); });
+    await sleep(300);
+    ok(await fr.evaluate(() => !!Play.hint), "hint shows after 5s idle");
+    await page.screenshot({ path: SHOT + "/s71-hint.png" });
+
+    /* 이기기: 목표를 거의 채워 두고 한 수 -> 남은 이동 보너스 -> onEnd("win", 별) */
+    fr = await open("?stage=1&seed=5");
+    await fr.evaluate(() => { Play.G.petCnt[Play.G.def.goals[0].t] = 999; Play.sync(); window.__ends = []; Play.onEnd = (r, st, G) => window.__ends.push([r, st, G.score]); });
+    const mvW = await fr.evaluate(() => Play.G.moves);
+    await fr.evaluate(() => { const L = PZ.allMoves(Play.G.B); return Play.swap([L[0][0], L[0][1]], [L[0][2], L[0][3]]); });
+    await idle(fr);
+    const ends = await fr.evaluate(() => window.__ends);
+    ok(ends.length === 1 && ends[0][0] === "win" && ends[0][1] >= 1 && ends[0][1] === await fr.evaluate(() => PZ.stars(Play.G)), "win -> onEnd('win', stars)", ends);
+    ok(await fr.textContent("#mv") === "0" && await fr.textContent("#scv") === (await fr.evaluate(() => Play.G.score)).toLocaleString("en-US"), "moves shown 0 and score includes bonus");
+    ok(await fr.evaluate(() => Play.G.score) >= (mvW - 1) * 300, "bonus 300 per move left");
+    await page.screenshot({ path: SHOT + "/s1-win.png" });
+
+    ok(errs.length === 0, "no page errors", errs);
+  } catch (e) {
+    fail++; console.log("❌ exception: " + (e && e.stack || e));
+  } finally {
+    await browser.close();
+    srv.kill();
+  }
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})();

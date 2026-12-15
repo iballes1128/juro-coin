@@ -87,3 +87,13 @@ test("pzMerge keeps max and adds gems", () => {
   assert.deepStrictEqual(PZM.pzMerge(b, b, s), s);
   assert.deepStrictEqual(PZM.pzMerge(b, l, b), l);
 });
+
+test("applyClear with 0 stars does not raise top", () => {
+  const me = { pz: { top: 3 } };
+  const r = PZM.applyClear(me, 4, 0, REW, () => { throw new Error("no grant"); });
+  assert.strictEqual(me.pz.top, 3);
+  assert.strictEqual(me.pz.st[4], undefined);
+  assert.deepStrictEqual(r, { gem: 0, it: {}, jw: [] });
+  PZM.applyClear(me, 4, 1, REW, () => {});
+  assert.strictEqual(me.pz.top, 4);
+});

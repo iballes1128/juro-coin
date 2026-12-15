@@ -58,7 +58,7 @@
     const prev = pz.st[id] | 0;
     const r = rewardFor(id, prev, stars, REW);
     if ((stars | 0) > prev) pz.st[id] = stars | 0;
-    if (id > (pz.top | 0)) pz.top = id;
+    if ((stars | 0) > 0 && id > (pz.top | 0)) pz.top = id; // 별 0(못 깸)이면 최고 스테이지를 올리지 않는다
     pz.gem = (pz.gem | 0) + r.gem;
     for (const k in r.it) pz.it[k] = (pz.it[k] | 0) + r.it[k];
     if (grantFn) for (const [k, n] of r.jw) grantFn(me, k, n);

@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>가짜 주로월드 (퍼즐 시험용)</title>
+<style>html,body{margin:0;height:100%;background:#000}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
+</head><body>
+<!-- e2e가 petlib.js 요청에 index.html의 PET_LIB_MAKE 원문을 넣어 준다. 없으면(404) 동그라미 그림으로 대신한다 -->
+<script src="petlib.js"></script>
+<script>
+/* 주로월드(index.html)의 window.PZH 와 같은 모양 */
+const me = { _loaded: true, name: "시험", pz: { it: { hammer: 2, plus5: 1 } } };
+let srvOff = 0, saves = 0, grants = [];
+const players = { f1: { name: "친구", pz: { top: 13 } } };
+const PZ_REW = { gem: 3, star: 2, first: {}, every5: {}, boss1: {}, boss2: {} };
+function stubLib() {
+  const COL = { phx: "#ff7a3d", qdragon: "#3fb6d9", treant: "#5fcf6a", kraken: "#a46bff", sundeer: "#ffd23d", uni: "#ff9ad5" };
+  return { draw(c, k) { c.fillStyle = COL[k] || "#888"; c.beginPath(); c.arc(0, -10, 10, 0, 7); c.fill(); }, egg() {} };
+}
+window.PZH = {
+  me: () => me,
+  save: () => { saves++; },
+  grant: (d, k, i) => grants.push([k, i]),
+  now: () => Date.now() + srvOff,
+  players: () => players,
+  rew: () => PZ_REW,
+  petLib: typeof PET_LIB_MAKE === "function" ? PET_LIB_MAKE : stubLib,
+};
+const q = location.search || "";
+document.write('<iframe id="pz" src="../../../puzzle.html' + q + '"></iframe>');
+</script>
+</body></html>

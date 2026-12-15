@@ -88,3 +88,16 @@ test("chained tile does not fall", () => {
   assert.equal(B.tile[0][0].chain, 1);
   assert.equal(empties(B), 0);
 });
+
+test("new tiles carry their type in the move", () => {
+  const B = mk(["012", "345", "f12"]);
+  B.tile[0][0] = null; B.tile[1][1] = null;
+  const res = PZ.fall(B, PZ.mulberry32(7));
+  const nw = res.moves.filter(m => m.from === "new");
+  assert.ok(nw.length >= 2);
+  nw.forEach(m => {
+    const T = B.tile[m.to[0]][m.to[1]];
+    if (T && T.id === m.id) assert.strictEqual(T.t, m.t);
+    assert.ok(Number.isInteger(m.t) && m.t >= 0 && m.t <= PZ.T_FRUIT, "t " + m.t);
+  });
+});
