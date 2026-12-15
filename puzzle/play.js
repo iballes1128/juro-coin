@@ -434,10 +434,14 @@
     if (G.over === "lose" && itemN("plus5") <= 0) return endGame("lose");
     ui();
   }
-  function plus5() {
+  async function plus5() {
     if (P.busy || G.over !== "lose" || !spend("plus5")) return;
-    PZ.addMoves(G, 5);
+    const sh = PZ.addMoves(G, 5); // 움직일 곳이 없는 판이면 섞기 phase가 온다
     syncD(); msg("이동 +5!"); ui();
+    if (!sh) return;
+    P.busy = true; ui();
+    try { await animate([sh]); }
+    finally { P.busy = false; lastAct = performance.now(); afterTurn(); }
   }
   /* 지도(PZMap)가 onEnd를 정하지 않았을 때만 쓰는 간단한 창. 하트 없이 다시 하는 버튼은 두지 않는다 */
   function defaultEnd(result, stars) {
@@ -452,18 +456,21 @@
   let leaveAsk = false, leaveGo = null;
   /* go: 나가기를 고르면 할 일 (기본: 지도로). 주로월드의 뒤로가기는 "퍼즐 닫기"를 준다 */
   function leave(go) {
-    go = typeof go === "function" ? go : P.onBack;
+    const closing = typeof go === "function"; // 주로월드 뒤로가기: 퍼즐 전체를 닫는다
+    go = closing ? go : P.onBack;
     if (!go) return;
-    if (P.busy) { leaveAsk = true; leaveGo = go; return; } // 연출이 끝나면 묻는다
+    if (P.busy) { leaveAsk = true; leaveGo = closing ? go : null; return; } // 연출이 끝나면 묻는다
     leaveAsk = false; leaveGo = null;
     if (!G || G.over || ended) { go(); return; }
-    $("ovc").innerHTML = `<h2>지도로 나갈까요?</h2><div class="sub">하트는 돌려받지 못해요. 나갈까요?</div><div class="btns"><button class="btn g" id="pzStay">계속하기</button><button class="btn" id="pzLeave">나가기</button></div>`;
+    $("ovc").innerHTML = closing ? `<h2>펫 퍼즐을 닫을까요?</h2><div class="sub">하트는 돌려받지 못해요.</div>` : `<h2>지도로 나갈까요?</h2><div class="sub">하트는 돌려받지 못해요. 나갈까요?</div>`;
+    $("ovc").innerHTML += `<div class="btns"><button class="btn g" id="pzStay">계속하기</button><button class="btn" id="pzLeave">나가기</button></div>`;
     $("ov").style.display = "flex";
     $("pzStay").onclick = () => { $("ov").style.display = "none"; lastAct = performance.now(); };
     $("pzLeave").onclick = () => { $("ov").style.display = "none"; ended = true; go(); };
   }
-  /* 주로월드(index.html)가 뒤로가기 때 묻는다: 하트를 쓴 판이 진행 중이면 확인이 필요하다 */
-  P.wantsLeaveConfirm = () => !!(G && !G.over && !ended && $("game").classList.contains("on"));
+  /* 주로월드(index.html)가 뒤로가기 때 묻는다: 하트를 쓴 판이 아직 안 끝났으면(결과 처리 전 포함) 바로 닫지 않는다.
+     이기는 수의 연출 중에는 G.over가 벌써 "win"이지만 저장(onEnd)은 연출 뒤라서, 그때 닫으면 깬 기록이 사라진다 */
+  P.wantsLeaveConfirm = () => !!(G && !ended && $("game").classList.contains("on"));
   P.askLeave = go => leave(go);
 
   /* ---------- 입력: 밀기 또는 두 번 누르기 ---------- */

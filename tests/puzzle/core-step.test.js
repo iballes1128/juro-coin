@@ -188,6 +188,24 @@ test("lose when moves run out", () => {
   assert.strictEqual(G.over, false);
 });
 
+test("addMoves on a lost board with no moves left shuffles it", () => {
+  const G = PZ.newGame(def({ m: 1 }), 17);
+  const pat = ["0123", "4501", "2345", "0123"];
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) G.B.tile[r][c].t = +pat[r][c];
+  G.moves = 0; G.over = "lose";
+  assert.strictEqual(PZ.allMoves(G.B).length, 0);
+  const ph = PZ.addMoves(G, 5);
+  assert.strictEqual(G.over, false);
+  assert.strictEqual(G.moves, 5);
+  assert.ok(ph && ph.k === "shuffle", "returns the shuffle phase");
+  assert.ok(PZ.allMoves(G.B).length > 0);
+  assert.strictEqual(PZ.findGroups(G.B).length, 0);
+  ph.map.forEach(m => assert.strictEqual(G.B.tile[m.to[0]][m.to[1]].id, m.id));
+  /* 움직일 곳이 있으면 섞지 않는다 */
+  const G2 = PZ.newGame(def({ m: 1 }), 13); G2.moves = 0; G2.over = "lose";
+  assert.strictEqual(PZ.addMoves(G2, 5), null);
+});
+
 test("goalLeft for score and fruit", () => {
   const G = PZ.newGame(def(), 14);
   G.score = 700; G.fruitGot = 2;

@@ -394,6 +394,22 @@ function petLibSrc() {
     ok(await fr.evaluate(() => !/섞는 중/.test(document.getElementById("msg").textContent)), "shuffle message goes away");
     ok((await frameErrs(fr)).length === 0, "no screen errors (8b)", await frameErrs(fr));
 
+    /* ===== 8c: 졌는데 움직일 곳도 없는 판에서 "이동 +5" → 섞어서 보여준다 (멈춘 판으로 남지 않는다) ===== */
+    await fr.evaluate(() => {
+      const G = Play.G, B = G.B, pat = ["0123", "4501", "2345", "0123"];
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) B.tile[r][c].t = +pat[r][c];
+      G.moves = 0; G.over = "lose"; PZH.me().pz.it.plus5 = 1; Play.sync();
+    });
+    ok(await fr.evaluate(() => PZ.allMoves(Play.G.B).length) === 0, "8c: dead lost board set up");
+    await fr.evaluate(() => document.getElementById("bPlus").click());
+    let sh2 = null;
+    for (let i = 0; i < 300 && !sh2; i++) { sh2 = await fr.evaluate(() => Play.cur && Play.cur.k === "shuffle"); if (!sh2) await sleep(10); }
+    ok(!!sh2, "8c: +5 on a dead board animates a shuffle");
+    await idle(fr);
+    ok(await fr.evaluate(() => !Play.G.over && Play.G.moves === 5 && PZ.allMoves(Play.G.B).length > 0), "8c: after +5 the board has moves", await fr.evaluate(() => [Play.G.over, Play.G.moves]));
+    ok(await fr.evaluate(() => Play.check().length === 0), "8c: screen matches board", await fr.evaluate(() => Play.check()));
+    ok((await frameErrs(fr)).length === 0, "no screen errors (8c)", await frameErrs(fr));
+
     ok(errs.length === 0, "no page errors", errs);
   } catch (e) {
     fail++; console.log("❌ exception: " + (e && e.stack || e));

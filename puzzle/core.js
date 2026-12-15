@@ -789,9 +789,12 @@
     return { r, c, t: T.t, sp: T.sp };
   }
 
+  /* 이동을 더한다. 진 판을 이어 가는데 움직일 곳이 없으면(지면 finish가 섞기 전에 끝난다) 섞어서 그 phase를 돌려준다. 아니면 null */
   function addMoves(G, n) {
     G.moves += n == null ? 5 : n;
     if (G.over === "lose" && G.moves > 0) G.over = false;
+    if (!G.over && !hasMove(G.B)) return shuffle(G);
+    return null;
   }
 
   return { NPET, T_RAINBOW, T_ITEM, T_FRUIT, mulberry32, makeBoard, findGroups, cellsOf, specialOf, canSwap, allMoves, hasMove, isItem,

@@ -291,7 +291,7 @@ const pzOf = id => dbGet(`players/${id}/pz`);
     const L0 = await B.p.evaluate(() => history.length);
     await B.p.goBack({ waitUntil: "commit", timeout: 3000 }).catch(() => { });
     const c1 = await until(() => frB.evaluate(() => !!document.getElementById("pzLeave") && document.getElementById("ov").style.display === "flex" && document.getElementById("ovc").innerText), 5000);
-    ok(/지도로 나갈까요|나갈까요/.test(c1 || ""), "back mid-game asks the same leave confirm", c1);
+    ok(/펫 퍼즐을 닫을까요/.test(c1 || "") && /하트는 돌려받지 못해요/.test(c1 || "") && /계속하기/.test(c1 || ""), "back mid-game asks to close the puzzle (heart warning)", c1);
     const s1 = await B.p.evaluate(() => ({ ov: !!document.getElementById("pzOv"), st: history.state, L: history.length }));
     ok(s1.ov && s1.st && s1.st.pz && s1.L === L0, "while asking: overlay kept and history entry re-pushed", { s1, L0 });
     await frB.click("#pzStay");
@@ -305,6 +305,31 @@ const pzOf = id => dbGet(`players/${id}/pz`);
     await frB.click("#pzLeave");
     ok(await until(() => B.p.evaluate(() => !document.getElementById("pzOv")), 3000), "나가기: overlay closed");
     ok(await B.p.evaluate(() => !(history.state && history.state.pz)), "나가기: history entry popped", await B.p.evaluate(() => history.state));
+
+    /* 10. 이기는 수의 연출 중에 뒤로가기: 깬 기록이 사라지면 안 된다 (결과 처리 뒤 결과 창이 뜨고 저장된다) */
+    const frW = await openPuzzle(B.p);
+    await startStage(frW, 5);
+    await frW.waitForFunction(() => !Play.busy, null, { timeout: 8000 });
+    const st5a = ((await pzOf(id)) || {}).st || {};
+    ok(!st5a[5], "stage 5 not cleared yet", st5a);
+    /* 목표를 거의 채워 두고 아무 수나 둔다 → 이 수로 이긴다 */
+    await frW.evaluate(() => { const G = Play.G; G.def.goals.forEach(g => { if (g.k === "pet") G.petCnt[g.t] = Math.max(G.petCnt[g.t], g.n); }); G.score = Math.max(G.score, 1); const L = PZ.allMoves(G.B); window.__ww = Play.swap([L[0][0], L[0][1]], [L[0][2], L[0][3]]); });
+    await frW.waitForFunction(() => Play.busy && Play.G.over === "win", null, { timeout: 5000 });
+    await B.p.goBack({ waitUntil: "commit", timeout: 3000 }).catch(() => { });
+    await sleep(100);
+    const mid = await B.p.evaluate(() => ({ ov: !!document.getElementById("pzOv"), st: history.state }));
+    ok(mid.ov && mid.st && mid.st.pz, "back during the winning move: overlay kept, entry re-pushed", mid);
+    const z5 = await until(async () => { const z = await pzOf(id); return z && z.st && z.st[5] >= 1 && z; }, 15000);
+    ok(!!z5, "back during the winning move: the clear is saved (pz.st/5)", z5 && z5.st);
+    ok(await until(() => frW.evaluate(() => /스테이지 5 성공/.test(document.getElementById("ovc").innerText) && document.getElementById("ov").style.display === "flex"), 5000), "the win popup is shown (no leave confirm over it)");
+    ok(await frW.evaluate(() => !document.getElementById("pzLeave")), "no leave confirm after the game ended");
+    const ferrW = await frW.evaluate(() => window.__errs || []);
+    ferrB.push(...ferrW);
+
+    /* 11. 새 버전 창(자동 새로고침)이 퍼즐 밑에 가려지지 않는다 */
+    await B.p.evaluate(() => showUpdate("시험: 새 버전"));
+    const up = await B.p.evaluate(() => ({ ov: !!document.getElementById("pzOv"), upd: getComputedStyle(document.getElementById("updMod")).display }));
+    ok(!up.ov && up.upd === "flex", "new-version modal closes the puzzle so it is visible", up);
 
     /* 오류 없음 */
     const errs = [pa, B.p, pc, pf].flatMap(p => p.__errs);
