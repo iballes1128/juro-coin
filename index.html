@@ -732,6 +732,8 @@ const K_V2=Math.floor((K_V2_T-EPOCH)/TICK),K_V3=Math.floor((K_V3_T-EPOCH)/TICK),
 const nowK=()=>{const t=tnow();return t<TSe?Math.max(0,Math.floor((t-EPOCH)/TICK)):KS+Math.floor((t-TSe)/FTICK);};
 /* 체크포인트: 1시간마다 시장 상태(차트 제외)를 서버에 저장 → 새로 들어온 사람은 3시간 전 체크포인트부터만 계산 (처음부터 다 계산하면 폰에서 느려짐) */
 let CKPTS={};
+/* 처음 열 때 11/23부터 1초 단위로 시세를 다 다시 계산하느라 몇십 초씩 멈췄어요. 이제 체크포인트(기기에 저장해 둔 것 또는 서버 것)가 올 때까지 기다렸다가 거기서부터만 계산해요 */
+let ckptSrv=false,mktReady=false;try{const c=JSON.parse(localStorage.getItem("jc_ckpt")||"null");if(c&&typeof c==="object")CKPTS=c;}catch(e){}
 let HB=0;
 function ckptMarket(best){try{const st=JSON.parse(best.s),m={k:st.k,ev:{lo:0,hi:0},coins:st.coins.map(c=>({...c,hist:[],dl:c.dl||[]}))};const T=tickT(m.k);while(m.ev.hi<EVENTS.length&&EVENTS[m.ev.hi].t<=T)m.ev.hi++;while(m.ev.lo<m.ev.hi&&EVENTS[m.ev.lo].t<=T-MANUAL)m.ev.lo++;return m;}catch(e){return null;}}
 function histBackfill(){if(!M||M.k<=KS||!M.coins[0])return;const tok=++HB,K=nowK(),span=kSpan(12*3600000),want=K-span-10,len0=M.coins[0].hist.length,baseK=M.k-(len0-1);
@@ -744,10 +746,12 @@ function histBackfill(){if(!M||M.k<=KS||!M.coins[0])return;const tok=++HB,K=nowK
     M.coins.forEach((c,i)=>{const pre=M2.coins[i]&&M2.coins[i].hist;if(!pre||!pre.length)return;let h=pre.concat(c.hist);if(h.length>HCAP)h=h.slice(h.length-HCAP);c.hist=h;});
     try{renderSheet();}catch(e){}};
   setTimeout(run,300);}
-function rebuild(){HB++;histBackfill.done=0;fastInit();const K=nowK(),want=K-kSpan(3*3600000)-10;let best=null;
-  for(const key in CKPTS){const c=CKPTS[key];if(c&&c.v===ENG_V&&c.e===EPOCH&&c.k>KS&&c.k<=want&&(!best||c.k>best.k))best=c;}
+function rebuild(){HB++;histBackfill.done=0;fastInit();const K=nowK(),want=K-kSpan(3*3600000)-10,near=K-kSpan(6*3600000);let best=null,alt=null;
+  for(const key in CKPTS){const c=CKPTS[key];if(!(c&&c.v===ENG_V&&c.e===EPOCH&&c.k>KS&&c.k<=K))continue;if(c.k<=want){if(!best||c.k>best.k)best=c;}else if(!alt||c.k<alt.k)alt=c;}
+  if(!best)best=alt;if(best&&best.k<near&&!ckptSrv)best=null;
   if(best){try{const st=JSON.parse(best.s);M={k:st.k,ev:{lo:0,hi:0},coins:st.coins.map(c=>({...c,hist:[],dl:c.dl||[]}))};const T=tickT(M.k);while(M.ev.hi<EVENTS.length&&EVENTS[M.ev.hi].t<=T)M.ev.hi++;while(M.ev.lo<M.ev.hi&&EVENTS[M.ev.lo].t<=T-MANUAL)M.ev.lo++;}catch(e){best=null;}}
-  if(!best)M=newMarket();stepTo(K);}
+  if(!best){if(!ckptSrv&&!localMode){if(!M)M=newMarket();mktReady=false;return;}M=newMarket();}
+  stepTo(K);mktReady=true;}
 function ckptMaybe(){if(!fdb||!M||M.k<=KS||M.k%3600!==0||CKPTS["k"+M.k])return;const st=M,k=M.k;
   try{const snap=JSON.stringify({k,coins:st.coins.map(c=>{const o={...c};delete o.hist;o.dl=(o.dl||[]).filter(d=>k-d.k<28800);return o;})});
     fdb.ref("market/ckpt/k"+k).transaction(c=>c?undefined:{v:ENG_V,e:EPOCH,k,s:snap,t:Date.now()}).catch(()=>{});
@@ -3125,7 +3129,7 @@ function drawChart(arr,hv){if(arr){arr=afterRelist(arr);chartRatio=1;if(arr.leng
 {const cv=$("chart");cv.style.touchAction="none";const pick=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,n=chartArr.length;if(n<2)return;
    chartHover=Math.max(0,Math.min(n-1,Math.round(x/(r.width-56)*(n-1))));drawChart();};
  cv.addEventListener("pointermove",pick);cv.addEventListener("pointerdown",pick);cv.addEventListener("pointerleave",()=>{chartHover=-1;drawChart();});cv.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse"){chartHover=-1;drawChart();}});}
-$("goBtn").onclick=()=>{if(curCoin<0||!me||!canTrade())return;const ci=curCoin,n=COINS[ci][0],p=priceOf(ci);if(p<=0)return;const q=parseInt(($("qty").value||"").replace(/,/g,""),10)||0;if(q<=0)return;
+$("goBtn").onclick=()=>{if(curCoin<0||!me||!canTrade())return;if(!mktReady)return toast("⏳ 시세를 불러오는 중이에요. 잠시만요");const ci=curCoin,n=COINS[ci][0],p=priceOf(ci);if(p<=0)return;const q=parseInt(($("qty").value||"").replace(/,/g,""),10)||0;if(q<=0)return;
   if(!me.coins[n])me.coins[n]={count:0,cost:0,since:0};const h=me.coins[n];
   if(mode==="buy"){const cost=q*p;if(cost>me.cash)return toast("💸 잔액이 부족합니다!");me.cash-=cost;h.count+=q;h.cost+=cost;h.since=M.k;addLog("buy",n,q,cost);stAdd("coinBuyN");stAdd("coinBuyAmt",cost);stAdd("buyAmt_"+n,cost);
     toast(`📈 매수 완료\n${n} ${formatCoinReadable(q)}, 체결가 ${formatCoinPrice(p)}\n평단가 ${formatCoinPrice(Math.round(h.cost/h.count))}`);broadcast(`📈 ${myName()}님이 ${n} ${formatCoinReadable(q)} 매수 (${formatMoneyReadable(cost)})`,"buy");}
@@ -8025,7 +8029,7 @@ function sessOwnerOn(){sessActive=false;sessBlocked=false;sessHide();try{sessRef
 /* ===================== 틱 루프 ===================== */
 rebuild();me=JSON.parse(JSON.stringify(local));renderAll();
 setInterval(()=>{const K=nowK(),now=tnow(),D=curTick(),left=now>=TSe?FTICK-((now-TSe)%FTICK):TICK-((now-EPOCH)%TICK);$("tickFill").style.width=(100-left/D*100)+"%";$("tickLeft").textContent=Math.ceil(left/1000)+"초 후 갱신";if($("tickLbl"))$("tickLbl").textContent=(D/1000)+"초마다 시세 갱신";
-  if(K>M.k){stepTo(K);checkDelist();renderTick();ckptMaybe();}if(!histBackfill.done&&typeof evReady!=="undefined"&&evReady&&Object.keys(CKPTS).length){histBackfill.done=1;histBackfill();}migrateMe();},250);
+  if(mktReady&&K>M.k){stepTo(K);checkDelist();renderTick();ckptMaybe();}if(!histBackfill.done&&typeof evReady!=="undefined"&&evReady&&Object.keys(CKPTS).length){histBackfill.done=1;histBackfill();}migrateMe();},250);
 
 /* ===================== Firebase 연결 ===================== */
 const firebaseConfig={apiKey:"AIzaSyA_pAOrECvY-WCkbOaqZEQtI_LXvUbeUGc",authDomain:"juro-coin.firebaseapp.com",databaseURL:"https://juro-coin-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"juro-coin",storageBucket:"juro-coin.firebasestorage.app",messagingSenderId:"661254337078",appId:"1:661254337078:web:9857a6bc73e208c4749e97"};
@@ -8080,7 +8084,7 @@ function askSetPin(tmp){const bg=modal(`<div style="font-size:15.5px;font-weight
   fdb.ref(".info/connected").on("value",s=>{fbConnected=!!s.val();if(fbConnected){lastPres="";pushPresence();}updOnline();});
   fdb.ref("online").on("value",s=>{onlineRaw=s.val()||{};applyOnline();const now=Date.now();for(const k in onlineMap){if(!onlineMap[k]||now-(onlineMap[k].t||0)>180000)delete onlineMap[k];}updOnline();fishSyncOthers();});
   setInterval(()=>{pushPresence.t=0;pushPresence();},60000);
-  fdb.ref("market/ckpt").limitToLast(16).on("value",s=>{const had=Object.keys(CKPTS).length;CKPTS=s.val()||{};if(!had&&Object.keys(CKPTS).length){rebuild();renderAll();}});
+  fdb.ref("market/ckpt").limitToLast(16).on("value",s=>{const first=!ckptSrv;ckptSrv=true;CKPTS=s.val()||{};try{const o={};Object.keys(CKPTS).filter(k=>CKPTS[k]&&CKPTS[k].k).sort((a,b)=>CKPTS[b].k-CKPTS[a].k).slice(0,5).forEach(k=>o[k]=CKPTS[k]);localStorage.setItem("jc_ckpt",JSON.stringify(o));}catch(e){}if(first&&!mktReady){rebuild();renderAll();}});
   fdb.ref(".info/serverTimeOffset").on("value",s=>{const o=s.val()||0;if(Math.abs(o-SRV_OFF)>300){SRV_OFF=o;srvOff=o;}});
   fdb.ref("market/config").on("value",s=>{cfgReady=true;const v=s.val();if(v&&typeof v.appV==="number"){window.CUR_APPV=v.appV;const uv=+(new URLSearchParams(location.search).get("v")||0);if(v.appV>APP_V&&uv!==v.appV){location.replace(location.pathname+"?v="+v.appV);return;}}const n=v&&typeof v.epoch==="number"?v.epoch:DEFAULT_EPOCH;if(n!==EPOCH){EPOCH=n;rebuild();renderAll();}});
   fdb.ref("market/events").on("value",s=>{evReady=true;let l=[];try{const v=s.val();l=v&&v.list?JSON.parse(v.list):[];}catch(e){}EVENTS=l.filter(e=>e&&typeof e.t==="number").sort((a,b)=>a.t-b.t);rebuild();checkDelist();renderAll();});
