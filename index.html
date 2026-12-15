@@ -774,7 +774,7 @@ function jcMerge(b,l,s){if(jcEq(l,b))return s;if(jcEq(s,b)||jcEq(l,s))return l;
   if(l&&s&&typeof l==="object"&&typeof s==="object"&&!Array.isArray(l)&&!Array.isArray(s)){const o={},bb=b&&typeof b==="object"?b:{};for(const k of new Set([...Object.keys(l),...Object.keys(s)])){const v=jcMerge(bb[k],l[k],s[k]);if(v!==undefined&&v!==null)o[k]=v;}return o;}
   return l;}
 /* 서버 값 v 를 받아서 아직 저장 안 된 내 변경을 살려 합쳐요. 합친 결과가 서버와 다르면 true */
-function meFromServer(v){const sv=JSON.parse(JSON.stringify(v));let pend=false;if(me&&me._loaded&&meBase){const{_loaded,...lo}=me;const mg=jcMerge(meBase,JSON.parse(JSON.stringify(lo)),sv);mg.ver=sv.ver;if(sv.t)mg.t=sv.t;pend=!jcEq(mg,sv);me=mg;}else me=sv;meBase=sv;me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;return pend;}
+function meFromServer(v){const sv=JSON.parse(JSON.stringify(v));let pend=false;if(me&&me._loaded&&meBase){const{_loaded,...lo}=me;const mg=jcMerge(meBase,JSON.parse(JSON.stringify(lo)),sv);mg.ver=sv.ver;if(sv.t)mg.t=sv.t;pend=!jcEq(mg,sv);me=mg;}else me=sv;meBase=JSON.parse(JSON.stringify(sv));/* me와 같은 객체를 가리키면 저장 충돌 때 내 변경을 잃어요 */me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;return pend;}
 function adoptServerMe(v){me=JSON.parse(JSON.stringify(v));meBase=JSON.parse(JSON.stringify(v));me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;try{renderAll();}catch(e){}}
 /* 💾 계정 자동 백업: ①이 기기 ②서버의 백업 칸(쓸 수 있는 곳을 찾아서) 두 군데에 남겨요. 실수로 지워져도 되살릴 수 있어요 */
 let BK_PATH=(()=>{try{return localStorage.getItem("jc_bkpath")||"";}catch(e){return "";}})(),bkT=0,bkSig="",bkLocT=0,bkTried=0;
