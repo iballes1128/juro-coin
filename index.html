@@ -775,8 +775,18 @@ function jcEq(a,b){if(a===b)return true;if(jcEmp(a)&&jcEmp(b))return true;if(typ
 function jcMerge(b,l,s){if(jcEq(l,b))return s;if(jcEq(s,b)||jcEq(l,s))return l;
   if(typeof l==="number"&&typeof s==="number"&&typeof b==="number")return s+(l-b);
   if(Array.isArray(l)&&Array.isArray(s)&&l.every(x=>x&&x.u)&&s.every(x=>x&&x.u)){const lu=new Set(l.map(x=>x.u)),bu=new Set((Array.isArray(b)?b:[]).map(x=>x&&x.u));return l.concat(s.filter(x=>!lu.has(x.u)&&!bu.has(x.u)));}
-  if(l&&s&&typeof l==="object"&&typeof s==="object"&&!Array.isArray(l)&&!Array.isArray(s)){const o={},bb=b&&typeof b==="object"?b:{};for(const k of new Set([...Object.keys(l),...Object.keys(s)])){const v=jcMerge(bb[k],l[k],s[k]);if(v!==undefined&&v!==null)o[k]=v;}return o;}
+  if(l&&s&&typeof l==="object"&&typeof s==="object"&&!Array.isArray(l)&&!Array.isArray(s)){const o={},bb=b&&typeof b==="object"?b:{};for(const k of new Set([...Object.keys(l),...Object.keys(s)])){const v=k==="pz"?pzMerge(bb[k],l[k],s[k]):jcMerge(bb[k],l[k],s[k]);if(v!==undefined&&v!==null)o[k]=v;}return o;}
   return l;}
+function pzMerge(b,l,s){if(jcEq(l,b))return s;if(jcEq(s,b)||jcEq(l,s))return l;if(!l||!s||typeof l!=="object"||typeof s!=="object")return l;
+  const mx=(x,y)=>x===undefined?y:y===undefined?x:Math.max(x,y),bb=b&&typeof b==="object"?b:{},o={};
+  for(const k of new Set([...Object.keys(l),...Object.keys(s)])){let v;
+    if(k==="st"){v={};const a=l.st||{},c=s.st||{};for(const i of new Set([...Object.keys(a),...Object.keys(c)]))v[i]=mx(a[i],c[i]);}
+    else if(k==="top"||k==="full")v=mx(l[k],s[k]);
+    else if(k==="gem")v=Math.max(0,(+s.gem||0)+(+l.gem||0)-(+bb.gem||0));
+    else if(k==="it"){v={};const a=l.it||{},c=s.it||{},d=bb.it||{};for(const i of new Set([...Object.keys(a),...Object.keys(c)]))v[i]=Math.max(0,(+c[i]||0)+(+a[i]||0)-(+d[i]||0));}
+    else v=jcMerge(bb[k],l[k],s[k]);
+    if(v!==undefined&&v!==null)o[k]=v;}
+  return o;}
 /* 서버 값 v 를 받아서 아직 저장 안 된 내 변경을 살려 합쳐요. 합친 결과가 서버와 다르면 true */
 function meFromServer(v){const sv=JSON.parse(JSON.stringify(v));let pend=false;if(me&&me._loaded&&meBase){const{_loaded,...lo}=me;const mg=jcMerge(meBase,JSON.parse(JSON.stringify(lo)),sv);mg.ver=sv.ver;if(sv.t)mg.t=sv.t;pend=!jcEq(mg,sv);me=mg;}else me=sv;meBase=JSON.parse(JSON.stringify(sv));/* me와 같은 객체를 가리키면 저장 충돌 때 내 변경을 잃어요 */me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;return pend;}
 function adoptServerMe(v){me=JSON.parse(JSON.stringify(v));meBase=JSON.parse(JSON.stringify(v));me.coins=me.coins||{};me.claimed=me.claimed||[];me.log=me.log||[];me.att=me.att||0;me._loaded=true;try{renderAll();}catch(e){}}
@@ -5535,8 +5545,10 @@ let updT=null;function showUpdate(msg){const M=$("updMod");if(M.style.display===
     if(r.ok&&lm&&lm>L0+2000){nv=1;if(document.hidden)away();}else if(r.ok){try{sessionStorage.removeItem("jc_vchk");}catch(e){}}}).catch(()=>{}).finally(()=>{ing=0;});};
   setTimeout(chk,15000);setInterval(chk,60000);
   document.addEventListener("visibilitychange",()=>{if(document.hidden){if(nv)away();else chk();}else if(nv&&again()){mark();hardReload();}});}
+/* 🧩 펫 퍼즐 보상 기본값 (숫자만 관리자 "숫자 바로 바꾸기"로 바꿈. jw 는 코드에서 바꿈. jn 은 개수) */
+const PZ_REW={gem:3,star:2,first:{hammer:0,plus5:0,heart:0},every5:{bh:1,jw:"fdn",jn:3},boss1:{gem:10,bb:1,plus5:1,jw:"hatch1",jn:2},boss2:{gem:30,br:1,hammer:2,jw:"egg2",jn:1}};
 /* ⚙️ 숫자 바로 바꾸기: 관리자가 market/tune 에 {"ENH_LIM~sn":30} 처럼 넣으면 모두의 화면에 새로고침 없이 바로 적용. 지우면 원래 값으로 */
-const TUNE_ROOTS=["ENH_ITEMS","ENH_LIM","GEAR","AWK_COST","BANK_P","AUTO_FREE_N","LN_MAX","OF_RENT","BANK_MIN"],tuneDef={};let tuneCur={};
+const TUNE_ROOTS=["ENH_ITEMS","ENH_LIM","GEAR","AWK_COST","BANK_P","AUTO_FREE_N","LN_MAX","OF_RENT","BANK_MIN","PZ_REW"],tuneDef={};let tuneCur={};
 function tuneOk(k){return /^[A-Z_]+(~[A-Za-z0-9_]+)*$/.test(k)&&TUNE_ROOTS.includes(k.split("~")[0]);}
 function tuneRoot(n){if(!TUNE_ROOTS.includes(n))return undefined;try{return Function("return "+n)();}catch(e){return undefined;}}
 function tuneGet(k){if(!tuneOk(k))return undefined;const p=k.split("~");let o=tuneRoot(p[0]);for(let i=1;i<p.length;i++){if(o==null)return undefined;o=o[p[i]];}return o;}
@@ -5546,6 +5558,7 @@ function tuneApply(t){t=t&&typeof t==="object"?t:{};for(const k of new Set([...O
 function tuneList(){const L=[];try{for(const k in ENH_ITEMS)L.push(["ENH_ITEMS~"+k+"~price",ENH_ITEMS[k].ic+" "+ENH_ITEMS[k].nm+" 가격"]);for(const k in ENH_LIM)L.push(["ENH_LIM~"+k,(ENH_ITEMS[k]?ENH_ITEMS[k].ic+" "+ENH_ITEMS[k].nm:k)+" 하루 한도(장)"]);}catch(e){}
   try{for(const c in GEAR)(GEAR[c].list||[]).forEach((it,i)=>{if(typeof it[2]==="number"&&it[2]>0)L.push(["GEAR~"+c+"~list~"+i+"~2",(GEAR[c].i||"")+" "+it[1]+" 가격"]);});}catch(e){}
   try{AWK_COST.forEach((v,i)=>L.push(["AWK_COST~"+i,"✨ "+(i+1)+"각성 비용"]));}catch(e){}try{BANK_P.forEach((b,i)=>{if(!b.old)L.push(["BANK_P~"+i+"~r","🏦 예금 "+b.nm+" 이자율 (0.1 = 10%)"]);});}catch(e){}
+  try{(function w(o,p){for(const k in o){if(typeof o[k]==="number")L.push(["PZ_REW"+p+"~"+k,"🧩 펫퍼즐 보상 "+(p+"~"+k).slice(1).replace(/~/g," ")]);else if(o[k]&&typeof o[k]==="object")w(o[k],p+"~"+k);}})(PZ_REW,"");}catch(e){}
   L.push(["AUTO_FREE_N","🤖 하루 무료 자동낚시 횟수"],["BANK_MIN","🏦 예금 최소 금액"],["LN_MAX","💳 대출 최대 금액"],["OF_RENT","🏢 사무실 임대료"]);return L.filter(([k])=>typeof tuneGet(k)==="number");}
 function tuneUi(){const S=document.getElementById("tnKey");if(!S)return;const L=tuneList();if(!S.options.length)S.innerHTML=L.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");const f=v=>typeof v==="number"?v.toLocaleString("ko-KR"):"-",k=S.value,nm=Object.fromEntries(L);
   const ch=Object.keys(tuneCur).filter(x=>tuneOk(x)&&nm[x]).map(x=>`· ${esc(nm[x])}: ${f(tuneDef[x])} → <b style="color:var(--acc)">${f(tuneCur[x])}</b>`).join("<br>");
