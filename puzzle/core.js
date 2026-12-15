@@ -92,8 +92,28 @@
     B.tile[b[0]][b[1]] = t;
   }
 
-  /* a, b = [r,c]. 쇠사슬 펫은 아이템과도 바꿀 수 없다. */
-  function canSwap(B, a, b) {
+  /* (r,c)가 가로/세로 3개 이상 또는 2x2에 들어 있나 (그 칸만 본다) */
+  function matchAt(B, r, c) {
+    const t = pt(B, r, c);
+    if (t == null) return false;
+    let n = 1;
+    for (let i = c - 1; pt(B, r, i) === t; i--) n++;
+    for (let i = c + 1; pt(B, r, i) === t; i++) n++;
+    if (n >= 3) return true;
+    n = 1;
+    for (let i = r - 1; pt(B, i, c) === t; i--) n++;
+    for (let i = r + 1; pt(B, i, c) === t; i++) n++;
+    if (n >= 3) return true;
+    for (const [dr, dc] of [[0, 0], [0, -1], [-1, 0], [-1, -1]]) {
+      const r0 = r + dr, c0 = c + dc;
+      if (pt(B, r0, c0) === t && pt(B, r0, c0 + 1) === t && pt(B, r0 + 1, c0) === t && pt(B, r0 + 1, c0 + 1) === t) return true;
+    }
+    return false;
+  }
+
+  /* pre: 바꾸기 전 판에 이미 매치가 있나 (모르면 undefined -> 판 전체를 본다).
+     a, b가 아닌 칸의 매치는 바꾸기 전과 같으므로 a, b만 보면 된다. */
+  function swapOK(B, a, b, pre) {
     if (!inB(B, a[0], a[1]) || !inB(B, b[0], b[1])) return false;
     if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) !== 1) return false;
     if (!B.on[a[0]][a[1]] || !B.on[b[0]][b[1]]) return false;
@@ -102,26 +122,31 @@
     if (!A || !D || A.chain || D.chain) return false;
     if (isItem(A) || isItem(D)) return true;
     swapTiles(B, a, b);
-    const ok = findGroups(B).length > 0;
+    let ok = matchAt(B, a[0], a[1]) || matchAt(B, b[0], b[1]);
+    if (!ok) ok = pre === undefined ? findGroups(B).length > 0 : !!pre;
     swapTiles(B, a, b);
     return ok;
   }
 
+  /* a, b = [r,c]. 쇠사슬 펫은 아이템과도 바꿀 수 없다. */
+  function canSwap(B, a, b) { return swapOK(B, a, b); }
+
   function allMoves(B) {
-    const L = [];
+    const L = [], pre = findGroups(B).length > 0;
     for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++)
       for (const [dr, dc] of [[0, 1], [1, 0]]) {
         const r2 = r + dr, c2 = c + dc;
-        if (inB(B, r2, c2) && canSwap(B, [r, c], [r2, c2])) L.push([r, c, r2, c2]);
+        if (inB(B, r2, c2) && swapOK(B, [r, c], [r2, c2], pre)) L.push([r, c, r2, c2]);
       }
     return L;
   }
 
   function hasMove(B) {
+    const pre = findGroups(B).length > 0;
     for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++)
       for (const [dr, dc] of [[0, 1], [1, 0]]) {
         const r2 = r + dr, c2 = c + dc;
-        if (inB(B, r2, c2) && canSwap(B, [r, c], [r2, c2])) return true;
+        if (inB(B, r2, c2) && swapOK(B, [r, c], [r2, c2], pre)) return true;
       }
     return false;
   }
@@ -338,12 +363,14 @@
     const entrances = new Set(B.portal.keys());
     const usedPortal = new Set(); // 통로는 타일마다 한 번만 (되돌이 방지)
 
+    const lastOf = new Map(); // 타일 id -> 그 타일의 마지막 기록
     function rec(id, from, to, via) {
-      const last = moves.length ? moves.slice().reverse().find(m => m.id === id) : null;
+      const last = lastOf.get(id);
       if (last && !via && !last.via && last.to[0] === from[0] && last.to[1] === from[1]) { last.to = to; return; }
       const m = { id, from, to };
       if (via) m.via = via;
       moves.push(m);
+      lastOf.set(id, m);
     }
     function put(T, from, r, c, via) {
       B.tile[from[0]][from[1]] = null;
