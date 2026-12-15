@@ -5516,6 +5516,12 @@ function hardReload(){location.replace(location.pathname+"?r="+Date.now());}
 let updT=null;function showUpdate(msg){const M=$("updMod");if(M.style.display==="flex")return;M.style.display="flex";if(msg)M.querySelector("div div:nth-child(2)").textContent=msg;let n=5;const busy=()=>{const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value;};
   try{document.activeElement&&document.activeElement.blur();}catch(e){}const tick=()=>{$("updCnt").textContent="새로고침해야 계속할 수 있어요, "+n+"초 뒤 자동 새로고침";if(n--<=0){hardReload();return;}updT=setTimeout(tick,1000);};tick();}
 
+/* 새 버전 자동 감지: 서버에 올라간 이 페이지가 지금 열린 것보다 새로우면 새로고침 창을 띄움 (1분마다, 화면 볼 때만) */
+{const m=String(document.lastModified||"").match(/(\d+)\/(\d+)\/(\d+) (\d+):(\d+):(\d+)/),L0=m?new Date(+m[3],m[1]-1,+m[2],+m[4],+m[5],+m[6]).getTime():0;let ing=0;
+  const chk=()=>{if(document.hidden||ing||!L0)return;ing=1;fetch(location.pathname+"?vchk="+Date.now(),{method:"HEAD",cache:"no-store"}).then(r=>{const lm=Date.parse(r.headers.get("last-modified")||"");
+    if(r.ok&&lm&&lm>L0+2000){let k=0;try{k=+sessionStorage.getItem("jc_vchk")||0;sessionStorage.setItem("jc_vchk",String(k+1));}catch(e){}if(k<3){try{if(typeof saveMe==="function")saveMe();}catch(e){}showUpdate("새 버전이 올라왔어요");}}
+    else if(r.ok){try{sessionStorage.removeItem("jc_vchk");}catch(e){}}}).catch(()=>{}).finally(()=>{ing=0;});};
+  setTimeout(chk,15000);setInterval(chk,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk();});}
 const LOAD_T=Date.now(),LOAD_P=performance.now();
 /* 관리자 새로고침: 폰 시계가 틀려도 상관없게, 서버 시각 오차를 먼저 받아 온 뒤에만 비교. 2분 안에 보낸 요청이고, 내가 페이지를 연 뒤에 보낸 것이고, 처음 보는 요청일 때만 한 번 */
 {const w=setInterval(()=>{if(!fdb)return;clearInterval(w);fdb.ref(".info/serverTimeOffset").once("value").then(o=>{const off=+o.val()||0,srvNow=()=>Date.now()+off,loadS=srvNow()-(performance.now()-LOAD_P);
