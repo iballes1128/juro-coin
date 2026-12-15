@@ -372,13 +372,6 @@
   P.cellXY = (r, c) => ({ x: cxp(c), y: cyp(r) });
   /* 마지막 입력이 ms 뒤(음수면 그만큼 전)였던 것으로 둔다 (e2e: 힌트 시계 앞당기기) */
   P.idleSince = ms => { lastAct = performance.now() + ms; hint = null; P.hint = null; };
-  /* 움직일 수가 없는 판이면 섞어서 보여 준다. 섞었으면 true */
-  P.unstick = async function () {
-    if (P.busy || !G || G.over || PZ.hasMove(G.B)) return false;
-    P.busy = true; hint = null; P.hint = null;
-    try { await animate([PZ.shuffle(G)]); return true; }
-    finally { P.busy = false; lastAct = performance.now(); afterTurn(); }
-  };
 
   /* ---------- 한 수 ---------- */
   async function swap(a, b) {
@@ -435,6 +428,7 @@
   function afterTurn() {
     if (!G) return;
     ranked = null; // 판이 바뀌었다: 힌트 순서를 다시 잰다
+    if (leaveAsk) { leaveAsk = false; if (!G.over && !ended) setTimeout(leave, 0); } // 연출 중에 누른 ← 지도
     if (stuck && !G.over && PZ.hasMove(G.B)) stuck = false; // 망치로 길이 열렸으면 풀린다
     if (G.over === "win") return endGame("win");
     if (G.over === "lose" && itemN("plus5") <= 0) return endGame("lose");
@@ -455,8 +449,11 @@
     $("ovClose").onclick = () => { $("ov").style.display = "none"; };
   }
   /* 게임 중에 지도로 나가기: 하트는 이미 썼으니 한 번 묻는다 */
+  let leaveAsk = false;
   function leave() {
-    if (!P.onBack || P.busy) return;
+    if (!P.onBack) return;
+    if (P.busy) { leaveAsk = true; return; } // 연출이 끝나면 묻는다
+    leaveAsk = false;
     if (!G || G.over || ended) { P.onBack(); return; }
     $("ovc").innerHTML = `<h2>지도로 나갈까요?</h2><div class="sub">하트는 돌려받지 못해요. 나갈까요?</div><div class="btns"><button class="btn g" id="pzStay">계속하기</button><button class="btn" id="pzLeave">나가기</button></div>`;
     $("ov").style.display = "flex";
@@ -652,7 +649,7 @@
     const sd = seed == null || isNaN(seed) ? (Math.random() * 2 ** 32) >>> 0 : seed >>> 0;
     G = PZ.newGame(def, sd);
     G.seed = sd;
-    P.mode = null; P.busy = false; P.cur = null; P.stage = null; stuck = false; ended = false; lastCheer = 1;
+    P.mode = null; P.busy = false; P.cur = null; P.stage = null; stuck = false; ended = false; lastCheer = 1; leaveAsk = false;
     const placed = [];
     (boosters || []).forEach(b => { const k = BOOST[b]; if (k) { const p = PZ.useBooster(G, k); if (p) placed.push(p); } });
     syncD();

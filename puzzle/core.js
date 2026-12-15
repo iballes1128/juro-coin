@@ -215,7 +215,7 @@
      ctx.petCnt[종류]에 죽은 펫 수를 더한다. 열매는 안 죽는다. */
   function blast(B, cells, ctx) {
     const killed = [], iceHit = [], boxHit = [], pend = [];
-    const seen = new Set(), boxSeen = new Set();
+    const seen = new Set(), boxSeen = new Set(), fruitIce = new Set();
     const q = cells.slice();
     while (q.length) {
       const [r, c] = q.shift();
@@ -226,7 +226,12 @@
         continue;
       }
       const T = B.tile[r][c];
-      if (!T || T.t === T_FRUIT || seen.has(T)) continue;
+      if (T && T.t === T_FRUIT) { // 열매는 죽지 않는다. 얼음 속이면 얼음만 한 겹 (칸당 한 번)
+        const k = r + "," + c;
+        if (B.ice[r][c] && !fruitIce.has(k)) { fruitIce.add(k); B.ice[r][c]--; iceHit.push([r, c]); }
+        continue;
+      }
+      if (!T || seen.has(T)) continue;
       seen.add(T);
       B.tile[r][c] = null;
       killed.push(Object.assign({}, T, { r, c }));
@@ -612,7 +617,8 @@
       if (!sp) return;
       let at = swapCells && cs.find(p => swapCells.some(s => s[0] === p[0] && s[1] === p[1]));
       if (!at) {
-        const free = cs.filter(p => !B.tile[p[0]][p[1]].chain);
+        // 쇠사슬·얼음이 없는 칸을 먼저 (얼음 속에 생기면 바꿀 수 없는 아이템이 된다)
+        const free = cs.filter(p => !B.tile[p[0]][p[1]].chain && !B.ice[p[0]][p[1]]);
         const L = free.length ? free : cs;
         at = L[Math.floor(L.length / 2)];
       }
@@ -758,7 +764,7 @@
     const B = G.B;
     if (G.over || !live(B, r, c)) return null;
     const T = B.tile[r][c];
-    if (!B.box[r][c] && (!T || T.t === T_FRUIT)) return null;
+    if (!B.box[r][c] && (!T || (T.t === T_FRUIT && !B.ice[r][c]))) return null;
     G.chain = 1;
     const res = blast(B, [[r, c]], G);
     const pend = res.pend; res.pend = [];
@@ -774,7 +780,7 @@
     const B = G.B, L = [];
     for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) {
       const T = live(B, r, c) && !B.box[r][c] && B.tile[r][c];
-      if (T && T.t < NPET && !T.chain) L.push([r, c]);
+      if (T && T.t < NPET && !T.chain && !B.ice[r][c]) L.push([r, c]); // 얼음 속에 두면 바꿀 수 없는 아이템이 된다
     }
     if (!L.length || !["r", "h", "b"].includes(kind)) return null;
     const [r, c] = L[Math.floor(G.rng() * L.length)], T = B.tile[r][c];

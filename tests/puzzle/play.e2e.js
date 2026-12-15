@@ -310,22 +310,24 @@ function petLibSrc() {
     await fr.evaluate(() => Play.idleSince(-4000));
     await sleep(150);
     ok(!(await hintNow()), "no hint before 5 s");
-    await fr.evaluate(() => Play.idleSince(-5100));
+    await fr.evaluate(() => Play.idleSince(-5600));
     await sleep(150);
     const h0 = await hintNow();
     ok(h0 === rk[0], "after 5 s the hint is the best move", [h0, rk[0]]);
     await page.screenshot({ path: SHOT + "/hint-1.png" });
-    await fr.evaluate(() => Play.idleSince(-9600)); // 0.4초 뒤 10초를 넘는다: 진짜 시간으로 다음 수로 넘어가는지
+    // 시계는 idleSince로만 움직인다 (각 창의 가운데쯤을 본다: 기다리는 시간이 늦어져도 같은 창)
+    await fr.evaluate(() => Play.idleSince(-8500));
     await sleep(150);
-    ok(await hintNow() === rk[0], "still the best move at 9.7 s");
-    await sleep(700);
+    ok(await hintNow() === rk[0], "still the best move at 8.5 s");
+    await fr.evaluate(() => Play.idleSince(-12500));
+    await sleep(150);
     const h1 = await hintNow();
     ok(h1 === rk[1] && h1 !== h0, "after another 5 s the hint moves to the 2nd move", [h1, rk[1]]);
     await page.screenshot({ path: SHOT + "/hint-2.png" });
-    await fr.evaluate(() => Play.idleSince(-15100));
+    await fr.evaluate(() => Play.idleSince(-17500));
     await sleep(150);
     ok(await hintNow() === rk[2], "then the 3rd move", [await hintNow(), rk[2]]);
-    await fr.evaluate(n => Play.idleSince(-(n * 5000 + 5100)), rk.length);
+    await fr.evaluate(n => Play.idleSince(-(n * 5000 + 7500)), rk.length);
     await sleep(150);
     ok(await hintNow() === rk[0], "wraps to the best move after the last");
     // 입력이 있으면 처음부터
@@ -368,26 +370,24 @@ function petLibSrc() {
     ok(await fr.evaluate(() => Play.check().length === 0), "screen matches board after a fall under ice", await fr.evaluate(() => Play.check()));
     await page.screenshot({ path: SHOT + "/frozen-after-fall.png" });
 
-    /* ===== 8b: 맞출 게 없으면 섞는다 (보이게) ===== */
+    /* ===== 8b: 맞출 게 없으면 섞는다 (보이게) =====
+       진짜 step 길: 4x4 고정 판에서 (0,2)<->(1,2)를 두면 맨 윗줄이 터지고, 이 seed(0)에서는 채운 뒤 움직일 곳이 없어 섞기가 온다 */
     fr = await open("?stage=1&seed=4");
-    await fr.evaluate(() => {
-      const B = Play.G.B;
-      for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) { const T = B.on[r][c] && B.tile[r][c]; if (T && T.t < 6) T.t = (r % 2 ? 3 : 0) + (c % 3); }
-      Play.sync();
-    });
-    ok(await fr.evaluate(() => PZ.allMoves(Play.G.B).length === 0 && PZ.findGroups(Play.G.B).length === 0), "forced a board with no moves");
-    await fr.evaluate(() => { window.__u = Play.unstick(); });
+    const dead = { id: 1, m: 10, goals: [{ k: "pet", t: 5, n: 999 }], zones: [{ rows: ["0012", "3405", "1234", "5123"] }], boss: 0 };
+    await fr.evaluate(d => { Play.start(d, [], 0); }, dead);
+    await sleep(900);
+    await fr.evaluate(() => { window.__u = Play.swap([0, 2], [1, 2]); });
     let shufSeen = null;
-    for (let i = 0; i < 200 && !shufSeen; i++) {
-      shufSeen = await fr.evaluate(() => Play.cur && Play.cur.k === "shuffle" ? { msg: document.getElementById("msg").textContent, ban: getComputedStyle(document.getElementById("shuf")).opacity } : null);
+    for (let i = 0; i < 300 && !shufSeen; i++) {
+      shufSeen = await fr.evaluate(() => Play.cur && Play.cur.k === "shuffle" ? { msg: document.getElementById("msg").textContent, fail: !!Play.cur.fail } : null);
       if (!shufSeen) await sleep(10);
     }
     await sleep(250);
     await page.screenshot({ path: SHOT + "/shuffle.png" });
-    ok(!!shufSeen && /섞는 중/.test(shufSeen.msg), "shuffle phase is animated with 섞는 중…", shufSeen);
+    ok(!!shufSeen && !shufSeen.fail && /섞는 중/.test(shufSeen.msg), "a move that leaves no moves animates a shuffle with 섞는 중…", shufSeen);
     const moved = await fr.evaluate(() => Play.sprites().some(s => Math.abs(s.x - s.c) > .05 || Math.abs(s.y - s.r) > .05));
     ok(moved, "tiles are moving during the shuffle");
-    ok(await fr.evaluate(() => window.__u) === true, "unstick reports a shuffle");
+    ok(await fr.evaluate(() => window.__u) === true, "the move was accepted");
     await idle(fr);
     ok(await fr.evaluate(() => PZ.allMoves(Play.G.B).length > 0), "moves exist after the shuffle");
     ok(await fr.evaluate(() => Play.check().length === 0), "screen matches board after the shuffle", await fr.evaluate(() => Play.check()));

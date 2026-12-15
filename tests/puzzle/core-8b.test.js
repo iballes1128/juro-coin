@@ -194,3 +194,53 @@ test("wing in a game: with only a pet goal it lands on that pet", () => {
     assert.ok(bl.killed.some(e => e.r === w.to[0] && e.c === w.to[1] && e.t === 5), "seed " + seed + " " + w.to);
   }
 });
+
+/* ===== 리뷰 고침 1 ===== */
+test("boosters never land on iced cells", () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const G = PZ.newGame(def(), seed), B = G.B;
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) B.ice[r][c] = (r + c) % 3 ? 1 : 0;
+    for (const kind of ["r", "b", "h"]) {
+      const p = PZ.useBooster(G, kind);
+      assert.ok(p, "placed");
+      assert.strictEqual(B.ice[p.r][p.c], 0, `seed ${seed} ${kind} at ${p.r},${p.c}`);
+    }
+  }
+  const G = PZ.newGame(def(), 1);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) G.B.ice[r][c] = 1;
+  assert.strictEqual(PZ.useBooster(G, "r"), null, "all iced -> no place");
+});
+
+test("an item born in a cascade prefers a cell that is not iced or chained", () => {
+  // (2,2)를 망치로 깨면 (1,2)의 0이 내려와 2번 줄이 0000 (세로 줄 아이템 v). 가운데 칸 (2,2)는 얼음
+  const rows = ["1235", "2305", "0040", "1312"];
+  const G = PZ.newGame(def({ zones: [{ rows }] }), 1);
+  G.B.ice[2][2] = 2;
+  const ph = PZ.hammer(G, 2, 2);
+  const b = ph.find(p => p.k === "blast" && p.born && p.born.length);
+  assert.ok(b, "a cascade made an item");
+  assert.deepStrictEqual([b.born[0].r, b.born[0].c, b.born[0].sp], [2, 1, "v"]);
+});
+
+test("a blast on a frozen fruit breaks one ice layer and keeps the fruit", () => {
+  const G = PZ.newGame(def({ zones: [{ rows: ["0012", "3405", "1f34", "5123"] }] }), 1), B = G.B;
+  B.ice[2][1] = 2;
+  const fid = B.tile[2][1].id;
+  const res = PZ.blast(B, [[2, 1]], G);
+  assert.deepStrictEqual(res.ice, [[2, 1]]);
+  assert.strictEqual(res.killed.length, 0);
+  assert.strictEqual(B.ice[2][1], 1);
+  assert.strictEqual(B.tile[2][1].id, fid);
+  // 같은 blast에서 같은 칸을 두 번 맞아도 한 겹
+  const r2 = PZ.blast(B, [[2, 1], [2, 1]], G);
+  assert.strictEqual(r2.ice.length, 1);
+  assert.strictEqual(B.ice[2][1], 0);
+  // 망치도 얼음 속 열매를 깰 수 있다 (얼음만)
+  B.ice[2][1] = 1;
+  const ph = PZ.hammer(G, 2, 1);
+  assert.ok(ph);
+  assert.deepStrictEqual(ph[0].ice, [[2, 1]]);
+  assert.strictEqual(B.ice[2][1], 0);
+  const T = G.B.tile[2][1];
+  if (T && T.t === PZ.T_FRUIT && !G.B.ice[2][1]) assert.strictEqual(PZ.hammer(G, 2, 1), null, "plain fruit: hammer does nothing");
+});

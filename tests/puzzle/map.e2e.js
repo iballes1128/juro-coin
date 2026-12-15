@@ -236,6 +236,21 @@ function petLibSrc() {
     ok(await fr.evaluate(() => Play.running === false), "game draw loop stops while the game is hidden");
     ok(await fr.evaluate(() => PZM.hearts(PZH.me().pz, PZH.now()).n) === 27, "leaving does not give the heart back");
 
+    /* 연출 중에 누른 ← 지도는 연출이 끝난 뒤 묻는다 */
+    await fr.click('.node[data-k="2"]');
+    await fr.click("#pzGo");
+    await fr.waitForFunction(() => document.getElementById("game").classList.contains("on") && Play.ready, null, { timeout: 5000 });
+    await sleep(900);
+    await fr.evaluate(() => { const L = PZ.allMoves(Play.G.B); window.__sw = Play.swap([L[0][0], L[0][1]], [L[0][2], L[0][3]]); });
+    ok(await fr.evaluate(() => Play.busy), "a move is animating");
+    await fr.click("#bBack");
+    ok(await fr.evaluate(() => document.getElementById("ov").style.display !== "flex"), "no dialog while animating");
+    await fr.evaluate(() => window.__sw);
+    await fr.waitForFunction(() => !Play.busy && document.getElementById("ov").style.display === "flex", null, { timeout: 15000 });
+    ok(/하트는 돌려받지 못해요/.test(await ovText(fr)), "the deferred back tap asks after the animation", await ovText(fr));
+    await fr.click("#pzLeave");
+    ok(await fr.evaluate(() => document.getElementById("map").classList.contains("on")), "deferred leave returns to the map");
+
     /* ===== 보상 이름: 5번(every5: 줄 폭탄 + 주로월드 일반 먹이), 10번(boss1) ===== */
     s0 = await P(() => saves);
     await fr.evaluate(() => Play.onEnd("win", 2, { def: PZ_STAGES[4], score: 1 }));
