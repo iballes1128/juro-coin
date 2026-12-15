@@ -57,9 +57,13 @@ function petLibSrc() {
     });
     if (lib) await page.route("**/fixtures/petlib.js", r => r.fulfill({ status: 200, contentType: "text/javascript", body: lib }));
 
+    /* 주소로 바로 여는 길(?stage=)은 막혔다. 지도가 뜬 뒤 Play.start 를 직접 부른다 (하트·아이템은 쓰지 않음) */
     async function open(q) {
-      await page.goto(base + q);
+      const a = new URLSearchParams(q.replace(/^\?/, ""));
+      await page.goto(base);
       const fr = page.frame({ url: /puzzle\.html/ });
+      await fr.waitForFunction(() => window.PZMap && PZMap.ready === true, null, { timeout: 15000 });
+      await fr.evaluate(([id, seed]) => { document.getElementById("map").classList.remove("on"); Play.start(PZ_STAGES[id - 1], [], seed); }, [+a.get("stage") || 1, +a.get("seed") || 0]);
       await fr.waitForFunction(() => window.Play && Play.ready === true, null, { timeout: 15000 });
       await fr.waitForTimeout(900); // 처음 떨어지는 연출
       return fr;

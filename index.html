@@ -5548,7 +5548,7 @@ let updT=null;function showUpdate(msg){const M=$("updMod");if(M.style.display===
 /* 🧩 펫 퍼즐 보상 기본값 (숫자만 관리자 "숫자 바로 바꾸기"로 바꿈. jw 는 코드에서 바꿈. jn 은 개수) */
 const PZ_REW={gem:3,star:2,first:{hammer:0,plus5:0,heart:0},every5:{bh:1,jw:"fdn",jn:3},boss1:{gem:10,bb:1,plus5:1,jw:"hatch1",jn:2},boss2:{gem:30,br:1,hammer:2,jw:"egg2",jn:1}};
 /* 펫 퍼즐 iframe(puzzle.html)이 쓰는 다리. me/srvOff/players/PZ_REW는 최상위 let/const라 parent.me로는 못 읽는다 */
-window.PZH={me:()=>me,save:()=>saveMe(),grant:(d,k,i)=>admGrantApply(d,k,i),now:()=>Date.now()+srvOff,players:()=>players,rew:()=>PZ_REW,petLib:()=>PET_LIB_MAKE()};
+window.PZH={me:()=>me,save:()=>saveMe(),grant:(d,k,i)=>admGrantApply(d,k,i),now:()=>Date.now()+srvOff,players:()=>players,myId:()=>myId,rew:()=>PZ_REW,petLib:()=>PET_LIB_MAKE()};
 /* ⚙️ 숫자 바로 바꾸기: 관리자가 market/tune 에 {"ENH_LIM~sn":30} 처럼 넣으면 모두의 화면에 새로고침 없이 바로 적용. 지우면 원래 값으로 */
 const TUNE_ROOTS=["ENH_ITEMS","ENH_LIM","GEAR","AWK_COST","BANK_P","AUTO_FREE_N","LN_MAX","OF_RENT","BANK_MIN","PZ_REW"],tuneDef={};let tuneCur={};
 function tuneOk(k){return /^[A-Z_]+(~[A-Za-z0-9_]+)*$/.test(k)&&TUNE_ROOTS.includes(k.split("~")[0]);}

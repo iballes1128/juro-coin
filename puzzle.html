@@ -9,6 +9,66 @@ button{font-family:inherit;cursor:pointer}
 .scr{position:fixed;inset:0;display:none}
 .scr.on{display:block}
 #notice{display:none;position:fixed;inset:0;align-items:center;justify-content:center;text-align:center;font-size:17px;color:#c9c7e6;padding:20px}
+/* ===== 지도 ===== */
+#map{overflow-y:auto;background:#1b1530}
+#mapIn{position:relative;max-width:440px;margin:0 auto}
+#mapHd{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:linear-gradient(#141726f0,#14172600);max-width:440px;margin:0 auto}
+#mapHd>b{font-size:17px;white-space:nowrap}
+.pills{display:flex;gap:6px}
+.pill{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:5px 11px;font-size:13px;color:#fff;white-space:nowrap}
+.pill small{opacity:.75;font-size:11px}
+button.pill{font-weight:800}
+.ban{position:absolute;left:50%;transform:translateX(-50%);z-index:2;padding:7px 18px 8px;border-radius:14px;color:#2a1a3a;font-weight:900;font-size:15px;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.25);text-align:center;line-height:1.2}
+.ban small{display:block;font-size:10.5px;opacity:.75}
+.node{position:absolute;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;border:0;color:#fff;cursor:pointer;z-index:1}
+.node.lock{background:radial-gradient(circle at 35% 30%,#7d7f99,#46485e);color:#bbbdd0;box-shadow:0 4px 0 #2c2d3d}
+.node.open{background:radial-gradient(circle at 35% 30%,#b8e3ff,#3f8fd9);color:#0c2f55;box-shadow:0 4px 0 #1f5a94}
+.node.done{background:radial-gradient(circle at 35% 30%,#ffe28a,#f2a516);color:#6b3b00;box-shadow:0 4px 0 #a86200}
+.node.cur{background:radial-gradient(circle at 35% 30%,#ff9ad5,#d0408f);box-shadow:0 4px 0 #84205a,0 0 0 6px rgba(255,154,213,.35);animation:npul 1.2s infinite}
+@keyframes npul{50%{box-shadow:0 4px 0 #84205a,0 0 0 13px rgba(255,154,213,0)}}
+.node.boss{width:92px;height:92px;margin:-46px 0 0 -46px;background:radial-gradient(circle at 35% 30%,#fff,var(--bc));box-shadow:0 5px 0 rgba(0,0,0,.3),0 0 0 4px #fff,0 0 22px var(--bc)}
+.node.boss::before{content:"👑";position:absolute;top:-24px;font-size:24px}
+.node.boss.mini{width:76px;height:76px;margin:-38px 0 0 -38px;box-shadow:0 4px 0 rgba(0,0,0,.3),0 0 0 3px #fff}
+.node.boss.mini::before{content:"⚔️";font-size:18px;top:-20px}
+.node.boss.lock{background:radial-gradient(circle at 35% 30%,#9a9cb5,#55576e)}
+.node.boss.cur{animation:none}
+.bsp{width:84px;height:84px}
+.node.mini .bsp{width:66px;height:66px}
+.bn{position:absolute;bottom:-8px;background:#2a1a3a;color:#fff;font-size:12px;border-radius:9px;padding:1px 8px}
+.lk2{position:absolute;right:-4px;bottom:-2px;font-style:normal;font-size:14px;background:#2a2b3d;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:2px solid #6b6d85}
+.nst{position:absolute;top:58px;left:50%;transform:translateX(-50%);font-size:13px;letter-spacing:-1px;white-space:nowrap}
+.node.boss .nst{top:100px}.node.boss.mini .nst{top:84px}
+.nst0{filter:grayscale(1);opacity:.4}
+.me{position:absolute;width:64px;height:64px;margin:-40px 0 0 -32px;pointer-events:none;animation:bob 1.4s ease-in-out infinite;z-index:2}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.fr{position:absolute;display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;pointer-events:none;z-index:2}
+.fr i{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:900;border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.3);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.4)}
+.fr span{background:rgba(0,0,0,.5);padding:2px 7px;border-radius:9px}
+/* 시작 창 / 결과 창 */
+.card .sub{color:#c9c7e6;font-size:14px;margin:4px 0}
+.card .sub b{color:#fff}
+.card .st.sm{font-size:22px;letter-spacing:2px}
+.card .st span.on{display:inline-block;animation:spop .4s both}
+@keyframes spop{0%{transform:scale(0)}70%{transform:scale(1.3)}100%{transform:scale(1)}}
+.gls{display:flex;justify-content:center;gap:14px;margin:12px 0}
+.gls .gl canvas{width:46px;height:46px}
+.bos{display:flex;justify-content:center;gap:8px;margin:6px 0 8px}
+.bo{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.15);border-radius:14px;padding:6px 8px 5px;color:#fff;min-width:74px}
+.bo canvas{width:40px;height:40px}
+.bo small{font-size:11px;color:#d9d7f5}
+.bo b{position:absolute;right:-6px;top:-6px;background:#ff5d8f;border-radius:10px;font-size:11px;padding:1px 6px}
+.bo.on{border-color:#ffd77a;background:rgba(255,207,77,.25);box-shadow:0 0 0 3px rgba(255,207,77,.3)}
+.bo.on::after{content:"✔";position:absolute;left:-6px;top:-6px;background:#3ccf6e;border-radius:50%;width:18px;height:18px;font-size:11px;display:flex;align-items:center;justify-content:center}
+.wait{font-size:15px;font-weight:800;color:#ffb3c7;background:rgba(255,93,143,.15);border:1px solid rgba(255,93,143,.4);border-radius:13px;padding:10px 14px}
+.rw{background:rgba(255,207,77,.12);border:1px solid rgba(255,207,77,.35);border-radius:12px;padding:8px 10px;margin-top:10px;font-weight:800;color:#ffd96b;text-align:left}
+.rw.none{text-align:center;color:#c9c7e6;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.15)}
+.rw.none small{display:block;font-weight:600;font-size:12px}
+.rwT{font-size:12px;color:#ffe9a8;margin-bottom:4px;text-align:center}
+.rw ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.rw li{display:flex;align-items:center;gap:6px;font-size:14px;color:#fff}
+.rw li b{margin-left:auto;color:#ffd96b}
+.rw li small{color:#b8b6d8;font-weight:600;font-size:11px}
+.btn small{font-size:11px;font-weight:700}
 /* ===== 게임 ===== */
 #game{background:radial-gradient(circle at 50% 0,#2b2350,#141726 70%);overflow-y:auto}
 .wrap{max-width:440px;margin:0 auto;padding:12px 12px 24px;padding-top:max(12px,env(safe-area-inset-top))}
@@ -61,6 +121,7 @@ button{font-family:inherit;cursor:pointer}
 .btn.g{background:rgba(255,255,255,.12);color:#fff}
 </style></head><body>
 <div id="notice">주로월드에서 열어주세요</div>
+<div class="scr" id="map"><div id="mapHd"><b>🧩 펫 퍼즐</b><div class="pills"><button class="pill" id="hBar">❤️ <b id="hN">30</b> <small id="hT">가득</small></button><span class="pill" id="gemP">💎 0</span><span class="pill" id="mapStars">⭐ 0</span></div></div><div id="mapIn"></div></div>
 <div class="scr" id="game"><div class="wrap">
   <div class="hd"><button class="back" id="bBack" hidden>← 지도</button><b style="font-size:17px" id="stT">스테이지</b><span id="zn" hidden></span></div>
   <div class="top"><div class="box" id="mvBox"><small>남은 이동</small><b id="mv">0</b></div><div class="box" id="goals"></div></div>
@@ -81,6 +142,7 @@ button{font-family:inherit;cursor:pointer}
 <script src="puzzle/meta.js"></script>
 <script src="puzzle/art.js"></script>
 <script src="puzzle/play.js"></script>
+<script src="puzzle/map.js"></script>
 <script>
 /* 주로월드(index.html)가 주는 다리. 다른 parent.* 는 쓰지 않는다 */
 (async function boot() {
@@ -103,13 +165,9 @@ button{font-family:inherit;cursor:pointer}
     return;
   }
   window.PZ_STAGES = data.stages;
-  /* 지도는 Task 8. 지금은 ?stage=N(&seed=S)로 바로 연다 */
-  const q = new URLSearchParams(location.search);
-  const id = Math.max(1, Math.min(data.stages.length, +q.get("stage") || 1));
-  const seed = q.has("seed") ? +q.get("seed") : undefined;
-  const bo = (q.get("bo") || "").split(",").filter(Boolean);
+  /* 지도에서 시작한다. ?stage=N 처럼 주소로 바로 여는 길은 없다 (하트·아이템을 안 쓰고 시작하게 되므로) */
   Play.init(H);
-  Play.start(data.stages[id - 1], bo, seed);
+  PZMap.init(H, data.stages);
 })();
 </script>
 </body></html>

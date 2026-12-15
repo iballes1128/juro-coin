@@ -132,6 +132,7 @@
     $("tip").textContent = P.mode === "hammer" ? "깰 칸을 눌러요 (이동은 그대로)" : lost && itemN("plus5") > 0 ? "이동을 다 썼어요. 이어서 할까요?" : "";
   }
   P.ui = ui;
+  P.goalIcon = goalIcon; // 지도 시작 창도 같은 목표 그림을 쓴다
   function msg(t) { $("msg").textContent = t || ""; }
   function cheer(n) {
     if (n < 2 || n <= lastCheer) return; lastCheer = n;
@@ -598,6 +599,7 @@
     $("ov").style.display = "none";
     const sd = seed == null || isNaN(seed) ? (Math.random() * 2 ** 32) >>> 0 : seed >>> 0;
     G = PZ.newGame(def, sd);
+    G.seed = sd;
     P.mode = null; P.busy = false; P.cur = null; P.stage = null; stuck = false; ended = false; lastCheer = 1;
     const placed = [];
     (boosters || []).forEach(b => { const k = BOOST[b]; if (k) { const p = PZ.useBooster(G, k); if (p) placed.push(p); } });

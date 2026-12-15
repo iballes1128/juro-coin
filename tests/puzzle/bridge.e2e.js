@@ -27,14 +27,16 @@ const URL = process.argv[2] || process.env.SITE || "http://127.0.0.1:8080/index.
         libErr,
         rew: H && typeof H.rew(),
         now: H && typeof H.now(),
+        myId: H && typeof H.myId(),
         tune: (() => { try { return typeof TUNE_ROOTS; } catch (e) { return "not initialized"; } })(), // PZH 줄 뒤의 코드도 돌았나 (멈췄으면 TDZ 오류)
       };
     });
     ok(r.pzh === "object", "window.PZH exists", r);
-    ok(r.keys === "grant,me,now,petLib,players,rew,save", "PZH has the agreed shape", r.keys);
+    ok(r.keys === "grant,me,myId,now,petLib,players,rew,save", "PZH has the agreed shape", r.keys);
     ok(r.petLib === "function", "typeof PZH.petLib === 'function'");
     ok(r.libDraw === "function" && !r.libErr, "PZH.petLib() returns a library with draw()", r);
     ok(r.rew === "object" && r.now === "number", "PZH.rew()/now() work", r);
+    ok(r.myId === "string", "PZH.myId() returns my id", r.myId);
     ok(r.tune === "object", "code after the bridge ran (TUNE_ROOTS defined)", r.tune);
     ok(errs.length === 0, "no pageerror while loading index.html", errs);
   } catch (e) { fail++; console.log("❌ exception: " + (e && e.stack || e)); }
