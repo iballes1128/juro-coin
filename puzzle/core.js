@@ -365,8 +365,10 @@
 
   /* ===== 떨어지기 ===== */
   const emptyAt = (B, r, c) => live(B, r, c) && !B.box[r][c] && !B.tile[r][c];
-  const movable = (B, r, c) => live(B, r, c) && !B.box[r][c] && B.tile[r][c] && !B.tile[r][c].chain;
-  const blocked = (B, r, c) => live(B, r, c) && (B.box[r][c] || (B.tile[r][c] && B.tile[r][c].chain));
+  /* 쇠사슬 펫과 얼음 속 펫은 떨어지지도 미끄러지지도 않고, 상자처럼 위를 막는다. 얼음이 다 깨지면 보통 펫 */
+  const stuckTile = (B, r, c) => !!B.tile[r][c] && (!!B.tile[r][c].chain || B.ice[r][c] > 0);
+  const movable = (B, r, c) => live(B, r, c) && !B.box[r][c] && B.tile[r][c] && !stuckTile(B, r, c);
+  const blocked = (B, r, c) => live(B, r, c) && (B.box[r][c] || stuckTile(B, r, c));
 
   /* 떨어뜨리고 채운다. fruitQ={left}: 아직 나올 열매 수. 반환 {moves, fruitOut, fruitCells}
      moves: {id, from:[r,c]|"new", to, via?, t?(새 타일의 종류)} */

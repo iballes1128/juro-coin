@@ -63,7 +63,9 @@
   }
   const alive = () => [...spr.values()].filter(S => !S.die);
   const at = (r, c) => { for (const S of spr.values()) if (!S.die && S.r === r && S.c === c) return S; return null; };
-  function segTop(r, c) { let rr = r; while (live(rr - 1, c) && !dBox[rr - 1][c]) rr--; return rr; }
+  /* 새 펫이 위에서 떨어져 들어올 시작 줄: 상자, 쇠사슬 펫, 얼음 속 펫이 막는 곳 바로 아래 (core.fall의 blocked와 같다) */
+  function stuckAt(r, c) { if (dBox[r][c]) return true; const S = at(r, c); return !!S && (!!S.chain || dIce[r][c] > 0); }
+  function segTop(r, c) { let rr = r; while (live(rr - 1, c) && !stuckAt(rr - 1, c)) rr--; return rr; }
 
   /* 판 전체를 G.B 에서 다시 만든다. drop: 위에서 떨어지며 나타남. pre: 다음 섞기 phase(있으면 섞기 전 자리로 둔다) */
   function rebuild(drop, pre) {

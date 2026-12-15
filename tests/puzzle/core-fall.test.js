@@ -103,3 +103,46 @@ test("new tiles carry their type in the move", () => {
   });
   assert.ok(compared > 0, "at least one new tile was compared with the board");
 });
+
+/* Task 8b: 얼음 속 펫은 떨어지지도 미끄러지지도 않는다 (쇠사슬처럼) */
+test("iced pet stays put when the cell below empties; diagonal slide refills below it", () => {
+  const B = mk(["012", "345", "555"]);
+  B.ice[1][1] = 1;
+  const id = B.tile[1][1].id, idL = B.tile[1][0].id;
+  B.tile[2][1] = null;
+  const res = PZ.fall(B, PZ.mulberry32(2));
+  assert.equal(B.tile[1][1].id, id, "iced pet did not move");
+  assert.ok(!res.moves.some(m => m.id === id));
+  assert.equal(B.tile[2][1].id, idL, "left upper tile slid diagonally under the iced pet");
+  assert.equal(empties(B), 0);
+});
+
+test("iced pet with ice blocked on both diagonals: the hole below is spawned", () => {
+  const B = mk(["c1c", "c4c", "555"]);
+  B.ice[1][1] = 2;
+  const id = B.tile[1][1].id;
+  B.tile[2][1] = null;
+  const res = PZ.fall(B, PZ.mulberry32(3));
+  assert.equal(B.tile[1][1].id, id);
+  assert.ok(res.moves.some(m => m.from === "new" && m.to[0] === 2 && m.to[1] === 1));
+  assert.equal(empties(B), 0);
+});
+
+test("iced pet does not slide diagonally into a hole", () => {
+  const B = mk(["0c", "c3"]); // (1,1) 위는 상자: 예전엔 (0,0)이 대각선으로 미끄러졌다
+  B.ice[0][0] = 1;
+  const id = B.tile[0][0].id;
+  B.tile[1][1] = null;
+  PZ.fall(B, PZ.mulberry32(4));
+  assert.equal(B.tile[0][0].id, id);
+  assert.equal(empties(B), 0);
+});
+
+test("once the last ice layer is gone the pet falls normally", () => {
+  const B = mk(["012", "345", "555"]);
+  B.ice[1][1] = 1; B.ice[1][1] = 0;
+  const id = B.tile[1][1].id;
+  B.tile[2][1] = null;
+  PZ.fall(B, PZ.mulberry32(2));
+  assert.equal(B.tile[2][1].id, id);
+});

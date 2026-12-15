@@ -149,3 +149,7 @@ test("every stage has star thresholds [s2, s3] from bot win scores", () => {
 test("moves stay in the 18..34 window", () => {
   load().stages.forEach(d => assert.ok(d.m >= 18 && d.m <= 34, `stage ${d.id} m=${d.m}`));
 });
+
+test("at most 4 portal pairs per zone", () => {
+  load().stages.forEach(d => d.zones.forEach((z, zi) => assert.ok((z.portals || []).length <= 4, `stage ${d.id} zone ${zi} has ${(z.portals || []).length} portals`)));
+});

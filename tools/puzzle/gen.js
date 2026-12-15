@@ -128,6 +128,14 @@ function decorate(shape, opt, rng) {
 const liveCount = rows => rows.join("").split("").filter(ch => ch !== " ").length;
 const countCh = (zones, re) => zones.reduce((n, z) => n + (z.rows.join("").match(re) || []).length, 0);
 
+/* 통로는 구역마다 4쌍까지: 많으면 가운데 4쌍만 남긴다 (나머지 입구 아래 칸은 새 펫이 생기는 칸이 된다) */
+const MAX_PORTALS = 4;
+function capPortals(sh) {
+  const P = sh.portals;
+  if (P && P.length > MAX_PORTALS) { const a = Math.floor((P.length - MAX_PORTALS) / 2); sh.portals = P.slice(a, a + MAX_PORTALS); }
+  return sh;
+}
+
 /* stageDef 하나. s: 어려움 배율(1 = 보통). 이동 수 m은 기본값이고 tune에서 정한다 */
 function make(id, rng, s) {
   s = s || 1;
@@ -149,7 +157,7 @@ function make(id, rng, s) {
     if (intro === "portal" || (has("portal") && !intro && rng() < 0.3)) pool = SH.PORTAL;
     names = [pick(rng, pool)];
   }
-  const shapes = names.map(SH.get);
+  const shapes = names.map(SH.get).map(capPortals);
 
   // 2. 장애물 (배율 s를 곱한다)
   const useIce = has("ice") && (intro === "ice" || intro === "zone2" || intro === "zone3" || intro === "thick" || rng() < 0.65);
@@ -259,13 +267,13 @@ function tune(id, log) {
 }
 
 /* ===== 별 기준 =====
-   컴퓨터가 이긴 판들의 점수에서 30번째 백분위 = 별 2개, 70번째 = 별 3개 (100 단위로 내림).
+   컴퓨터가 이긴 판들의 점수에서 20번째 백분위 = 별 2개, 50번째 = 별 3개 (100 단위로 내림).
    이긴 판이 없으면 null (core는 옛 공식을 쓴다) */
 function starCut(winScores) {
   if (!winScores || !winScores.length) return null;
   const S = winScores.slice().sort((a, b) => a - b);
   const at = p => Math.floor(S[Math.floor(p * (S.length - 1))] / 100) * 100;
-  return [at(0.3), at(0.7)];
+  return [at(0.2), at(0.5)];
 }
 
 /* ===== 명령줄 ===== */

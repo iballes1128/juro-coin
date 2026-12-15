@@ -75,6 +75,7 @@ function petLibSrc() {
     /* ===== 1. 스테이지 51(통로): 정해둔 한 수 ===== */
     let fr = await open("?stage=51&seed=7");
     await page.screenshot({ path: SHOT + "/s51-start.png" });
+    ok(await fr.evaluate(() => Play.G.B.portal.size <= 4), "stage 51 has at most 4 portals");
     ok(await fr.evaluate(() => Play.G.def.id === 51 && Play.G.B.portal.size > 0 && Play.G.B.portal.size === Play.G.def.zones[0].portals.length), "stage 51 opens with its portals");
     const m0 = await fr.evaluate(() => Play.G.moves);
     const mv = await fr.evaluate(() => PZ.allMoves(Play.G.B)[0]);
@@ -352,6 +353,20 @@ function petLibSrc() {
     ok(await fr.evaluate(() => PZ.allMoves(Play.G.B).every(m => !Play.G.B.ice[m[0]][m[1]] && !Play.G.B.ice[m[2]][m[3]])), "no legal move touches a frozen cell");
     ok(await fr.evaluate(() => Play.check().length === 0), "screen matches board after refused frozen swap");
     await page.screenshot({ path: SHOT + "/frozen.png" });
+    // 얼음 속 펫 아래를 망치로 깨도 얼음 속 펫은 떨어지지 않는다
+    const fb = await fr.evaluate(() => {
+      const B = Play.G.B;
+      for (let r = 0; r + 1 < B.H; r++) for (let c = 0; c < B.W; c++)
+        if (B.ice[r][c] && B.tile[r][c] && B.on[r + 1][c] && !B.box[r + 1][c] && !B.ice[r + 1][c] && B.tile[r + 1][c] && B.tile[r + 1][c].t < 6) return [r, c, B.tile[r][c].id];
+      return null;
+    });
+    ok(!!fb, "found a frozen pet above a normal pet", fb);
+    await fr.evaluate(f => { PZH.me().pz.it.hammer = 3; window.__fh = Play.hammer(f[0] + 1, f[1]); }, fb);
+    await fr.evaluate(() => window.__fh);
+    await idle(fr);
+    ok(await fr.evaluate(f => { const B = Play.G.B; return !!B.tile[f[0]][f[1]] && B.tile[f[0]][f[1]].id === f[2]; }, fb), "frozen pet did not fall after the cell below was cleared");
+    ok(await fr.evaluate(() => Play.check().length === 0), "screen matches board after a fall under ice", await fr.evaluate(() => Play.check()));
+    await page.screenshot({ path: SHOT + "/frozen-after-fall.png" });
 
     /* ===== 8b: 맞출 게 없으면 섞는다 (보이게) ===== */
     fr = await open("?stage=1&seed=4");

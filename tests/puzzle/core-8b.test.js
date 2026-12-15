@@ -134,11 +134,11 @@ test("stars use def.star when present", () => {
   assert.deepStrictEqual(PZ.starCuts(def({ m: 10 })), [4200, 7140]);
 });
 
-test("gen.starCut: 30th / 70th percentile of win scores, floored to 100", () => {
+test("gen.starCut: 20th / 50th percentile of win scores, floored to 100", () => {
   const S = [];
   for (let i = 1; i <= 100; i++) S.push(i * 1000 + 55);
-  // 정렬된 100개: 30% -> index floor(0.3*99)=29 -> 30055 -> 30000; 70% -> index 69 -> 70055 -> 70000
-  assert.deepStrictEqual(gen.starCut(S.slice().reverse()), [30000, 70000]);
+  // 정렬된 100개: 20% -> index floor(0.2*99)=19 -> 20055 -> 20000; 50% -> index 49 -> 50055 -> 50000
+  assert.deepStrictEqual(gen.starCut(S.slice().reverse()), [20000, 50000]);
   assert.strictEqual(gen.starCut([]), null);
 });
 
