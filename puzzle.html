@@ -145,11 +145,11 @@ button.pill{font-weight:800}
 <div id="zban">🌟 다음 구역!</div>
 <div id="shuf">🔀 섞는 중…</div>
 <div class="ov" id="ov"><div class="card" id="ovc"></div></div>
-<script src="puzzle/core.js"></script>
-<script src="puzzle/meta.js"></script>
-<script src="puzzle/art.js"></script>
-<script src="puzzle/play.js"></script>
-<script src="puzzle/map.js"></script>
+<script>
+/* 캐시: 주로월드가 주소에 넣어 준 ?v=PZ_BUILD 를 모든 퍼즐 파일에 붙인다 (새 버전이 옛 js와 섞이지 않게) */
+window.PZ_V = encodeURIComponent(new URLSearchParams(location.search).get("v") || "0");
+["core", "meta", "art", "play", "map"].forEach(n => document.write('<script src="puzzle/' + n + '.js?v=' + PZ_V + '"><\/script>'));
+</script>
 <script>
 /* 주로월드(index.html)가 주는 다리. 다른 parent.* 는 쓰지 않는다 */
 (async function boot() {
@@ -162,7 +162,7 @@ button.pill{font-weight:800}
   document.getElementById("pzClose").onclick = () => { try { if (H.close) H.close(); } catch (e) { console.error(e); } };
   let data;
   try {
-    const res = await fetch("puzzle/stages.json", { cache: "no-cache" });
+    const res = await fetch("puzzle/stages.json?v=" + PZ_V, { cache: "no-cache" });
     if (!res.ok) throw new Error("HTTP " + res.status);
     data = await res.json();
     if (!data || !Array.isArray(data.stages) || !data.stages.length) throw new Error("스테이지 목록이 비어 있어요");

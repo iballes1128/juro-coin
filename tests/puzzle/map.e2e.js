@@ -82,6 +82,16 @@ function petLibSrc() {
     ok(await fr.evaluate(() => { const h = document.getElementById("mapHd"); return h.scrollWidth <= h.clientWidth + 1; }), "map header fits without overflow");
     await fr.click("#pzClose");
     ok(await P(() => closes) === 1, "✕ calls PZH.close() once");
+    /* 좁은 폰(320px)에서도 머리가 넘치지 않고 ✕가 화면 안에 있다 (하트 타이머가 보일 때) */
+    await page.setViewportSize({ width: 320, height: 700 });
+    await P(() => { me.pz.full = Date.now() + 290000; });
+    await fr.evaluate(() => PZMap.bars());
+    await sleep(300);
+    const h320 = await fr.evaluate(() => { const h = document.getElementById("mapHd"), c = document.getElementById("pzClose").getBoundingClientRect(); return { sw: h.scrollWidth, cw: h.clientWidth, right: c.right, vw: innerWidth, t: document.getElementById("hT").textContent, tv: getComputedStyle(document.getElementById("hT")).display }; });
+    ok(h320.sw <= h320.cw + 1 && h320.right <= h320.vw && h320.tv !== "none" && /:/.test(h320.t), "320px: header fits, ✕ on screen, heart timer visible", h320);
+    await P(() => { delete me.pz.full; });
+    await page.setViewportSize({ width: 400, height: 820 });
+    await fr.evaluate(() => PZMap.bars());
 
     /* 잠긴 칸: 번호 + 자물쇠 */
     const lk = await fr.evaluate(() => { const n = document.querySelector('.node[data-k="5"]'); return { lock: n.classList.contains("lock"), txt: n.textContent }; });

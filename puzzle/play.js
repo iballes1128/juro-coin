@@ -428,7 +428,7 @@
   function afterTurn() {
     if (!G) return;
     ranked = null; // 판이 바뀌었다: 힌트 순서를 다시 잰다
-    if (leaveAsk) { leaveAsk = false; if (!G.over && !ended) setTimeout(leave, 0); } // 연출 중에 누른 ← 지도
+    if (leaveAsk) { leaveAsk = false; const go = leaveGo; if (!G.over && !ended) setTimeout(() => leave(go), 0); } // 연출 중에 누른 ← 지도 (또는 뒤로가기)
     if (stuck && !G.over && PZ.hasMove(G.B)) stuck = false; // 망치로 길이 열렸으면 풀린다
     if (G.over === "win") return endGame("win");
     if (G.over === "lose" && itemN("plus5") <= 0) return endGame("lose");
@@ -449,17 +449,22 @@
     $("ovClose").onclick = () => { $("ov").style.display = "none"; };
   }
   /* 게임 중에 지도로 나가기: 하트는 이미 썼으니 한 번 묻는다 */
-  let leaveAsk = false;
-  function leave() {
-    if (!P.onBack) return;
-    if (P.busy) { leaveAsk = true; return; } // 연출이 끝나면 묻는다
-    leaveAsk = false;
-    if (!G || G.over || ended) { P.onBack(); return; }
+  let leaveAsk = false, leaveGo = null;
+  /* go: 나가기를 고르면 할 일 (기본: 지도로). 주로월드의 뒤로가기는 "퍼즐 닫기"를 준다 */
+  function leave(go) {
+    go = typeof go === "function" ? go : P.onBack;
+    if (!go) return;
+    if (P.busy) { leaveAsk = true; leaveGo = go; return; } // 연출이 끝나면 묻는다
+    leaveAsk = false; leaveGo = null;
+    if (!G || G.over || ended) { go(); return; }
     $("ovc").innerHTML = `<h2>지도로 나갈까요?</h2><div class="sub">하트는 돌려받지 못해요. 나갈까요?</div><div class="btns"><button class="btn g" id="pzStay">계속하기</button><button class="btn" id="pzLeave">나가기</button></div>`;
     $("ov").style.display = "flex";
     $("pzStay").onclick = () => { $("ov").style.display = "none"; lastAct = performance.now(); };
-    $("pzLeave").onclick = () => { $("ov").style.display = "none"; ended = true; P.onBack(); };
+    $("pzLeave").onclick = () => { $("ov").style.display = "none"; ended = true; go(); };
   }
+  /* 주로월드(index.html)가 뒤로가기 때 묻는다: 하트를 쓴 판이 진행 중이면 확인이 필요하다 */
+  P.wantsLeaveConfirm = () => !!(G && !G.over && !ended && $("game").classList.contains("on"));
+  P.askLeave = go => leave(go);
 
   /* ---------- 입력: 밀기 또는 두 번 누르기 ---------- */
   function cellOf(e) {
@@ -495,7 +500,7 @@
     };
     $("bPlus").onclick = plus5;
     $("bQuit").onclick = () => { stuck = false; endGame("lose"); };
-    $("bBack").onclick = leave;
+    $("bBack").onclick = () => leave();
   }
 
   /* ---------- 그리기 ---------- */
@@ -649,7 +654,7 @@
     const sd = seed == null || isNaN(seed) ? (Math.random() * 2 ** 32) >>> 0 : seed >>> 0;
     G = PZ.newGame(def, sd);
     G.seed = sd;
-    P.mode = null; P.busy = false; P.cur = null; P.stage = null; stuck = false; ended = false; lastCheer = 1; leaveAsk = false;
+    P.mode = null; P.busy = false; P.cur = null; P.stage = null; stuck = false; ended = false; lastCheer = 1; leaveAsk = false; leaveGo = null;
     const placed = [];
     (boosters || []).forEach(b => { const k = BOOST[b]; if (k) { const p = PZ.useBooster(G, k); if (p) placed.push(p); } });
     syncD();

@@ -5551,10 +5551,15 @@ const PZ_REW={gem:3,star:2,first:{hammer:0,plus5:0,heart:0},every5:{bh:1,jw:"fdn
 window.PZH={me:()=>me,save:()=>saveMe(),grant:(d,k,i)=>admGrantApply(d,k,i),now:()=>Date.now()+srvOff,players:()=>players,myId:()=>myId,rew:()=>PZ_REW,petLib:()=>PET_LIB_MAKE(),close:()=>pzClose()};
 /* 🧩 펫 퍼즐 열기: 레이드처럼 전체 화면 iframe. 닫기는 퍼즐 지도의 ✕(PZH.close) 또는 브라우저 뒤로가기 */
 const PZ_BUILD="1";let pzOv=null;
-function pzOpen(){if(!me||!me._loaded)return toast("닉네임부터 정해 주세요");if(pzOv)return;const ov=document.createElement("div");ov.id="pzOv";ov.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:#141726";ov.innerHTML=`<iframe src="puzzle.html?v=${PZ_BUILD}" style="width:100%;height:100%;border:0"></iframe>`;document.body.append(ov);pzOv=ov;try{history.pushState({pz:1},"");}catch(e){}}
+function pzOpen(){if(!me||!me._loaded)return toast("닉네임부터 정해 주세요");if(pzOv)return;const ov=document.createElement("div");ov.id="pzOv";ov.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:#141726";ov.innerHTML=`<iframe src="puzzle.html?v=${PZ_BUILD}" style="width:100%;height:100%;border:0"></iframe>`;document.body.append(ov);pzOv=ov;try{if(history.state&&history.state.pz)history.replaceState({pz:1},"");else history.pushState({pz:1},"");}catch(e){}}
 function pzKill(){if(!pzOv)return;pzOv.remove();pzOv=null;try{renderBag();}catch(e){}}
 function pzClose(){const o=pzOv;if(!o)return;if(history.state&&history.state.pz){history.back();setTimeout(()=>{if(pzOv===o)pzKill();},400);/* 뒤로가기(popstate)가 안 오면 그때 닫는다. 그새 다시 연 창은 건드리지 않는다 */}else pzKill();}
-window.addEventListener("popstate",()=>{if(pzOv&&!(history.state&&history.state.pz))pzKill();});
+/* 뒤로가기: 게임 중이면 게임 안 "← 지도"와 같은 확인 창을 띄우고 기록을 다시 넣어 둔다. 나가기를 고르면 닫는다 */
+window.addEventListener("popstate",()=>{if(!pzOv||(history.state&&history.state.pz))return;const o=pzOv;let P=null,ask=false;
+  try{P=o.querySelector("iframe").contentWindow.Play;ask=!!(P&&typeof P.wantsLeaveConfirm==="function"&&P.wantsLeaveConfirm());}catch(e){ask=false;}
+  if(!ask)return pzKill();
+  try{history.pushState({pz:1},"");}catch(e){}
+  try{P.askLeave(()=>{if(pzOv===o)pzClose();});}catch(e){pzKill();}});
 document.getElementById("pzDock").onclick=pzOpen;
 /* ⚙️ 숫자 바로 바꾸기: 관리자가 market/tune 에 {"ENH_LIM~sn":30} 처럼 넣으면 모두의 화면에 새로고침 없이 바로 적용. 지우면 원래 값으로 */
 const TUNE_ROOTS=["ENH_ITEMS","ENH_LIM","GEAR","AWK_COST","BANK_P","AUTO_FREE_N","LN_MAX","OF_RENT","BANK_MIN","PZ_REW"],tuneDef={};let tuneCur={};
@@ -8031,7 +8036,7 @@ async function sessClaim(force){
   const r=await sessRef().transaction(cur=>{if(!force&&cur&&cur.sid!==mySid&&nowS()-(cur.t||0)<SESS_TTL)return;return sessMine();});
   return{ok:!!r.committed,other:r.snapshot.val()};}
 function sessShow(mode,dev){
-  sessMode=mode;sessBlocked=true;const Y=$("sessYes"),N=$("sessNo");$("sessMod").style.display="flex";N.style.display="block";
+  sessMode=mode;sessBlocked=true;try{if(typeof pzKill==="function")pzKill();}catch(e){}/* 🧩 퍼즐(100000)이 이 창(90)을 가리고 저장 안 되는 채로 계속 하지 않게 닫는다 */const Y=$("sessYes"),N=$("sessNo");$("sessMod").style.display="flex";N.style.display="block";
   if(mode==="ask"){$("sessT").textContent="다른 기기에서 접속 중이에요";$("sessD").textContent=(dev||"다른 기기")+"에서 이 계정을 쓰고 있어요.\n한 계정은 한 기기에서만 쓸 수 있어요.\n그 기기의 접속을 끊고 여기서 접속할까요?";Y.textContent="다른 기기 끊고 여기서 접속";N.textContent="취소";}
   else if(mode==="kicked"){$("sessT").textContent="다른 기기에서 접속했어요";$("sessD").textContent=(dev||"다른 기기")+"에서 접속해서 이 기기는 연결이 끊겼어요.\n다시 쓰려면 아래 버튼을 눌러 주세요.\n(그러면 그 기기가 끊겨요)";Y.textContent="여기서 다시 접속";N.style.display="none";}
   else{$("sessT").textContent="접속하지 않았어요";$("sessD").textContent="다른 기기에서 사용 중이에요.\n여기서 쓰려면 아래 버튼을 눌러 주세요.";Y.textContent="다시 묻기";N.style.display="none";}}
