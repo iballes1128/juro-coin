@@ -95,9 +95,11 @@ test("new tiles carry their type in the move", () => {
   const res = PZ.fall(B, PZ.mulberry32(7));
   const nw = res.moves.filter(m => m.from === "new");
   assert.ok(nw.length >= 2);
+  let compared = 0;
   nw.forEach(m => {
     const T = B.tile[m.to[0]][m.to[1]];
-    if (T && T.id === m.id) assert.strictEqual(T.t, m.t);
+    if (T && T.id === m.id) { assert.strictEqual(T.t, m.t); compared++; }
     assert.ok(Number.isInteger(m.t) && m.t >= 0 && m.t <= PZ.T_FRUIT, "t " + m.t);
   });
+  assert.ok(compared > 0, "at least one new tile was compared with the board");
 });

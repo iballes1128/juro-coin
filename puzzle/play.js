@@ -19,7 +19,7 @@
   let dIce = [], dBox = [];  // 화면에 보이는 얼음/상자
   let D = null;              // 화면에 보이는 숫자 {moves, score, pet[], fruit, zone}
   let sel = null, down = null, lastAct = 0, hint = null, lastCheer = 1;
-  let stuck = false;
+  let stuck = false, noHint = false;
 
   const P = {
     ready: false, busy: false, mode: null, cur: null, stage: null, hint: null,
@@ -34,7 +34,7 @@
     const it = pz().it;
     if ((it[k] | 0) <= 0) return false;
     it[k] = (it[k] | 0) - 1;
-    try { H.save(); } catch (e) { }
+    try { const r = H.save(); if (r && r.catch) r.catch(e => console.error("퍼즐 아이템 저장 실패", e)); } catch (e) { console.error("퍼즐 아이템 저장 실패", e); }
     return true;
   }
 
@@ -81,17 +81,12 @@
   }
 
   /* ---------- 숫자/목표 ---------- */
-  function countRows(rows, re) { let n = 0; rows.forEach(s => { for (const ch of s) if (re.test(ch)) n++; }); return n; }
-  function goalLeft(g) {
-    if (g.k === "pet") return Math.max(0, g.n - D.pet[g.t]);
-    if (g.k === "score") return Math.max(0, g.n - D.score);
-    if (g.k === "fruit") return Math.max(0, g.n - D.fruit);
-    const L = g.k === "ice" ? dIce : dBox; let n = 0;
-    for (let r = 0; r < L.length; r++) for (let c = 0; c < L[r].length; c++) if (VB.on[r] && VB.on[r][c] && L[r][c]) n++;
-    const re = g.k === "ice" ? /[iI]/ : /[cC]/;
-    for (let z = D.zone + 1; z < G.def.zones.length; z++) n += countRows(G.def.zones[z].rows, re);
-    return n;
+  /* 화면에 보이는 상태로 만든 G 모양. 목표 숫자는 규칙(PZ.goalLeft)이 센다: 승리 판정과 어긋나지 않게 */
+  function viewG() {
+    return { def: G.def, petCnt: D.pet, score: D.score, fruitGot: D.fruit, zone: D.zone,
+      B: { H: VB.H, W: VB.W, on: VB.on, ice: dIce, box: dBox } };
   }
+  const goalLeft = g => PZ.goalLeft(viewG(), g);
   function syncD() { D = { moves: G.moves, score: G.score, pet: G.petCnt.slice(), fruit: G.fruitGot, zone: G.zone }; }
   function goalIcon(g) {
     const c = document.createElement("canvas"); c.width = c.height = 76; const x = c.getContext("2d");
@@ -321,13 +316,16 @@
         else if (ph.k === "zone") await doZone(ph, phases.slice(i + 1));
         else if (ph.k === "end") await doEnd(ph);
       } catch (e) {
+        console.error("퍼즐 애니메이션 오류 (" + ph.k + ")", e);
         (window.__errs = window.__errs || []).push("animate " + ph.k + ": " + e.message);
       }
     }
     P.cur = null; P.stage = null;
     for (const S of spr.values()) S.hl = 0;
     await waitSettle(1500);
-    // 끝 상태로 맞춘다 (숫자는 규칙 쪽이 정답)
+    // 끝 상태로 맞춘다 (숫자는 규칙 쪽이 정답). 화면이 판과 다르면 판에서 다시 그린다
+    const bad = P.check();
+    if (bad.length) { console.error("퍼즐 화면이 판과 달라서 다시 그려요", bad); rebuild(false); }
     syncD();
     lastCheer = 1;
     ui();
@@ -356,7 +354,7 @@
   P.sprites = () => alive().map(S => ({ id: S.id, t: S.t, sp: S.sp, r: S.r, c: S.c, hl: S.hl, die: S.die, chain: S.chain }));
   P.sync = function () { rebuild(false); syncD(); ui(); };
   P.cellXY = (r, c) => ({ x: cxp(c), y: cyp(r) });
-  P.idleSince = ms => { lastAct = performance.now() + ms; hint = null; P.hint = null; };
+  P.idleSince = ms => { lastAct = performance.now() + ms; hint = null; P.hint = null; noHint = false; };
 
   /* ---------- 한 수 ---------- */
   async function swap(a, b) {
@@ -380,7 +378,7 @@
       await animate(ph);
       return true;
     } finally {
-      P.busy = false; lastAct = performance.now();
+      P.busy = false; lastAct = performance.now(); noHint = false;
       afterTurn();
     }
   }
@@ -398,7 +396,7 @@
       await wait(220);
       await animate(ph);
       return true;
-    } finally { P.busy = false; lastAct = performance.now(); afterTurn(); }
+    } finally { P.busy = false; lastAct = performance.now(); noHint = false; afterTurn(); }
   }
   P.hammer = useHammer;
 
@@ -412,6 +410,7 @@
   }
   function afterTurn() {
     if (!G) return;
+    if (stuck && !G.over && PZ.hasMove(G.B)) stuck = false; // 망치로 길이 열렸으면 풀린다
     if (G.over === "win") return endGame("win");
     if (G.over === "lose" && itemN("plus5") <= 0) return endGame("lose");
     ui();
@@ -437,7 +436,7 @@
   }
   function bindInput() {
     cv.addEventListener("pointerdown", e => {
-      lastAct = performance.now(); hint = null; P.hint = null;
+      lastAct = performance.now(); hint = null; P.hint = null; noHint = false;
       if (P.busy || !G) return;
       const [r, c, x, y] = cellOf(e);
       if (!live(r, c)) return;
@@ -499,9 +498,10 @@
     if (sel) { const x = cxp(sel[1]), y = cyp(sel[0]), gl = cx.createRadialGradient(x, y, 0, x, y, CS * .6); gl.addColorStop(0, "rgba(255,226,122,.55)"); gl.addColorStop(1, "rgba(255,226,122,0)"); cx.fillStyle = gl; cx.beginPath(); cx.arc(x, y, CS * .6, 0, 7); cx.fill(); }
     if (P.mode === "hammer") { cx.strokeStyle = `rgba(255,207,77,${.35 + .25 * Math.sin(now / 150)})`; cx.lineWidth = 2; for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) if (B.on[r][c]) { cx.beginPath(); cx.roundRect(OX + c * CS + 3, OY + r * CS + 3, CS - 6, CS - 6, CS * .18); cx.stroke(); } }
     // 힌트: 5초 가만히 있으면
-    if (!P.busy && !G.over && !P.mode && !hint && now - lastAct > 5000) {
+    if (!P.busy && !G.over && !P.mode && !stuck && !hint && !noHint && now - lastAct > 5000) {
       const L = PZ.allMoves(B);
-      if (L.length) { const it = L.filter(m => PZ.isItem(B.tile[m[0]][m[1]]) || PZ.isItem(B.tile[m[2]][m[3]])); const C = it.length ? it : L; hint = C[Math.floor(Math.random() * C.length)]; P.hint = hint; }
+      if (!L.length) noHint = true; // 이번 차례엔 다시 찾지 않는다 (입력이 있으면 풀림)
+      else { const it = L.filter(m => PZ.isItem(B.tile[m[0]][m[1]]) || PZ.isItem(B.tile[m[2]][m[3]])); const C = it.length ? it : L; hint = C[Math.floor(Math.random() * C.length)]; P.hint = hint; }
     }
     // 빛줄기
     fx.forEach(f => {

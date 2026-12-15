@@ -233,7 +233,7 @@ function petLibSrc() {
     await idle(fr);
     ok(await fr.evaluate(() => Play.G.fruitGot) >= fg0 + 1, "fruit reaching the bottom is collected", await fr.evaluate(() => Play.G.fruitGot));
     ok(await fr.evaluate(() => Play.check().length === 0), "screen matches board after fruit out", await fr.evaluate(() => Play.check()));
-    ok(await fr.evaluate(() => document.querySelector("#g0 span").textContent) === String(Math.max(0, 2 - await fr.evaluate(() => Play.G.fruitGot))), "fruit goal counter updated");
+    ok(await fr.evaluate(() => document.querySelector("#g" + Play.G.def.goals.findIndex(g => g.k === "fruit") + " span").textContent) === String(await fr.evaluate(() => { const g = Play.G.def.goals.find(g => g.k === "fruit"); return Math.max(0, g.n - Play.G.fruitGot); })), "fruit goal counter updated");
 
     // 날개: 펫 하나를 날개로 바꾸고 옆 펫과 바꾼다
     await fr.evaluate(() => {

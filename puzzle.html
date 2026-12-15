@@ -89,8 +89,19 @@ button{font-family:inherit;cursor:pointer}
   const m = H && H.me && H.me();
   if (!H || !m || !m._loaded) { document.getElementById("notice").style.display = "flex"; return; }
   window.PZH = H;
-  const res = await fetch("puzzle/stages.json", { cache: "no-cache" });
-  const data = await res.json();
+  let data;
+  try {
+    const res = await fetch("puzzle/stages.json", { cache: "no-cache" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    data = await res.json();
+    if (!data || !Array.isArray(data.stages) || !data.stages.length) throw new Error("스테이지 목록이 비어 있어요");
+  } catch (e) {
+    console.error("stages.json 읽기 실패", e);
+    const n = document.getElementById("notice");
+    n.textContent = "퍼즐 스테이지를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.";
+    n.style.display = "flex";
+    return;
+  }
   window.PZ_STAGES = data.stages;
   /* 지도는 Task 8. 지금은 ?stage=N(&seed=S)로 바로 연다 */
   const q = new URLSearchParams(location.search);

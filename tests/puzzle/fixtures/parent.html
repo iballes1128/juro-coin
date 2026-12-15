@@ -22,7 +22,7 @@ window.PZH = {
   now: () => Date.now() + srvOff,
   players: () => players,
   rew: () => PZ_REW,
-  petLib: typeof PET_LIB_MAKE === "function" ? PET_LIB_MAKE : stubLib,
+  petLib: () => (typeof PET_LIB_MAKE === "function" ? PET_LIB_MAKE : stubLib)(),
 };
 const q = location.search || "";
 document.write('<iframe id="pz" src="../../../puzzle.html' + q + '"></iframe>');
