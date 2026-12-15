@@ -75,6 +75,9 @@
       "$sec": {
         ".write": "auth != null && (($sec !== 'config' && $sec !== 'notice' && $sec !== 'forceReload') || root.child('admins/' + auth.uid).val() === true)"
       },
+      "tune": {
+        ".write": "auth != null && root.child('admins/' + auth.uid).val() === true"
+      },
       "kicked": {
         "$id": {
           ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || (!newData.exists() && root.child('owners/' + $id + '/' + auth.uid).val() === true))"

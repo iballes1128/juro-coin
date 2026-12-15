@@ -306,6 +306,12 @@ body.evIn #evRot.on{display:flex}
       <div class="l"><button class="a" id="admMuGo" style="flex:1">🔇 채팅 금지</button><button class="a" id="admMuOff" style="flex:1">🔊 해제</button></div>
       <div style="font-size:11px;color:var(--sub);margin-top:4px">채팅창에 "○○님 N분 채금, 사유: ..."가 모두에게 보여요. 최대 24시간까지 걸 수 있어요.</div>
     </div>
+    <div class="card"><h3>⚙️ 숫자 바로 바꾸기</h3>
+      <div style="font-size:11px;color:var(--sub);margin-bottom:8px;line-height:1.5">가격·한도 같은 숫자를 바꾸면 접속 중인 모두에게 새로고침 없이 바로 적용돼요. "원래대로"를 누르면 코드에 적힌 값으로 돌아가요.</div>
+      <select id="tnKey" style="width:100%"></select>
+      <div class="l" style="margin-top:6px"><input id="tnVal" inputmode="decimal" placeholder="새 숫자"><button class="a" id="tnSet" style="flex:none;width:56px">적용</button><button class="a" id="tnDel" style="flex:none;width:72px">원래대로</button></div>
+      <div id="tnNow" style="font-size:11px;color:var(--sub);margin-top:6px;line-height:1.6"></div>
+    </div>
     <div class="card"><h3>💰 돈 지급</h3>
       <select id="admUser"></select>
       <div class="l"><button class="a" id="admSign" style="flex:none;width:52px">＋ 지급</button><input id="admAmt" inputmode="numeric" placeholder="금액(원)"><button class="a" id="admGive" style="flex:none;width:64px">지급</button></div>
@@ -5516,12 +5522,34 @@ function hardReload(){location.replace(location.pathname+"?r="+Date.now());}
 let updT=null;function showUpdate(msg){const M=$("updMod");if(M.style.display==="flex")return;M.style.display="flex";if(msg)M.querySelector("div div:nth-child(2)").textContent=msg;let n=5;const busy=()=>{const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value;};
   try{document.activeElement&&document.activeElement.blur();}catch(e){}const tick=()=>{$("updCnt").textContent="새로고침해야 계속할 수 있어요, "+n+"초 뒤 자동 새로고침";if(n--<=0){hardReload();return;}updT=setTimeout(tick,1000);};tick();}
 
-/* 새 버전 자동 감지: 서버에 올라간 이 페이지가 지금 열린 것보다 새로우면 새로고침 창을 띄움 (1분마다, 화면 볼 때만) */
-{const m=String(document.lastModified||"").match(/(\d+)\/(\d+)\/(\d+) (\d+):(\d+):(\d+)/),L0=m?new Date(+m[3],m[1]-1,+m[2],+m[4],+m[5],+m[6]).getTime():0;let ing=0;
-  const chk=()=>{if(document.hidden||ing||!L0)return;ing=1;fetch(location.pathname+"?vchk="+Date.now(),{method:"HEAD",cache:"no-store"}).then(r=>{const lm=Date.parse(r.headers.get("last-modified")||"");
-    if(r.ok&&lm&&lm>L0+2000){let k=0;try{k=+sessionStorage.getItem("jc_vchk")||0;sessionStorage.setItem("jc_vchk",String(k+1));}catch(e){}if(k<3){try{if(typeof saveMe==="function")saveMe();}catch(e){}showUpdate("새 버전이 올라왔어요");}}
-    else if(r.ok){try{sessionStorage.removeItem("jc_vchk");}catch(e){}}}).catch(()=>{}).finally(()=>{ing=0;});};
-  setTimeout(chk,15000);setInterval(chk,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk();});}
+/* 새 버전 조용히 적용: 1분마다 서버에 새 버전이 올라왔는지 보고, 있으면 게임 중엔 그대로 두었다가
+   화면을 안 볼 때(다른 앱으로 가거나 화면을 끄면) 저장 후 몰래 새로고침. 돌아오면 이미 새 버전 */
+{const m=String(document.lastModified||"").match(/(\d+)\/(\d+)\/(\d+) (\d+):(\d+):(\d+)/),L0=m?new Date(+m[3],m[1]-1,+m[2],+m[4],+m[5],+m[6]).getTime():0;let ing=0,nv=0;
+  const again=()=>{let k=0;try{k=+sessionStorage.getItem("jc_vchk")||0;}catch(e){}return k<3;},mark=()=>{try{sessionStorage.setItem("jc_vchk",String((+sessionStorage.getItem("jc_vchk")||0)+1));}catch(e){}};
+  const away=()=>{if(!again())return;try{if(typeof saveMe==="function")saveMe();}catch(e){}setTimeout(()=>{if(document.hidden&&again()){mark();hardReload();}},1500);};
+  const chk=()=>{if(ing||!L0||nv)return;ing=1;fetch(location.pathname+"?vchk="+Date.now(),{method:"HEAD",cache:"no-store"}).then(r=>{const lm=Date.parse(r.headers.get("last-modified")||"");
+    if(r.ok&&lm&&lm>L0+2000){nv=1;if(document.hidden)away();}else if(r.ok){try{sessionStorage.removeItem("jc_vchk");}catch(e){}}}).catch(()=>{}).finally(()=>{ing=0;});};
+  setTimeout(chk,15000);setInterval(chk,60000);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){if(nv)away();else chk();}else if(nv&&again()){mark();hardReload();}});}
+/* ⚙️ 숫자 바로 바꾸기: 관리자가 market/tune 에 {"ENH_LIM~sn":30} 처럼 넣으면 모두의 화면에 새로고침 없이 바로 적용. 지우면 원래 값으로 */
+const TUNE_ROOTS=["ENH_ITEMS","ENH_LIM","GEAR","AWK_COST","BANK_P","AUTO_FREE_N","LN_MAX","OF_RENT","BANK_MIN"],tuneDef={};let tuneCur={};
+function tuneOk(k){return /^[A-Z_]+(~[A-Za-z0-9_]+)*$/.test(k)&&TUNE_ROOTS.includes(k.split("~")[0]);}
+function tuneRoot(n){if(!TUNE_ROOTS.includes(n))return undefined;try{return Function("return "+n)();}catch(e){return undefined;}}
+function tuneGet(k){if(!tuneOk(k))return undefined;const p=k.split("~");let o=tuneRoot(p[0]);for(let i=1;i<p.length;i++){if(o==null)return undefined;o=o[p[i]];}return o;}
+function tuneSet(k,v){const p=k.split("~");if(p.length===1){if(typeof window[p[0]]!=="number")return false;window[p[0]]=v;return true;}let o=tuneRoot(p[0]);for(let i=1;i<p.length-1;i++){if(o==null)return false;o=o[p[i]];}const l=p[p.length-1];if(o==null||typeof o[l]!=="number")return false;o[l]=v;return true;}
+function tuneApply(t){t=t&&typeof t==="object"?t:{};for(const k of new Set([...Object.keys(tuneCur),...Object.keys(t)])){if(!tuneOk(k))continue;if(!(k in tuneDef)){const d=tuneGet(k);if(typeof d!=="number")continue;tuneDef[k]=d;}const v=t[k];tuneSet(k,typeof v==="number"&&isFinite(v)&&v>=0?v:tuneDef[k]);}tuneCur=t;
+  ["renderShop","renderGear","renderAll"].forEach(f=>{try{if(typeof window[f]==="function")window[f]();}catch(e){}});try{tuneUi();}catch(e){}}
+function tuneList(){const L=[];try{for(const k in ENH_ITEMS)L.push(["ENH_ITEMS~"+k+"~price",ENH_ITEMS[k].ic+" "+ENH_ITEMS[k].nm+" 가격"]);for(const k in ENH_LIM)L.push(["ENH_LIM~"+k,(ENH_ITEMS[k]?ENH_ITEMS[k].ic+" "+ENH_ITEMS[k].nm:k)+" 하루 한도(장)"]);}catch(e){}
+  try{for(const c in GEAR)(GEAR[c].list||[]).forEach((it,i)=>{if(typeof it[2]==="number"&&it[2]>0)L.push(["GEAR~"+c+"~list~"+i+"~2",(GEAR[c].i||"")+" "+it[1]+" 가격"]);});}catch(e){}
+  try{AWK_COST.forEach((v,i)=>L.push(["AWK_COST~"+i,"✨ "+(i+1)+"각성 비용"]));}catch(e){}try{BANK_P.forEach((b,i)=>{if(!b.old)L.push(["BANK_P~"+i+"~r","🏦 예금 "+b.nm+" 이자율 (0.1 = 10%)"]);});}catch(e){}
+  L.push(["AUTO_FREE_N","🤖 하루 무료 자동낚시 횟수"],["BANK_MIN","🏦 예금 최소 금액"],["LN_MAX","💳 대출 최대 금액"],["OF_RENT","🏢 사무실 임대료"]);return L.filter(([k])=>typeof tuneGet(k)==="number");}
+function tuneUi(){const S=document.getElementById("tnKey");if(!S)return;const L=tuneList();if(!S.options.length)S.innerHTML=L.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");const f=v=>typeof v==="number"?v.toLocaleString("ko-KR"):"-",k=S.value,nm=Object.fromEntries(L);
+  const ch=Object.keys(tuneCur).filter(x=>tuneOk(x)&&nm[x]).map(x=>`· ${esc(nm[x])}: ${f(tuneDef[x])} → <b style="color:var(--acc)">${f(tuneCur[x])}</b>`).join("<br>");
+  document.getElementById("tnNow").innerHTML=`기본 <b>${f(k in tuneDef?tuneDef[k]:tuneGet(k))}</b> · 지금 <b style="color:var(--acc)">${f(tuneGet(k))}</b>`+(ch?`<div style="margin-top:6px">지금 바꿔 둔 것<br>${ch}</div>`:"");}
+{const S=document.getElementById("tnKey");if(S){S.onchange=tuneUi;setTimeout(tuneUi,3000);
+  document.getElementById("tnSet").onclick=()=>{if(!isOwner||!fdb)return;const k=S.value,raw=(document.getElementById("tnVal").value||"").replace(/[,\s원]/g,""),v=Number(raw);if(!tuneOk(k)||raw===""||!isFinite(v)||v<0)return toast("⚠️ 0 이상 숫자를 입력해주세요");fdb.ref("market/tune/"+k).set(v).then(()=>toast("⚙️ 모두에게 바로 적용했어요")).catch(()=>toast("적용 실패"));};
+  document.getElementById("tnDel").onclick=()=>{if(!isOwner||!fdb)return;const k=S.value;fdb.ref("market/tune/"+k).remove().then(()=>toast("↩️ 원래 값으로 돌렸어요")).catch(()=>toast("실패"));};}}
+{const w=setInterval(()=>{if(!fdb)return;clearInterval(w);fdb.ref("market/tune").on("value",s=>tuneApply(s.val()),()=>{});},500);}
 const LOAD_T=Date.now(),LOAD_P=performance.now();
 /* 관리자 새로고침: 폰 시계가 틀려도 상관없게, 서버 시각 오차를 먼저 받아 온 뒤에만 비교. 2분 안에 보낸 요청이고, 내가 페이지를 연 뒤에 보낸 것이고, 처음 보는 요청일 때만 한 번 */
 {const w=setInterval(()=>{if(!fdb)return;clearInterval(w);fdb.ref(".info/serverTimeOffset").once("value").then(o=>{const off=+o.val()||0,srvNow=()=>Date.now()+off,loadS=srvNow()-(performance.now()-LOAD_P);

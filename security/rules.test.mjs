@@ -46,6 +46,9 @@ await t('일반인 강퇴 차단', assertFails(set(ref(db('B1'),'market/kicked/a
 await t('강퇴당한 본인이 표시 지우기', assertSucceeds(remove(ref(db('A1'),'market/kicked/alice'))));
 await t('일반인 관리자 되기 차단', assertFails(set(ref(db('B1'),'admins/B1'),true)));
 await t('관리자 공지', assertSucceeds(set(ref(db('ADM'),'market/notice'),'점검')));
+await t('일반인 숫자 조정 차단', assertFails(set(ref(db('B1'),'market/tune/ENH_LIM~sn'),999)));
+await t('관리자 숫자 조정', assertSucceeds(set(ref(db('ADM'),'market/tune/ENH_LIM~sn'),30)));
+await t('일반인 숫자 조정 지우기 차단', assertFails(remove(ref(db('B1'),'market/tune'))));
 await t('관리자 남에게 돈 지급', assertSucceeds(set(ref(db('ADM'),'players/alice/cash'),1000)));
 await t('관리자 메시지', assertSucceeds(set(ref(db('ADM'),'market/adminMsg/alice'),{amt:1})));
 // 게임 공용 데이터
