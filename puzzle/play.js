@@ -333,6 +333,7 @@
 
   async function doEnd(ph) {
     if (ph.result === "win") {
+      if (ph.itemPts > 0) { msg("남은 아이템 +" + ph.itemPts.toLocaleString()); await wait(700); }
       const n = D.moves;
       if (n > 0) {
         msg("남은 이동 보너스!");
@@ -360,6 +361,7 @@
         else if (ph.k === "fall") await doFall(ph);
         else if (ph.k === "shuffle") await doShuffle(ph);
         else if (ph.k === "zone") await doZone(ph, phases.slice(i + 1));
+        else if (ph.k === "items") { msg("남은 아이템 터뜨리기!"); await wait(500); }
         else if (ph.k === "end") await doEnd(ph);
       } catch (e) {
         console.error("퍼즐 애니메이션 오류 (" + ph.k + ")", e);

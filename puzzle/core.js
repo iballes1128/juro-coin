@@ -84,6 +84,13 @@
     return 0;
   }
 
+  /* 실제로 터지는 칸. 네모(날개)는 네모 칸만: 네모에 한 칸이 더 붙어 3줄이 돼도 그 한 칸은 남는다
+     (줄 4개 이상이나 십자/ㄱ자면 더 센 아이템이 되고 그룹 전체가 터진다) */
+  function matchCells(g) {
+    if (specialOf(g) !== "w") return cellsOf(g);
+    return cellsOf({ runs: g.runs.filter(R => R.d === "sq") });
+  }
+
   const isItem = T => !!T && (T.t === T_RAINBOW || T.t === T_ITEM);
 
   function swapTiles(B, a, b) {
@@ -476,10 +483,10 @@
     B.tile[m[0]][m[1]] = A; B.tile[m[2]][m[3]] = D;
     let v = 1, special = false;
     const sideSeen = new Set(), hit = new Set();
-    gs.forEach(g => cellsOf(g).forEach(([r, c]) => hit.add(r + "," + c)));
+    gs.forEach(g => matchCells(g).forEach(([r, c]) => hit.add(r + "," + c)));
     gs.forEach(g => {
       if (specialOf(g)) special = true;
-      cellsOf(g).forEach(([r, c]) => {
+      matchCells(g).forEach(([r, c]) => {
         if (B.ice[r][c]) v += 0.5;
         ORTHO.forEach(([a, b]) => {
           const rr = r + a, cc = c + b, k = rr + "," + cc;
@@ -616,7 +623,7 @@
   function matchWave(G, gs, swapCells, ph) {
     const B = G.B, hit = [], born = [], bornAt = new Set();
     gs.forEach(g => {
-      const cs = cellsOf(g);
+      const cs = matchCells(g);
       hit.push(...cs);
       const sp = specialOf(g);
       if (!sp) return;
@@ -689,6 +696,16 @@
     cascade(G, ph, pend, null);
   }
 
+  /* 판에 남은 아이템·무지개 칸 (상자 밑은 빼고) */
+  function leftItems(B) {
+    const L = [];
+    for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) {
+      const T = B.on[r][c] && !B.box[r][c] && B.tile[r][c];
+      if (T && isItem(T)) L.push([r, c]);
+    }
+    return L;
+  }
+
   function zoneClear(B) {
     for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) if (B.on[r][c] && (B.ice[r][c] || B.box[r][c])) return false;
     return true;
@@ -697,9 +714,24 @@
   /* 수가 끝난 뒤: 승리 -> 구역 넘김 -> 패배 -> 섞기 */
   function finish(G, ph) {
     if (allDone(G)) {
+      // 이기면: 판에 남은 아이템·무지개를 먼저 다 터뜨려 점수를 받고, 그다음 남은 이동 보너스
+      const s0 = G.score, items = leftItems(G.B);
+      if (items.length) {
+        ph.push({ k: "items", n: items.length });
+        for (let round = 0; round < 30; round++) {
+          const L = leftItems(G.B);
+          if (!L.length) break;
+          G.chain = 1;
+          const res = blast(G.B, L, G);
+          const pend = res.pend; res.pend = [];
+          ph.push(blastPhase(G, res));
+          cascade(G, ph, pend, null);
+        }
+      }
+      const itemPts = G.score - s0;
       const bonus = G.moves * SCORE_MOVE;
       G.score += bonus; G.moves = 0; G.over = "win";
-      ph.push({ k: "end", result: "win", bonus });
+      ph.push({ k: "end", result: "win", bonus, itemPts });
       return;
     }
     if (G.zone < G.def.zones.length - 1 && zoneClear(G.B)) {
@@ -802,7 +834,7 @@
     return null;
   }
 
-  return { NPET, T_RAINBOW, T_ITEM, T_FRUIT, mulberry32, makeBoard, findGroups, cellsOf, specialOf, canSwap, allMoves, hasMove, isItem,
+  return { NPET, T_RAINBOW, T_ITEM, T_FRUIT, mulberry32, makeBoard, findGroups, cellsOf, matchCells, specialOf, canSwap, allMoves, hasMove, isItem,
     blast, matchSide, iceSide, comboCells, rainbowConv, rainbowTargets, wingTarget, wingCells, fall,
     newGame, step, goalLeft, stars, starCuts, useBooster, hammer, addMoves, shuffle, moveScore, rankMoves, SCORE_MOVE };
 });
