@@ -315,7 +315,6 @@
       for (let z = zs.length - 1; z >= 1 && !pvSkip && G === g; z--) {
         g.B = PZ.makeBoard(zs[z], PZ.mulberry32((g.seed ^ (z * 7919)) >>> 0));
         D.zone = z; fit(); rebuild(true); ui();
-        banner("구역 " + (z + 1) + " 미리보기");
         for (let t = 0; t < 1500 && !pvSkip; t += 50) await wait(50);
       }
     } finally {
