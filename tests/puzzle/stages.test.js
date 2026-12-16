@@ -120,9 +120,11 @@ test("band follows the global table", () => {
   assert.deepStrictEqual(gen.band(101), [0.45, 0.6]); // 새 지역 첫 두 판은 쉬게
   assert.deepStrictEqual(gen.band(102), [0.45, 0.6]);
   assert.deepStrictEqual(gen.band(103), [0.32, 0.45]);
-  assert.deepStrictEqual(gen.band(121), [0.45, 0.6]);
-  assert.deepStrictEqual(gen.band(150), [0.2, 0.32]);
-  assert.deepStrictEqual(gen.band(200), [0.2, 0.32]);
+  assert.deepStrictEqual(gen.band(115), [0.32, 0.45]);
+  assert.deepStrictEqual(gen.band(121), [0.43, 0.58]); // 지역마다 2%p씩 어렵게
+  assert.deepStrictEqual(gen.band(150), [0.18, 0.3]); // 보스는 1%p씩 (8지역)
+  assert.deepStrictEqual(gen.band(195), [0.24, 0.37]);
+  assert.deepStrictEqual(gen.band(200), [0.16, 0.28]);
 });
 
 test("stages 1..100 stay as they were when 101..200 were added", () => {

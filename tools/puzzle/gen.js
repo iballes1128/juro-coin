@@ -22,7 +22,14 @@ function bandIdx(id) {
   if (id % 10 === 0) b++;
   return Math.max(0, b);
 }
-const band = id => BANDS[bandIdx(id)].slice();
+/* 101~: 지역(20판)마다 아주 조금씩 어렵게. 6지역은 그대로, 10지역은 보통 판 -8%p, 보스 -4%p */
+function band(id) {
+  const b = BANDS[bandIdx(id)].slice();
+  if (id <= 100) return b;
+  const r = Math.floor((id - 101) / 20); // 0(6지역) ~ 4(10지역)
+  const d = (id % 10 === 0 ? 0.01 : 0.02) * r;
+  return [+(b[0] - d).toFixed(3), +(b[1] - d).toFixed(3)];
+}
 const bossOf = id => id % 20 === 0 ? 2 : id % 10 === 0 ? 1 : 0;
 const seedOf = id => (Math.imul(id, 0x9E3779B1) ^ 0x51A9E) >>> 0;
 
