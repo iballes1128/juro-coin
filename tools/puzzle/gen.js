@@ -1,5 +1,5 @@
 /* 스테이지 생성기.
-   node tools/puzzle/gen.js --from 1 --to 100 --out puzzle/stages.json [--jobs 4]
+   node tools/puzzle/gen.js --from 1 --to 200 --out puzzle/stages.json [--jobs 4]
    스테이지마다 후보를 최대 30개 만들고, 컴퓨터 플레이어(sim)로 깨는 비율을 재서 목표 구간에 드는 것을 고른다. */
 const PZ = require("../../puzzle/core.js");
 const sim = require("./sim.js");
@@ -17,6 +17,7 @@ function allowed(id) {
 }
 function bandIdx(id) {
   let b = id <= 10 ? 0 : id <= 40 ? 1 : id <= 70 ? 2 : 3;
+  if (id > 100 && id % 20 >= 1 && id % 20 <= 2) b = 2; // 101~: 새 지역 첫 두 판은 한숨 돌리게
   if (INTRO[id]) b--;
   if (id % 10 === 0) b++;
   return Math.max(0, b);
@@ -54,6 +55,11 @@ const FRUIT_STAGES = (() => {
   for (let j = L.length - 1; j > 0; j--) { const k = Math.floor(rng() * (j + 1)); [L[j], L[k]] = [L[k], L[j]]; }
   const M = new Map([[41, 2]]);
   L.slice(0, 19).forEach(id => M.set(id, 2 + Math.floor(rng() * 3)));
+  // 101~200: 따로 섞어서 약 1/3(33개). 1~100은 위 그대로 (이미 만든 스테이지가 바뀌지 않게)
+  const r2 = PZ.mulberry32(0xF5018), L2 = [];
+  for (let i = 101; i <= 200; i++) L2.push(i);
+  for (let j = L2.length - 1; j > 0; j--) { const k = Math.floor(r2() * (j + 1)); [L2[j], L2[k]] = [L2[k], L2[j]]; }
+  L2.slice(0, 33).forEach(id => M.set(id, 2 + Math.floor(r2() * 3)));
   return M;
 })();
 const fruitPlan = id => FRUIT_STAGES.get(id) || 0;
@@ -246,7 +252,7 @@ function tune(id, log) {
   for (let k = 0; k < MAX_CAND; k++) {
     tries++;
     let d;
-    try { d = make(id, rng, s); PZ.newGame(d, 0); } catch (e) {
+    try { d = make(id, rng, s); PZ.newGame(d, 0); d.zones.forEach((z, zi) => PZ.makeBoard(z, PZ.mulberry32(zi + 1))); } catch (e) { // 뒤 구역도 시작 판을 만들 수 있어야 한다
       errs.push(e.message);
       process.stderr.write(`stage ${id} cand ${k}: ${e.message}\n`);
       continue;

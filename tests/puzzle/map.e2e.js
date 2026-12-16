@@ -70,8 +70,8 @@ function petLibSrc() {
     let fr = await open();
     ok(await fr.evaluate(() => document.getElementById("map").classList.contains("on")), "map screen shown on open");
     ok(await fr.evaluate(() => !document.getElementById("game").classList.contains("on")), "game screen hidden on open");
-    ok(await fr.evaluate(() => document.querySelectorAll(".node").length) === 100, "100 nodes on the map");
-    ok(await fr.evaluate(() => document.querySelectorAll(".ban").length) === 5, "5 region banners");
+    ok(await fr.evaluate(() => document.querySelectorAll(".node").length) === 200, "200 nodes on the map");
+    ok(await fr.evaluate(() => document.querySelectorAll(".ban").length) === 10, "10 region banners");
     ok(await fr.evaluate(() => { const n = document.querySelector('.node[data-k="1"]'); return n.classList.contains("cur"); }), "stage 1 is the current node");
     ok(await fr.evaluate(() => document.querySelector('.node[data-k="20"]').classList.contains("boss") && !document.querySelector('.node[data-k="20"]').classList.contains("mini")), "stage 20 is a region boss node");
     ok(await fr.evaluate(() => document.querySelector('.node[data-k="10"]').classList.contains("mini")), "stage 10 is a mid boss node");
@@ -121,7 +121,7 @@ function petLibSrc() {
 
     /* 순위: 🏆 버튼 -> 단계 높은 순, 같으면 별 많은 순. 나는 강조, pz 없는 사람은 빠짐, 이름은 글자 그대로 */
     const myTop = await fr.evaluate(() => PZH.me().pz.top | 0);
-    await P(() => { players.f1.pz.st = { 1: 3, 2: 2, 3: 9 }; players.f4 = { name: "<b>별이</b>", pz: { top: 13, st: { 1: 1 } } }; players.f5 = { name: "완주", pz: { top: 100, st: { 1: 3 } } }; });
+    await P(() => { players.f1.pz.st = { 1: 3, 2: 2, 3: 9 }; players.f4 = { name: "<b>별이</b>", pz: { top: 13, st: { 1: 1 } } }; players.f5 = { name: "완주", pz: { top: 200, st: { 1: 3 } } }; });
     ok(await fr.evaluate(() => { const b = document.getElementById("rankB"); const r = b && b.getBoundingClientRect(); return !!r && r.width > 0 && r.bottom <= innerHeight; }), "map has a visible 🏆 순위 button");
     await fr.click("#rankB");
     const rk = await fr.evaluate(() => [...document.querySelectorAll("#rkl .rk")].map(e => ({ t: e.textContent, me: e.classList.contains("mine") })));

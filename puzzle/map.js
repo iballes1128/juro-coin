@@ -8,7 +8,7 @@
 (function (root) {
   const $ = id => document.getElementById(id);
   const PER = 20, GAP = 100, CH_H = PER * GAP + 150, DN = 2;
-  /* 지역 (위에서부터 1지역). 100스테이지는 1~5지역. 300까지 늘리면 6지역부터 쓴다 */
+  /* 지역 (위에서부터 1지역). 200스테이지는 1~10지역 */
   const CHAPTERS = [
     { n: "유니콘의 꽃구름 언덕", boss: "uni", sky: ["#ffd6ec", "#ffeef7"], acc: "#ff8ac6", deco: "flower" },
     { n: "나무정령의 속삭이는 숲", boss: "treant", sky: ["#1f5a3a", "#3f8f55"], acc: "#7ee08a", deco: "forest" },

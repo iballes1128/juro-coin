@@ -9,10 +9,10 @@ const sim = require("../../tools/puzzle/sim.js");
 const FILE = path.join(__dirname, "../../puzzle/stages.json");
 const load = () => JSON.parse(fs.readFileSync(FILE, "utf8"));
 
-test("stages.json has 100 stages with ids 1..100", () => {
+test("stages.json has 200 stages with ids 1..200", () => {
   const J = load();
   assert.strictEqual(J.v, 1);
-  assert.strictEqual(J.stages.length, 100);
+  assert.strictEqual(J.stages.length, 200);
   J.stages.forEach((d, i) => {
     assert.strictEqual(d.id, i + 1);
     assert.ok(Number.isInteger(d.m) && d.m > 0, "moves " + d.id);
@@ -89,7 +89,7 @@ test("ledger rules: zones advance, portals fire, fruit and goals reachable", () 
 });
 
 test("same id gives the same stage (same seed)", () => {
-  for (const id of [1, 11, 37, 55, 72, 95, 100]) {
+  for (const id of [1, 11, 37, 55, 72, 95, 100, 133, 200]) {
     const a = gen.make(id, PZ.mulberry32(gen.seedOf(id)));
     const b = gen.make(id, PZ.mulberry32(gen.seedOf(id)));
     assert.deepStrictEqual(a, b);
@@ -117,6 +117,20 @@ test("band follows the global table", () => {
   assert.deepStrictEqual(gen.band(50), [0.32, 0.45]);
   assert.deepStrictEqual(gen.band(71), [0.45, 0.6]);
   assert.deepStrictEqual(gen.band(75), [0.32, 0.45]);
+  assert.deepStrictEqual(gen.band(101), [0.45, 0.6]); // 새 지역 첫 두 판은 쉬게
+  assert.deepStrictEqual(gen.band(102), [0.45, 0.6]);
+  assert.deepStrictEqual(gen.band(103), [0.32, 0.45]);
+  assert.deepStrictEqual(gen.band(121), [0.45, 0.6]);
+  assert.deepStrictEqual(gen.band(150), [0.2, 0.32]);
+  assert.deepStrictEqual(gen.band(200), [0.2, 0.32]);
+});
+
+test("stages 1..100 stay as they were when 101..200 were added", () => {
+  const { stages } = load();
+  // 1~100의 열매 스테이지 목록은 그대로
+  const F1 = []; for (let i = 1; i <= 100; i++) if (gen.fruitPlan(i)) F1.push(i);
+  assert.strictEqual(F1.length, 20);
+  assert.ok(stages.slice(0, 100).every((d, i) => d.id === i + 1));
 });
 
 test("no row is a box wall: rows with boxes keep at least 2 open live cells", () => {
@@ -133,6 +147,12 @@ test("fruit stages: at least 15 of 41..100 have a fruit goal of 2..4", () => {
   const { stages } = load();
   const F = stages.filter(d => d.id >= 41 && d.goals.some(g => g.k === "fruit"));
   assert.ok(F.length >= 15, `only ${F.length} fruit stages`);
+  F.forEach(d => { const g = d.goals.find(g => g.k === "fruit"); assert.ok(g.n >= 2 && g.n <= 4, `stage ${d.id} fruit ${g.n}`); });
+});
+
+test("fruit stages: about 1/3 of 101..200 have a fruit goal of 2..4", () => {
+  const F = load().stages.filter(d => d.id > 100 && d.goals.some(g => g.k === "fruit"));
+  assert.ok(F.length >= 25, `only ${F.length} fruit stages in 101..200`);
   F.forEach(d => { const g = d.goals.find(g => g.k === "fruit"); assert.ok(g.n >= 2 && g.n <= 4, `stage ${d.id} fruit ${g.n}`); });
 });
 
