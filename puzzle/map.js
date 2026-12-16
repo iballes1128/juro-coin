@@ -247,6 +247,36 @@
     };
   }
 
+  /* ---------- 순위: 누가 몇 단계에 있고 별이 몇 개인지 ---------- */
+  function starSum(st) { let n = 0; for (const k in (st || {})) n += Math.max(0, Math.min(3, st[k] | 0)); return n; }
+  function ranking() {
+    let all = {}, mine = null;
+    try { all = H.players() || {}; } catch (e) { all = {}; }
+    try { mine = H.myId ? H.myId() : null; } catch (e) { mine = null; }
+    const row = (id, nm, z, me) => { const t = Math.max(0, z.top | 0); return { id, nm, me, top: t, done: t >= total(), stars: starSum(z.st) }; };
+    const out = [];
+    for (const id of Object.keys(all)) {
+      const p = all[id];
+      if (!p || id === mine || !p.pz || typeof p.pz !== "object") continue;
+      const nm = String(p.name || "").trim(); if (!nm) continue;
+      out.push(row(id, [...nm].slice(0, 10).join(""), p.pz, false));
+    }
+    let myNm = "나"; try { myNm = String(H.me().name || "").trim() || "나"; } catch (e) { }
+    out.push(row(mine || "me", [...myNm].slice(0, 10).join(""), pz(), true));
+    out.sort((a, b) => b.top - a.top || b.stars - a.stars || (a.me ? -1 : b.me ? 1 : 0));
+    let r = 0; out.forEach((x, i) => { if (i === 0 || x.top !== out[i - 1].top || x.stars !== out[i - 1].stars) r = i + 1; x.rank = r; });
+    return out;
+  }
+  function rankPopup() {
+    const all = ranking(), meI = all.findIndex(x => x.me);
+    const show = all.slice(0, 50); if (meI >= 50) show.push(all[meI]);
+    const md = r => r === 1 ? "🥇" : r === 2 ? "🥈" : r === 3 ? "🥉" : r;
+    const rows = show.map(x => `<div class="rk${x.me ? " mine" : ""}"><span class="rn">${md(x.rank)}</span><span class="rm">${esc(x.nm)}${x.me && x.nm !== "나" ? " (나)" : ""}</span><span class="rs">${x.done ? "🏁 다 깸" : (x.top + 1) + "단계"}</span><span class="rt">⭐ ${x.stars}</span></div>`).join("");
+    popup(`<h2>🏆 순위</h2><div class="sub">단계가 높은 순, 같으면 별이 많은 순</div><div class="rkl" id="rkl">${rows}</div><div class="btns"><button class="btn g" id="pzX">닫기</button></div>`);
+    $("pzX").onclick = closeOv;
+    const m = $("rkl").querySelector(".mine"); if (m && m.scrollIntoView) m.scrollIntoView({ block: "nearest" });
+  }
+
   /* ---------- 시작 창 ---------- */
   function boosterIcon(sp) {
     const c = document.createElement("canvas"); c.width = c.height = 72; const g = c.getContext("2d");
@@ -341,6 +371,7 @@
     H = h; STAGES = stages;
     try { lib = H.petLib(); } catch (e) { lib = null; }
     $("hBar").onclick = heartPopup;
+    if ($("rankB")) $("rankB").onclick = rankPopup;
     Play.onEnd = onEnd;
     Play.onBack = () => show(Play.G && Play.G.def.id);
     setInterval(() => { try { bars(); } catch (e) { console.error(e); } }, 1000);
@@ -350,7 +381,7 @@
     P.ready = true;
   };
   P.bgKeys = () => Object.keys(bgCache);
-  P.draw = draw; P.open = open; P.show = show; P.onEnd = onEnd; P.scrollTo = scrollTo; P.bars = bars;
+  P.draw = draw; P.open = open; P.show = show; P.onEnd = onEnd; P.scrollTo = scrollTo; P.bars = bars; P.ranking = ranking; P.rankPopup = rankPopup;
   P.CHAPTERS = CHAPTERS;
   root.PZMap = P;
 })(typeof self !== "undefined" ? self : this);

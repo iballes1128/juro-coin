@@ -125,9 +125,18 @@ button.pill{font-weight:800}
 .btns{display:flex;gap:8px;justify-content:center;margin-top:14px}
 .btn{font-size:16px;font-weight:800;padding:11px 20px;border-radius:13px;border:0;background:linear-gradient(#ffcf4d,#ff9a3d);color:#3a2200}
 .btn.g{background:rgba(255,255,255,.12);color:#fff}
+#rankB{position:fixed;right:14px;bottom:max(16px,env(safe-area-inset-bottom));z-index:6;background:linear-gradient(#ffd34d,#f5a623);color:#4a2b00;border:2px solid #fff3c4;border-radius:22px;padding:8px 14px;font-size:15px;font-weight:900;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.rkl{max-height:52vh;overflow:auto;margin:8px 0 4px;text-align:left}
+.rk{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:12px;font-size:14px}
+.rk:nth-child(odd){background:rgba(255,255,255,.05)}
+.rk.mine{background:rgba(255,211,77,.22);border:1px solid #ffd34d}
+.rk .rn{width:28px;text-align:center;font-weight:900}
+.rk .rm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.rk .rs{white-space:nowrap;color:#c9c7e6}
+.rk .rt{white-space:nowrap;width:54px;text-align:right}
 </style></head><body>
 <div id="notice">주로월드에서 열어주세요</div>
-<div class="scr" id="map"><div id="mapHd"><b>🧩 펫 퍼즐</b><div class="pills"><button class="pill" id="hBar">❤️ <b id="hN">30</b> <small id="hT">가득</small></button><span class="pill" id="gemP">💎 0</span><span class="pill" id="mapStars">⭐ 0</span><button class="pill" id="pzClose" aria-label="닫기" title="주로월드로 돌아가기">✕</button></div></div><div id="mapIn"></div></div>
+<div class="scr" id="map"><div id="mapHd"><b>🧩 펫 퍼즐</b><div class="pills"><button class="pill" id="hBar">❤️ <b id="hN">30</b> <small id="hT">가득</small></button><span class="pill" id="gemP">💎 0</span><span class="pill" id="mapStars">⭐ 0</span><button class="pill" id="pzClose" aria-label="닫기" title="주로월드로 돌아가기">✕</button></div></div><div id="mapIn"></div><button id="rankB" title="순위 보기">🏆 순위</button></div>
 <div class="scr" id="game"><div class="wrap">
   <div class="hd"><button class="back" id="bBack" hidden>← 지도</button><b style="font-size:17px" id="stT">스테이지</b><span id="zn" hidden></span></div>
   <div class="top"><div class="box" id="mvBox"><small>남은 이동</small><b id="mv">0</b></div><div class="box" id="goals"></div></div>

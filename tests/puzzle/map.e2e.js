@@ -119,6 +119,23 @@ function petLibSrc() {
     await P(() => { delete players.f9; });
     await fr.evaluate(() => PZMap.draw());
 
+    /* 순위: 🏆 버튼 -> 단계 높은 순, 같으면 별 많은 순. 나는 강조, pz 없는 사람은 빠짐, 이름은 글자 그대로 */
+    const myTop = await fr.evaluate(() => PZH.me().pz.top | 0);
+    await P(() => { players.f1.pz.st = { 1: 3, 2: 2, 3: 9 }; players.f4 = { name: "<b>별이</b>", pz: { top: 13, st: { 1: 1 } } }; players.f5 = { name: "완주", pz: { top: 100, st: { 1: 3 } } }; });
+    ok(await fr.evaluate(() => { const b = document.getElementById("rankB"); const r = b && b.getBoundingClientRect(); return !!r && r.width > 0 && r.bottom <= innerHeight; }), "map has a visible 🏆 순위 button");
+    await fr.click("#rankB");
+    const rk = await fr.evaluate(() => [...document.querySelectorAll("#rkl .rk")].map(e => ({ t: e.textContent, me: e.classList.contains("mine") })));
+    const iOf = re => rk.findIndex(x => re.test(x.t));
+    ok(/순위/.test(await ovText(fr)) && rk.length === 5, "rank popup lists 5 players (me + 4 with pz)", rk);
+    ok(iOf(/완주/) === 0 && /다 깸/.test(rk[0].t) && /🥇/.test(rk[0].t), "player who cleared everything is first with 다 깸", rk[0]);
+    ok(/14단계/.test(rk[iOf(/친구/)].t) && /⭐ 8/.test(rk[iOf(/친구/)].t), "friend: 14단계, stars summed with max 3 each (3+2+3=8)", rk[iOf(/친구/)]);
+    ok(iOf(/친구/) < iOf(/별이/), "same stage: more stars ranks higher", rk.map(x => x.t));
+    ok(/<b>별이<\/b>/.test(rk[iOf(/별이/)].t), "names are shown as text, not HTML", rk[iOf(/별이/)]);
+    ok(rk.filter(x => x.me).length === 1 && /시험/.test(rk.find(x => x.me).t) && new RegExp((myTop + 1) + "단계").test(rk.find(x => x.me).t), "my row is highlighted with my stage", rk.find(x => x.me));
+    ok(iOf(/기록없음/) < 0, "player without pz not in ranking");
+    await closeOv(fr);
+    await P(() => { delete players.f4; delete players.f5; delete players.f1.pz.st; });
+
     /* 지도 배경은 지금 폭 것만 남긴다 */
     await page.setViewportSize({ width: 360, height: 820 });
     await sleep(500);

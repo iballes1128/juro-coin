@@ -5546,11 +5546,11 @@ let updT=null;function showUpdate(msg){const M=$("updMod");if(M.style.display===
   setTimeout(chk,15000);setInterval(chk,60000);
   document.addEventListener("visibilitychange",()=>{if(document.hidden){if(nv)away();else chk();}else if(nv&&again()){mark();hardReload();}});}
 /* 🧩 펫 퍼즐 보상 기본값 (숫자만 관리자 "숫자 바로 바꾸기"로 바꿈. jw 는 코드에서 바꿈. jn 은 개수) */
-const PZ_REW={gem:3,gem10:5,star:1,first:{hammer:0,plus5:0,heart:0},every5:{bh:1},boss1:{bb:1,plus5:1},boss2:{br:1,hammer:2}};
+const PZ_REW={gem:3,gem10:5,star:0,first:{hammer:0,plus5:0,heart:0},every5:{bh:1},boss1:{bb:1,plus5:1},boss2:{br:1,hammer:2}};
 /* 펫 퍼즐 iframe(puzzle.html)이 쓰는 다리. me/srvOff/players/PZ_REW는 최상위 let/const라 parent.me로는 못 읽는다 */
 window.PZH={me:()=>me,save:()=>saveMe(),grant:(d,k,i)=>admGrantApply(d,k,i),now:()=>Date.now()+srvOff,players:()=>players,myId:()=>myId,rew:()=>PZ_REW,petLib:()=>PET_LIB_MAKE(),close:()=>pzClose()};
 /* 🧩 펫 퍼즐 열기: 레이드처럼 전체 화면 iframe. 닫기는 퍼즐 지도의 ✕(PZH.close) 또는 브라우저 뒤로가기 */
-const PZ_BUILD="7";/* ⚠️ puzzle.html, puzzle/*.js, puzzle/stages.json 을 하나라도 바꾸면 이 숫자를 꼭 올린다 (안 올리면 폰이 옛 파일을 섞어 씀) */let pzOv=null;
+const PZ_BUILD="9";/* ⚠️ puzzle.html, puzzle/*.js, puzzle/stages.json 을 하나라도 바꾸면 이 숫자를 꼭 올린다 (안 올리면 폰이 옛 파일을 섞어 씀) */let pzOv=null;
 function pzOpen(){if(!me||!me._loaded)return toast("닉네임부터 정해 주세요");if(pzOv)return;const ov=document.createElement("div");ov.id="pzOv";ov.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:#141726";ov.innerHTML=`<iframe src="puzzle.html?v=${PZ_BUILD}" style="width:100%;height:100%;border:0"></iframe>`;document.body.append(ov);pzOv=ov;try{if(history.state&&history.state.pz)history.replaceState({pz:1},"");else history.pushState({pz:1},"");}catch(e){}}
 function pzKill(){if(!pzOv)return;pzOv.remove();pzOv=null;try{renderBag();}catch(e){}}
 function pzClose(){const o=pzOv;if(!o)return;if(history.state&&history.state.pz){history.back();setTimeout(()=>{if(pzOv===o)pzKill();},400);/* 뒤로가기(popstate)가 안 오면 그때 닫는다. 그새 다시 연 창은 건드리지 않는다 */}else pzKill();}
