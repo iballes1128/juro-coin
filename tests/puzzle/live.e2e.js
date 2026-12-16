@@ -10,7 +10,7 @@
      SHOT  스크린샷 폴더           (기본 os.tmpdir()/pz9)
    덮는 것 (task-9 Step 1):
      - standalone shows notice: puzzle.html을 바로 열거나 로그인 전 주로월드 안에서 열면 안내만, pz 저장 없음
-     - 주로월드 로그인 → 🧩 펫 퍼즐 → 스테이지 1 하트 30→29 → 성공 → DB players/<id>/pz/st/1
+     - 주로월드 로그인 → 펫 마을 🧩 펫탑 → 들어가기 → 스테이지 1 하트 30→29 → 성공 → DB players/<id>/pz/st/1
      - 닫기(✕)와 뒤로가기로 닫힘
      - 친구 칩: pz.top이 있는 다른 계정이 지도에 보임
      - 두 기기(같은 계정)에서 다른 스테이지를 깨고 저장 → 둘 다 남고 보석 합산
@@ -95,9 +95,13 @@ async function login(browser, name, pin) {
   await sleep(2500);
   return { ctx, p };
 }
-/* 다른 창(비밀번호, 출석 등)이 있어도 메뉴 버튼은 DOM으로 누른다 */
+/* 펫 마을 왼쪽 아래 🧩 펫탑 앞으로 옮기고 "들어가기"(petAct)를 누른 것과 같게 한다 (다른 창이 떠 있어도 됨) */
+async function toTower(p) {
+  return p.evaluate(() => { try { bridgeAll = true; } catch (e) { } fArea = 0; fp.x = PET_TOWER.x + PET_TOWER.w / 2; fp.y = VOFF() + PET_TOWER.y + PET_TOWER.h + 14; fp.tx = null; fCamY = camTY(); const L = petActLabel(); return { near: petNearTower(fp.x, vpy()), label: L && L[1], blk: petTowerBlk(PET_TOWER.x + PET_TOWER.w / 2, PET_TOWER.y + PET_TOWER.h - 10), walkIn: vilWalk(PET_TOWER.x + PET_TOWER.w / 2, VOFF() + PET_TOWER.y + PET_TOWER.h - 10), walkOut: vilWalk(fp.x, fp.y) }; });
+}
 async function openPuzzle(p) {
-  await p.evaluate(() => document.getElementById("pzDock").click());
+  await toTower(p);
+  await p.evaluate(() => petAct());
   await p.waitForSelector("#pzOv iframe", { timeout: 5000 });
   const fr = await (await p.$("#pzOv iframe")).contentFrame();
   await fr.waitForFunction(() => window.PZMap && PZMap.ready === true, null, { timeout: 15000 });
@@ -137,8 +141,8 @@ const pzOf = id => dbGet(`players/${id}/pz`);
       /* 주로월드 안이지만 아직 로그인 전 (me._loaded 없음): 메뉴는 막고, 억지로 iframe을 넣어도 안내만 */
       const q = await open(ctx);
       await q.waitForSelector("#auName", { timeout: 30000 });
-      const pre = await q.evaluate(() => { const b = document.getElementById("pzDock"); if (!b) return { btn: false }; b.click(); return { btn: true, ov: !!document.getElementById("pzOv") }; });
-      ok(pre.btn && !pre.ov, "before login: 펫 퍼즐 button does not open the overlay", pre);
+      const pre = await q.evaluate(() => { pzOpen(); return { dock: !!document.getElementById("pzDock"), ov: !!document.getElementById("pzOv") }; });
+      ok(!pre.dock && !pre.ov, "before login: no 펫 퍼즐 dock button, and opening does not show the overlay", pre);
       await q.evaluate(() => { const f = document.createElement("iframe"); f.id = "pzRaw"; f.src = "puzzle.html"; f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:200000;border:0"; document.body.append(f); });
       const rf = await (await q.waitForSelector("#pzRaw")).contentFrame();
       await rf.waitForLoadState("load"); await sleep(1000);
@@ -164,11 +168,16 @@ const pzOf = id => dbGet(`players/${id}/pz`);
     const id = await pa.evaluate(() => myId);
     ok(!!id && await loaded(pa), "player A signed up and loaded", id);
     await pa.evaluate(() => { const b = document.getElementById("spBg"); if (b) b.remove(); });
-    const btn = await pa.evaluate(() => { const b = document.getElementById("pzDock"); if (!b) return null; const r = b.getBoundingClientRect(); return { txt: b.textContent, vis: r.width > 0 && r.height > 0 && getComputedStyle(b).display !== "none", inDock: !!b.closest("#dock") }; });
-    ok(btn && btn.inDock && btn.vis && /🧩/.test(btn.txt) && /펫\s*퍼즐/.test(btn.txt), "🧩 펫 퍼즐 button is in the menu dock", btn);
-    await pa.evaluate(() => { const b = document.getElementById("pzDock"); b.style.outline = "3px solid #ff9ad5"; });
-    await pa.screenshot({ path: SHOT + "/menu-button.png" });
-    await pa.evaluate(() => { document.getElementById("pzDock").style.outline = ""; });
+    const dock = await pa.evaluate(() => ({ pz: !!document.getElementById("pzDock"), txt: document.getElementById("dock").textContent }));
+    ok(!dock.pz && !/퍼즐/.test(dock.txt), "menu dock has no 🧩 펫 퍼즐 button (펫탑으로만)", dock);
+    await pa.evaluate(() => { const b = [...document.querySelectorAll("button")].find(b => /광장/.test(b.textContent) && b.offsetParent); if (b) b.click(); });
+    await sleep(800);
+    const tw = await toTower(pa);
+    ok(tw.near && tw.label === "펫탑" && tw.blk && !tw.walkIn && tw.walkOut, "펫탑: near → label 펫탑, the tower blocks walking, the front is walkable", tw);
+    await sleep(800);
+    const ab = await pa.evaluate(() => { setFishBtn(); const b = document.getElementById("fishBtn"); return b ? { txt: b.textContent, dis: b.disabled, vis: !!b.offsetParent } : null; });
+    ok(ab && /🧩 펫탑 들어가기/.test(ab.txt) && !ab.dis, "🧩 펫탑 들어가기 action button shows", ab);
+    await pa.screenshot({ path: SHOT + "/pet-tower.png" });
     await pa.evaluate(() => { window.__noReload = 1; });
     let fr = await openPuzzle(pa);
     const ov = await pa.evaluate(() => { const o = document.getElementById("pzOv"), f = o && o.querySelector("iframe"); const cs = o && getComputedStyle(o); return { src: f && f.getAttribute("src"), build: typeof PZ_BUILD !== "undefined" ? PZ_BUILD : null, full: o && cs.position === "fixed" && o.offsetWidth >= innerWidth - 1 && o.offsetHeight >= innerHeight - 1, z: cs && +cs.zIndex, st: history.state }; });
