@@ -7,7 +7,7 @@ const SH = require("./shapes.js");
 
 /* 새 요소가 처음 나오는 스테이지 */
 const INTRO = { 11: "ice", 21: "box", 31: "cut", 41: "fruit", 51: "portal", 61: "chain", 71: "zone2", 81: "thick", 91: "zone3" };
-const BANDS = [[0.9, 1], [0.7, 0.85], [0.55, 0.7], [0.4, 0.55], [0.25, 0.4]]; // 마지막: 71~100 보스용(표보다 한 단계 더)
+const BANDS = [[0.82, 0.95], [0.6, 0.75], [0.45, 0.6], [0.32, 0.45], [0.2, 0.32]]; // 마지막: 71~100 보스용(표보다 한 단계 더). 사용자 요청으로 전체를 한 단계씩 어렵게
 const N_RATE = 200, MAX_CAND = 30, M_MIN = 15, M_MAX = 40;
 
 function allowed(id) {

@@ -107,16 +107,16 @@ test("sim.play is deterministic and rate is a fraction", () => {
 });
 
 test("band follows the global table", () => {
-  assert.deepStrictEqual(gen.band(5), [0.9, 1]);
-  assert.deepStrictEqual(gen.band(10), [0.7, 0.85]);
-  assert.deepStrictEqual(gen.band(11), [0.9, 1]);
-  assert.deepStrictEqual(gen.band(15), [0.7, 0.85]);
-  assert.deepStrictEqual(gen.band(20), [0.55, 0.7]);
-  assert.deepStrictEqual(gen.band(41), [0.7, 0.85]);
-  assert.deepStrictEqual(gen.band(45), [0.55, 0.7]);
-  assert.deepStrictEqual(gen.band(50), [0.4, 0.55]);
-  assert.deepStrictEqual(gen.band(71), [0.55, 0.7]);
-  assert.deepStrictEqual(gen.band(75), [0.4, 0.55]);
+  assert.deepStrictEqual(gen.band(5), [0.82, 0.95]);
+  assert.deepStrictEqual(gen.band(10), [0.6, 0.75]);
+  assert.deepStrictEqual(gen.band(11), [0.82, 0.95]);
+  assert.deepStrictEqual(gen.band(15), [0.6, 0.75]);
+  assert.deepStrictEqual(gen.band(20), [0.45, 0.6]);
+  assert.deepStrictEqual(gen.band(41), [0.6, 0.75]);
+  assert.deepStrictEqual(gen.band(45), [0.45, 0.6]);
+  assert.deepStrictEqual(gen.band(50), [0.32, 0.45]);
+  assert.deepStrictEqual(gen.band(71), [0.45, 0.6]);
+  assert.deepStrictEqual(gen.band(75), [0.32, 0.45]);
 });
 
 test("no row is a box wall: rows with boxes keep at least 2 open live cells", () => {
