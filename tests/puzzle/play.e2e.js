@@ -66,6 +66,7 @@ function petLibSrc() {
       await fr.evaluate(([id, seed]) => { document.getElementById("map").classList.remove("on"); Play.start(PZ_STAGES[id - 1], [], seed); }, [+a.get("stage") || 1, +a.get("seed") || 0]);
       await fr.waitForFunction(() => window.Play && Play.ready === true, null, { timeout: 15000 });
       await fr.waitForTimeout(900); // 처음 떨어지는 연출
+      await fr.waitForFunction(() => Play.previewDone(), null, { timeout: 15000 }); // 여러 구역 미리보기
       return fr;
     }
     const frameErrs = fr => fr.evaluate(() => (window.__errs || []).concat(window.__err || []));
@@ -260,6 +261,19 @@ function petLibSrc() {
     ok(await fr.evaluate(() => Play.check().length === 0), "stage 41 screen matches board after moves", await fr.evaluate(() => Play.check()));
     console.log("   (41: fruitGot after a few moves = " + fr41.fruitGot + ")");
 
+    {
+      /* 여러 구역 판: 시작하면 마지막 구역부터 보여주고, 그동안은 움직일 수 없다 */
+      await page.goto(base);
+      const f2 = page.frame({ url: /puzzle\.html/ });
+      await f2.waitForFunction(() => window.PZMap && PZMap.ready === true, null, { timeout: 15000 });
+      const id3 = await f2.evaluate(() => { document.getElementById("map").classList.remove("on"); const d = PZ_STAGES.find(s => s.zones.length >= 3) || PZ_STAGES.find(s => s.zones.length === 2); Play.start(d, [], 5); return d.zones.length; });
+      await sleep(300);
+      const first = await f2.evaluate(() => [Play.preview, Play.busy, document.getElementById("zban").textContent]);
+      await page.screenshot({ path: SHOT + "/preview.png" });
+      ok(first[0] === true && first[1] === true && first[2] === "구역 " + id3 + " 미리보기", "multi-zone: preview starts from the last zone, input blocked", first);
+      await f2.waitForFunction(() => Play.previewDone(), null, { timeout: 15000 });
+      ok(await f2.evaluate(() => Play.G.zone === 0 && !Play.busy && Play.check().length === 0), "after preview: back on zone 1, playable", await f2.evaluate(() => Play.check()));
+    }
     fr = await open("?stage=71&seed=3");
     await page.screenshot({ path: SHOT + "/s71-zone1.png" });
     await fr.evaluate(() => { const B = Play.G.B; for (let r = 0; r < B.H; r++) for (let c = 0; c < B.W; c++) B.ice[r][c] = 0; Play.sync(); });

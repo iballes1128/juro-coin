@@ -595,7 +595,12 @@
           T.sp = p.conv === "hv" ? (G.rng() < 0.5 ? "h" : "v") : p.conv;
         });
         ph.push({ k: "rainbow", o: [p.r, p.c], targets, conv: p.conv || 0 });
-        res = blast(B, targets, G);
+        // 무지개로 터진 펫은 맞춘 펫처럼 옆 얼음·상자를 한 겹 깬다 (아이템으로 바꾼 경우는 아이템 폭발이 대신한다)
+        const side = p.conv ? [] : iceSide(B, targets);
+        res = blast(B, p.conv ? targets : targets.concat(matchSide(B, targets)), G);
+        side.forEach(([r, c]) => {
+          if (B.ice[r][c] > 0 && !res.ice.some(q => q[0] === r && q[1] === c)) { B.ice[r][c]--; res.ice.push([r, c]); }
+        });
       } else {
         const to = wingTarget(B, [p.r, p.c], wingGoals(G), G.rng);
         if (!to) continue;

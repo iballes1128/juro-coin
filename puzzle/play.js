@@ -292,7 +292,7 @@
     if (ph.fail) stuck = true; else msg("");
   }
   async function doZone(ph, rest) {
-    const el = $("zban"); el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+    banner("🌟 다음 구역!");
     for (const S of spr.values()) { S.die = 1; S.slow = 1; }
     await wait(700);
     D.zone = ph.to;
@@ -301,6 +301,35 @@
     ui();
     await waitSettle();
   }
+  function banner(t) { const el = $("zban"); el.textContent = t; el.classList.remove("go"); void el.offsetWidth; el.classList.add("go"); }
+
+  /* 구역이 여러 개면 시작 전에 마지막 구역부터 첫 구역까지 차례로 보여준다 (누르면 건너뜀) */
+  let pvSkip = false;
+  async function preview(g) {
+    const zs = g.def.zones, real = g.B;
+    if (zs.length < 2) return;
+    P.busy = true; P.preview = true; pvSkip = false;
+    const skip = () => { pvSkip = true; };
+    cv.addEventListener("pointerdown", skip);
+    try {
+      for (let z = zs.length - 1; z >= 1 && !pvSkip && G === g; z--) {
+        g.B = PZ.makeBoard(zs[z], PZ.mulberry32((g.seed ^ (z * 7919)) >>> 0));
+        D.zone = z; fit(); rebuild(true); ui();
+        banner("구역 " + (z + 1) + " 미리보기");
+        for (let t = 0; t < 1500 && !pvSkip; t += 50) await wait(50);
+      }
+    } finally {
+      cv.removeEventListener("pointerdown", skip);
+      if (G === g) {
+        g.B = real; D.zone = 0; fit(); rebuild(true); ui();
+        if (!pvSkip) banner("구역 1 시작!");
+        P.busy = false; P.preview = false; lastAct = performance.now();
+        if (leaveAsk) { const go = leaveGo; leaveAsk = false; leaveGo = null; setTimeout(() => leave(go || undefined), 0); }
+      }
+    }
+  }
+  P.previewDone = () => !P.preview;
+
   async function doEnd(ph) {
     if (ph.result === "win") {
       const n = D.moves;
@@ -674,6 +703,8 @@
     buildGoals(); ui();
     lastAct = performance.now();
     P.ready = true;
+    P.preview = false;
+    if (def.zones.length > 1) preview(G);
     return G;
   };
 

@@ -244,3 +244,19 @@ test("a blast on a frozen fruit breaks one ice layer and keeps the fruit", () =>
   const T = G.B.tile[2][1];
   if (T && T.t === PZ.T_FRUIT && !G.B.ice[2][1]) assert.strictEqual(PZ.hammer(G, 2, 1), null, "plain fruit: hammer does nothing");
 });
+
+test("rainbow pops also break ice next to the popped pets (pet inside stays)", () => {
+  const G = PZ.newGame(def(), 2), B = G.B;
+  B.tile[0][3] = item("r");           // 무지개를 (0,3)에, 펫 5와 바꾼다
+  B.ice[2][0] = 1;                    // (3,0)의 펫 5 바로 위 얼음
+  const id20 = B.tile[2][0].id;
+  const ph = PZ.step(G, [0, 3, 1, 3]);
+  assert.ok(ph);
+  const i = ph.findIndex(p => p.k === "rainbow");
+  assert.ok(i >= 0);
+  const b = ph[i + 1];
+  assert.strictEqual(b.k, "blast");
+  assert.ok(b.ice.some(p => p[0] === 2 && p[1] === 0), "side ice broken");
+  assert.ok(!b.killed.some(e => e.id === id20), "pet inside stays");
+  assert.strictEqual(B.ice[2][0], 0);
+});
