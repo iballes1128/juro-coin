@@ -268,9 +268,9 @@ function petLibSrc() {
       await f2.waitForFunction(() => window.PZMap && PZMap.ready === true, null, { timeout: 15000 });
       const id3 = await f2.evaluate(() => { document.getElementById("map").classList.remove("on"); const d = PZ_STAGES.find(s => s.zones.length >= 3) || PZ_STAGES.find(s => s.zones.length === 2); Play.start(d, [], 5); return d.zones.length; });
       await sleep(300);
-      const first = await f2.evaluate(() => [Play.preview, Play.busy, Play.G.B !== undefined && document.getElementById("zn").textContent]);
+      const first = await f2.evaluate(() => [Play.preview, Play.busy, document.getElementById("zban").textContent]);
       await page.screenshot({ path: SHOT + "/preview.png" });
-      ok(first[0] === true && first[1] === true && first[2] === "구역 " + id3 + "/" + id3, "multi-zone: preview starts from the last zone, input blocked", first);
+      ok(first[0] === true && first[1] === true && first[2] === "구역 " + id3 + " 미리보기", "multi-zone: preview starts from the last zone, input blocked", first);
       await f2.waitForFunction(() => Play.previewDone(), null, { timeout: 15000 });
       ok(await f2.evaluate(() => Play.G.zone === 0 && !Play.busy && Play.check().length === 0), "after preview: back on zone 1, playable", await f2.evaluate(() => Play.check()));
     }
