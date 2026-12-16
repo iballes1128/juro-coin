@@ -7150,11 +7150,34 @@ function ofHasEmpOn(o,u){const S=ofSeats(o);for(const e of(o.em||[])){if(e.u===u
 function ofAttPos(g){if(!g.att||!g.att.length)return[];const k=(((g.r-g.r0)%4)+4)%4;return g.att.map(m=>{const cs=m.cells.map(c=>{let cx=c[0],cy=c[1],w=g.dw,h=g.dh;for(let i=0;i<k;i++){[cx,cy,w,h]=[h-1-cy,cx,h,w];}return[g.x+cx,g.y+cy];});
   return{u:m.u,k:m.k,x:Math.min(...cs.map(c=>c[0])),y:Math.min(...cs.map(c=>c[1])),r:((m.r+k)%4)};});}
 /* 놓기 전에 오류 검사 (책상 그룹 포함) */
-function ofGhostErr(o,g){if(!g.att||!g.att.length)return ofCanPlace(o,g,g.u);
-  const desk=ofItemBy(o,g.u),ap=ofAttPos(g),save=[[desk,desk.x,desk.y,desk.r]];desk.x=g.x;desk.y=g.y;desk.r=g.r;
+function ofGhostErr(o,g){if(!g.att||!g.att.length){const e=ofCanPlace(o,g,g.u);return e||ofReachWith(o,g);}
+  const before=ofBoxReach(o),desk=ofItemBy(o,g.u),ap=ofAttPos(g),save=[[desk,desk.x,desk.y,desk.r]];desk.x=g.x;desk.y=g.y;desk.r=g.r;
   for(const a of ap){const m=ofItemBy(o,a.u);save.push([m,m.x,m.y,m.r]);m.x=a.x;m.y=a.y;m.r=a.r;}
   let err=ofCanPlace(o,desk,desk.u);if(!err)for(const a of ap){err=ofCanPlace(o,ofItemBy(o,a.u),a.u);if(err)break;}
+  if(!err&&before&&!ofBoxReach(o))err=OF_REACH_E;
   for(const[it,x,y,r]of save){it.x=x;it.y=y;it.r=r;}return err;}
+/* 💰 수금함(금고)은 꼭 사람이 걸어서 갈 수 있는 곳에 있어야 해요.
+   들어오는 자리(ofSpawn과 같은 규칙)에서 위아래양옆으로 걸어서, 수금함 바로 위·아래·왼쪽·오른쪽 칸 중 하나에 닿으면 OK (대각선 틈은 안 됨).
+   의자는 직원이 앉으면 막히니까 늘 막힌 칸으로 친다. 모니터와 벽 가구는 길을 막지 않는다. */
+const OF_REACH_E="수금함까지 가는 길이 막혀요 (수금함은 사람이 걸어서 갈 수 있어야 해요)",OF_REACH_BOX="수금함은 사람이 걸어서 갈 수 있는 곳에만 둘 수 있어요";
+function ofBlockGrid(o){const L=ofL(o),b=new Uint8Array(L.c*L.r);for(const it of o.it||[]){if(it.k!=="box"&&(ofCatOf(it.k)==="m"||ofIsWall(it.k)))continue;const f=ofFt(it);
+    for(let y=it.y;y<it.y+f.h;y++)for(let x=it.x;x<it.x+f.w;x++)if(x>=0&&y>=0&&x<L.c&&y<L.r)b[y*L.c+x]=1;}return b;}
+function ofBoxReach(o){const bx=(o.it||[]).find(i=>i.k==="box");if(!bx)return true;const L=ofL(o),C=L.c,b=ofBlockGrid(o);
+  let st=-1,bd=1e9;for(let y=L.r-1;y>=0;y--)for(let x=0;x<C;x++){if(b[y*C+x])continue;const d=Math.abs(x-(C-1)/2)+(L.r-1-y)*1.2;if(d<bd){bd=d;st=y*C+x;}}
+  if(st<0)return false;const seen=new Uint8Array(C*L.r),q=[st];seen[st]=1;
+  while(q.length){const i=q.pop(),x=i%C,y=(i/C)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=C||ny>=L.r)continue;const j=ny*C+nx;if(seen[j]||b[j])continue;seen[j]=1;q.push(j);}}
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=bx.x+dx,ny=bx.y+dy;if(nx>=0&&ny>=0&&nx<C&&ny<L.r&&seen[ny*C+nx])return true;}return false;}
+/* g 자리에 놓았다고 치고 검사. 이미 막혀 있던 사무실이면 수금함을 옮길 때만 따진다 (다른 가구 정리는 막지 않음) */
+function ofReachWith(o,g){if(ofIsWall(g.k)||ofCatOf(g.k)==="m")return"";const before=ofBoxReach(o);if(!before&&g.k!=="box")return"";
+  o.it=o.it||[];let it=g.u?ofItemBy(o,g.u):null,save=null;if(it){save=[it.x,it.y,it.r];it.x=g.x;it.y=g.y;it.r=g.r|0;}else{it={u:-1,k:g.k,x:g.x,y:g.y,r:g.r|0};o.it.push(it);}
+  let ok;try{ok=ofBoxReach(o);}finally{if(save){it.x=save[0];it.y=save[1];it.r=save[2];}else o.it.splice(o.it.indexOf(it),1);}
+  return ok?"":(g.k==="box"?OF_REACH_BOX:OF_REACH_E);}
+/* 예전에 길이 막힌 채로 둔 수금함: 갈 수 있는 가장 가까운 빈칸으로 옮긴다 (내 사무실만). 옮겼으면 true */
+function ofBoxFix(o){if(!o||ofBoxReach(o))return false;const bx=(o.it||[]).find(i=>i.k==="box");if(!bx)return false;const L=ofL(o),b=ofBlockGrid(o),ox=bx.x,oy=bx.y;let best=null,bd=1e9;
+  for(let y=0;y<L.r;y++)for(let x=0;x<L.c;x++){if(b[y*L.c+x])continue;const d=Math.hypot(x-ox,y-oy);if(d>=bd)continue;bx.x=x;bx.y=y;if(ofBoxReach(o)){bd=d;best=[x,y];}bx.x=ox;bx.y=oy;}
+  if(!best)return false;bx.x=best[0];bx.y=best[1];return true;}
+function ofBoxFixMine(){try{if(me&&me.of&&me._loaded&&ofBoxFix(me.of)){saveMe();toast("💰 수금함까지 가는 길이 막혀 있어서\n걸어서 갈 수 있는 자리로 옮겼어요");}}catch(e){}}
+setInterval(ofBoxFixMine,20000);
 
 function ofBuy(k){const o=me.of;if(!o)return;const d=OF_IM[k];if(!d)return;if(me.cash<d[5])return toast(`💸 잔액이 부족해요 (${formatMoneyReadable(d[5])} 필요)`);
   const cat=d[2];if(ofCount(o,cat)>=ofCapOf(o,cat))return toast(`${OF_CATN[cat]}은(는) 이 사무실에서 ${ofCapOf(o,cat)}개까지 둘 수 있어요\n(놓은 것을 팔거나 사무실을 넓히면 더 둘 수 있어요)`);
@@ -7170,7 +7193,7 @@ function ofStore(u){const o=me.of,it=ofItemBy(o,u);if(!it||it.k==="box")return f
 function ofCommit(g){const o=me.of;
   if(g.att&&g.att.length){const e=ofGhostErr(o,g);if(e)return toast("⚠️ "+e),false;const ap=ofAttPos(g);ofSettle(o,ofNow());
     const d=ofItemBy(o,g.u);d.x=g.x;d.y=g.y;d.r=g.r;for(const a of ap){const m=ofItemBy(o,a.u);m.x=a.x;m.y=a.y;m.r=a.r;}saveMe();return true;}
-  const e=ofCanPlace(o,g,g.u);if(e)return toast("⚠️ "+e),false;
+  const e=ofGhostErr(o,g);if(e)return toast("⚠️ "+e),false;
   ofSettle(o,ofNow());
   if(g.u){const it=ofItemBy(o,g.u);it.x=g.x;it.y=g.y;it.r=g.r|0;}else{if(!(o.inv&&o.inv[g.k]>0))return toast("보관함에 없어요"),false;o.inv[g.k]--;if(o.inv[g.k]<=0)delete o.inv[g.k];o.it.push({u:o.nu|0||5,k:g.k,x:g.x,y:g.y,r:g.r|0});o.nu=(o.nu|0||5)+1;}
   saveMe();return true;}
@@ -7380,7 +7403,7 @@ function ofVisitorsN(id){return Object.keys(onlineMap||{}).filter(k=>k!==id&&k!=
 function ofEnterScene(id){if(!me||!me._loaded)return toast("닉네임부터 정해 주세요");const mine=id===myId,p=mine?me:players[id];if(!p||!p.of)return toast("사무실이 없어요");
   if(!mine&&ofVisitorsN(id)>=OF_VIS)return toast(`🏢 방문자가 가득 찼어요 (최대 ${OF_VIS}명)`);
   fKeys={};ofBuildDom();ofS.own=id;ofS.mine=mine;ofS.o=p.of;ofS.mode="view";ofS.ghost=null;ofS.held=null;ofS.tx=null;ofS.want=null;ofS.keys={};ofS.dir=1;
-  if(mine)ofSettle(me.of,ofNow());const sp=ofSpawn(p.of);ofS.px=sp.x;ofS.py=sp.y;ofIn=id;$("ofMod").style.display="flex";document.body.classList.add("ofOn");ofChatFit();$("ofChips").dataset.h="";
+  if(mine){ofSettle(me.of,ofNow());ofBoxFixMine();}const sp=ofSpawn(p.of);ofS.px=sp.x;ofS.py=sp.y;ofIn=id;$("ofMod").style.display="flex";document.body.classList.add("ofOn");ofChatFit();$("ofChips").dataset.h="";
   ofSize();ofChips();ofBar();ofHint();fLastSent="";if(!ofS.raf){ofS.last=0;ofS.raf=requestAnimationFrame(ofLoop);}
   if(mine)stVisit("visitOffice");else stVisit("visitOffice2");}
 function ofLeave(){if(!ofIn)return;ofSheetClose();if(ofS.paintDirty){ofS.paintDirty=0;saveMe();}ofIn=null;ofS.mode="view";ofS.ghost=null;ofS.joy=null;document.body.classList.remove("ofOn");const d=$("ofMod");if(d)d.style.display="none";try{if(innerWidth<940)setChatOpen(false);}catch(e){}fLastSent="";}
