@@ -762,6 +762,7 @@ function pzMerge(b,l,s){if(jcEq(l,b))return s;if(jcEq(s,b)||jcEq(l,s))return l;i
     else if(k==="top"||k==="full")v=mx(l[k],s[k]);
     else if(k==="gem")v=Math.max(0,(+s.gem||0)+(+l.gem||0)-(+bb.gem||0));
     else if(k==="it"){v={};const a=l.it||{},c=s.it||{},d=bb.it||{};for(const i of new Set([...Object.keys(a),...Object.keys(c)]))v[i]=Math.max(0,(+c[i]||0)+(+a[i]||0)-(+d[i]||0));}
+    else if(k==="lg"){v={};const a=l.lg||{},c=s.lg||{},d=bb.lg||{};for(const i of new Set([...Object.keys(a),...Object.keys(c)])){const x=a[i]||{},y=c[i]||{},z=d[i]||{},r={};for(const f of new Set([...Object.keys(x),...Object.keys(y)]))r[f]=f==="bs"?mx(x[f],y[f]):f==="a"||f==="fw"?Math.min(...[x[f],y[f]].filter(q=>q>0)):Math.max(0,(+y[f]||0)+(+x[f]||0)-(+z[f]||0));v[i]=r;}}/* 퍼즐 기록: 판 수는 두 기기 것을 더함 */
     else v=jcMerge(bb[k],l[k],s[k]);
     if(v!==undefined&&v!==null)o[k]=v;}
   return o;}

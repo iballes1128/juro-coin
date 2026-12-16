@@ -67,6 +67,35 @@
     return r;
   }
 
+  /* ---- 플레이 기록 ----
+     pz.lg[스테이지] = 합계 { n 시작, w 성공, f 실패(이동 다 씀), q 중간에 나감, fw 처음 성공까지 시작 수, bs 최고 점수,
+                              mv 쓴 이동, h 망치, p 이동+5, bo 시작 아이템, ms 플레이 시간(밀리초), a 처음 시작 시각 }
+       n - (w + f + q) = 끝을 못 본 판 (창을 닫음, 새로고침, 끊김)
+     pz.hs[시작 시각] = 최근 HS_MAX판 { s 스테이지, r 결과("-" 하는 중/끊김, "w", "f", "q"), b 시작 아이템,
+                              st 별, sc 점수, mv 이동, h, p, pr 목표 달성 %, ms }
+     숫자만 쌓아서 두 기기에서 따로 해도 pzMerge(jcMerge)가 더해서 합친다 */
+  const HS_MAX = 40;
+  function logStart(pz, id, boosters, now) {
+    pz.lg = pz.lg || {}; const L = pz.lg[id] = pz.lg[id] || {};
+    L.n = (L.n | 0) + 1; if (!L.a) L.a = now;
+    const nb = (boosters || []).length; if (nb) L.bo = (L.bo | 0) + nb;
+    pz.hs = pz.hs || {}; let key = String(now); while (pz.hs[key]) key = String(+key + 1);
+    const e = { s: id, r: "-" }; if (nb) e.b = boosters.join(","); pz.hs[key] = e;
+    const ks = Object.keys(pz.hs).sort((x, y) => x - y); while (ks.length > HS_MAX) delete pz.hs[ks.shift()];
+    return key;
+  }
+  /* res: "w" | "f" | "q". info: { st, sc, mv, h, p, pr, ms } */
+  function logEnd(pz, id, key, res, info) {
+    info = info || {};
+    pz.lg = pz.lg || {}; const L = pz.lg[id] = pz.lg[id] || {};
+    if (res === "w" || res === "f" || res === "q") L[res] = (L[res] | 0) + 1;
+    if (res === "w" && !L.fw) L.fw = L.n | 0 || 1;
+    if ((info.sc | 0) > (L.bs | 0)) L.bs = info.sc | 0;
+    for (const k of ["mv", "h", "p", "ms"]) if ((info[k] | 0) > 0) L[k] = (L[k] | 0) + (info[k] | 0);
+    const e = pz.hs && key != null && pz.hs[key];
+    if (e && e.r === "-") { e.r = res; for (const k of ["st", "sc", "mv", "h", "p", "pr", "ms"]) if (info[k] != null && !isNaN(info[k])) e[k] = Math.round(+info[k]); }
+  }
+
   /* ---- 저장 합치기 (index.html / event.html 의 pzMerge 와 같은 본문) ---- */
   function jcEmp(x) { return x == null || (typeof x === "object" && Object.keys(x).length === 0); }
   function jcEq(a, b) { if (a === b) return true; if (jcEmp(a) && jcEmp(b)) return true; if (typeof a !== "object" || typeof b !== "object" || a == null || b == null) return false; const ks = new Set([...Object.keys(a), ...Object.keys(b)]); for (const k of ks) if (!jcEq(a[k], b[k])) return false; return true; }
@@ -86,11 +115,12 @@
       else if (k === "top" || k === "full") v = mx(l[k], s[k]);
       else if (k === "gem") v = Math.max(0, (+s.gem || 0) + (+l.gem || 0) - (+bb.gem || 0));
       else if (k === "it") { v = {}; const a = l.it || {}, c = s.it || {}, d = bb.it || {}; for (const i of new Set([...Object.keys(a), ...Object.keys(c)])) v[i] = Math.max(0, (+c[i] || 0) + (+a[i] || 0) - (+d[i] || 0)); }
+      else if(k==="lg"){v={};const a=l.lg||{},c=s.lg||{},d=bb.lg||{};for(const i of new Set([...Object.keys(a),...Object.keys(c)])){const x=a[i]||{},y=c[i]||{},z=d[i]||{},r={};for(const f of new Set([...Object.keys(x),...Object.keys(y)]))r[f]=f==="bs"?mx(x[f],y[f]):f==="a"||f==="fw"?Math.min(...[x[f],y[f]].filter(q=>q>0)):Math.max(0,(+y[f]||0)+(+x[f]||0)-(+z[f]||0));v[i]=r;}}/* 퍼즐 기록: 판 수는 두 기기 것을 더함 */
       else v = jcMerge(bb[k], l[k], s[k]);
       if (v !== undefined && v !== null) o[k] = v;
     }
     return o;
   }
 
-  return { MAXH, REGEN, hearts, useHeart, addHeart, bossOf, rewardFor, applyClear, pzMerge };
+  return { MAXH, REGEN, HS_MAX, hearts, useHeart, addHeart, bossOf, rewardFor, applyClear, logStart, logEnd, pzMerge };
 });

@@ -96,3 +96,40 @@ test("applyClear with 0 stars does not raise top", () => {
   PZM.applyClear(me, 4, 1, REW, () => {});
   assert.strictEqual(me.pz.top, 4);
 });
+
+test("logStart/logEnd keep per-stage totals and recent tries", () => {
+  const pz = {};
+  const k1 = PZM.logStart(pz, 7, ["bh"], 1000);
+  PZM.logEnd(pz, 7, k1, "f", { mv: 20, h: 1, p: 0, pr: 64.4, ms: 90000, sc: 1200 });
+  const k2 = PZM.logStart(pz, 7, [], 2000);
+  PZM.logEnd(pz, 7, k2, "q", { mv: 3, ms: 5000 });
+  PZM.logStart(pz, 7, [], 3000); // 창을 닫음: 끝 기록 없음
+  const k4 = PZM.logStart(pz, 7, [], 4000);
+  PZM.logEnd(pz, 7, k4, "w", { st: 2, sc: 5400, mv: 18, p: 1, pr: 100, ms: 70000 });
+  PZM.logEnd(pz, 7, k4, "w", { st: 2, sc: 5400 }); // 같은 판을 두 번 끝내도 기록은 한 번 (hs)
+  const L = pz.lg[7];
+  assert.strictEqual(L.n, 4); assert.strictEqual(L.f, 1); assert.strictEqual(L.q, 1);
+  assert.strictEqual(L.fw, 4); assert.strictEqual(L.bs, 5400); assert.strictEqual(L.mv, 41);
+  assert.strictEqual(L.h, 1); assert.strictEqual(L.p, 1); assert.strictEqual(L.bo, 1); assert.strictEqual(L.a, 1000);
+  assert.deepStrictEqual(pz.hs["1000"], { s: 7, r: "f", b: "bh", sc: 1200, mv: 20, h: 1, p: 0, pr: 64, ms: 90000 });
+  assert.strictEqual(pz.hs["3000"].r, "-");
+  assert.strictEqual(pz.hs["4000"].r, "w"); assert.strictEqual(pz.hs["4000"].st, 2);
+  // 같은 시각에 두 판: 키가 겹치지 않음
+  const a = PZM.logStart(pz, 8, [], 5000), b = PZM.logStart(pz, 8, [], 5000);
+  assert.notStrictEqual(a, b);
+  // 최근 HS_MAX판만 남김
+  for (let i = 0; i < 60; i++) PZM.logStart(pz, 9, [], 10000 + i);
+  assert.strictEqual(Object.keys(pz.hs).length, PZM.HS_MAX);
+  assert.ok(pz.hs["10059"] && !pz.hs["1000"]);
+  assert.strictEqual(pz.lg[9].n, 60);
+});
+
+test("pzMerge adds play logs from two devices", () => {
+  const b = { lg: { 3: { n: 2, f: 1 } }, hs: { "100": { s: 3, r: "f" } } };
+  const l = JSON.parse(JSON.stringify(b)), s = JSON.parse(JSON.stringify(b));
+  PZM.logEnd(l, 3, PZM.logStart(l, 3, [], 200), "w", { mv: 10 });
+  PZM.logEnd(s, 3, PZM.logStart(s, 3, [], 300), "f", { mv: 25 });
+  const m = PZM.pzMerge(b, l, s);
+  assert.strictEqual(m.lg[3].n, 4); assert.strictEqual(m.lg[3].f, 2); assert.strictEqual(m.lg[3].w, 1); assert.strictEqual(m.lg[3].mv, 35);
+  assert.deepStrictEqual(Object.keys(m.hs).sort(), ["100", "200", "300"]);
+});

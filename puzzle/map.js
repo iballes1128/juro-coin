@@ -328,10 +328,12 @@
     const want = [...$("ovc").querySelectorAll(".bo.on")].map(b => b.dataset.b);
     if (!PZM.useHeart(p, H.now())) { open(k); return; } // 하트가 없으면 시작하지 않는다
     const use = want.filter(key => { if ((p.it[key] | 0) <= 0) return false; p.it[key] = (p.it[key] | 0) - 1; return true; });
+    const lk = PZM.logStart(p, k, use, H.now()); // 플레이 기록: 시작
     save();
     closeOv();
     $("map").classList.remove("on");
     Play.start(def, use, H.now());
+    if (Play.G) Play.G.lk = lk;
     bars();
   }
 
@@ -351,6 +353,15 @@
     $("pzMap").onclick = () => { closeOv(); show(k); };
     if (next) $("pzNext").onclick = () => { show(k + 1); open(k + 1); };
   }
+  /* 플레이 기록: 한 판이 끝날 때 (성공 w, 실패 f, 중간에 나감 q) */
+  function endInfo(G, stars) {
+    const gs = G.def.goals || []; let pr = 0, cnt = 0;
+    gs.forEach((g, i) => { try { const n0 = (G.g0 && G.g0[i]) || 0, left = PZ.goalLeft(G, g); pr += n0 > 0 ? Math.max(0, Math.min(1, 1 - left / n0)) : left > 0 ? 0 : 1; cnt++; } catch (e) { } }); // 판 정보가 모자라면 %는 건너뜀
+    return { st: stars | 0, sc: G.score | 0, mv: G.nSw | 0, h: (G.nIt && G.nIt.hammer) | 0, p: (G.nIt && G.nIt.plus5) | 0, pr: cnt ? pr / cnt * 100 : null, ms: Math.max(0, Date.now() - (G.t0 || Date.now())) };
+  }
+  function logEnd(G, res, stars) {
+    try { if (!G || !G.def || G.logged) return; G.logged = 1; PZM.logEnd(pz(), G.def.id | 0, G.lk, res, endInfo(G, stars)); } catch (e) { console.error("퍼즐 기록 실패", e); }
+  }
   function onEnd(result, stars, G) {
     const k = G && G.def && G.def.id | 0;
     if (!k) return;
@@ -362,12 +373,14 @@
         done.add(G);
         r = PZM.applyClear(H.me(), k, stars, H.rew(), H.grant);
         lastR.set(G, r);
+        logEnd(G, "w", stars);
         save();
       }
       $("game").classList.remove("on"); $("map").classList.add("on");
       draw(); scrollTo(k);
       winPopup(k, stars, G.score, r);
     } else {
+      logEnd(G, "f", 0); save();
       show(k); // 하트는 시작할 때 이미 썼다
       popup(`<h2>😢 아쉬워요</h2><div class="sub">스테이지 ${k}, 이동을 다 썼어요</div><div class="btns"><button class="btn g" id="pzMap">지도</button><button class="btn" id="pzRetry">다시 도전</button></div>`);
       $("pzMap").onclick = closeOv;
@@ -381,6 +394,7 @@
     $("hBar").onclick = heartPopup;
     if ($("rankB")) $("rankB").onclick = rankPopup;
     Play.onEnd = onEnd;
+    Play.onQuit = G => { logEnd(G, "q", 0); save(); };
     Play.onBack = () => show(Play.G && Play.G.def.id);
     setInterval(() => { try { bars(); } catch (e) { console.error(e); } }, 1000);
     let rt = 0;

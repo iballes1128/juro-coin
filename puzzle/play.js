@@ -37,6 +37,7 @@
     const it = pz().it;
     if ((it[k] | 0) <= 0) return false;
     it[k] = (it[k] | 0) - 1;
+    if (G) { G.nIt = G.nIt || {}; G.nIt[k] = (G.nIt[k] | 0) + 1; } // 플레이 기록용: 이 판에서 쓴 아이템
     try { const r = H.save(); if (r && r.catch) r.catch(e => console.error("퍼즐 아이템 저장 실패", e)); } catch (e) { console.error("퍼즐 아이템 저장 실패", e); }
     return true;
   }
@@ -409,6 +410,7 @@
     P.busy = true; sel = null; hint = null; P.hint = null; ranked = null; msg("");
     try {
       const ph = PZ.step(G, [a[0], a[1], b[0], b[1]]);
+      if (ph) G.nSw = (G.nSw | 0) + 1; // 플레이 기록용: 쓴 이동 수
       if (!ph) {
         const A = at(a[0], a[1]), B = at(b[0], b[1]);
         const fixed = !A || !B || A.chain || B.chain || dBox[a[0]][a[1]] || dBox[b[0]][b[1]] || dIce[a[0]][a[1]] || dIce[b[0]][b[1]]; // 얼음 속 펫은 꿈쩍만
@@ -495,7 +497,7 @@
     $("ovc").innerHTML += `<div class="btns"><button class="btn g" id="pzStay">계속하기</button><button class="btn" id="pzLeave">나가기</button></div>`;
     $("ov").style.display = "flex";
     $("pzStay").onclick = () => { $("ov").style.display = "none"; lastAct = performance.now(); };
-    $("pzLeave").onclick = () => { $("ov").style.display = "none"; ended = true; go(); };
+    $("pzLeave").onclick = () => { $("ov").style.display = "none"; ended = true; try { if (P.onQuit) P.onQuit(G); } catch (e) { (window.__errs = window.__errs || []).push("onQuit: " + e.message); } go(); };
   }
   /* 주로월드(index.html)가 뒤로가기 때 묻는다: 하트를 쓴 판이 아직 안 끝났으면(결과 처리 전 포함) 바로 닫지 않는다.
      이기는 수의 연출 중에는 G.over가 벌써 "win"이지만 저장(onEnd)은 연출 뒤라서, 그때 닫으면 깬 기록이 사라진다 */
@@ -689,7 +691,8 @@
     wake();
     const sd = seed == null || isNaN(seed) ? (Math.random() * 2 ** 32) >>> 0 : seed >>> 0;
     G = PZ.newGame(def, sd);
-    G.seed = sd;
+    G.seed = sd; G.t0 = Date.now(); G.nSw = 0; G.nIt = {};
+    G.g0 = def.goals.map(g => PZ.goalLeft(G, g)); // 처음 목표 양 (실패한 판의 달성 % 기록용)
     P.mode = null; P.busy = false; P.cur = null; P.stage = null; stuck = false; ended = false; lastCheer = 1; leaveAsk = false; leaveGo = null;
     const placed = [];
     (boosters || []).forEach(b => { const k = BOOST[b]; if (k) { const p = PZ.useBooster(G, k); if (p) placed.push(p); } });

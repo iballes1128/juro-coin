@@ -14,7 +14,8 @@
      - 닫기(✕)와 뒤로가기로 닫힘
      - 친구 칩: pz.top이 있는 다른 계정이 지도에 보임
      - 두 기기(같은 계정)에서 다른 스테이지를 깨고 저장 → 둘 다 남고 보석 합산
-     - 관리자 "⚙️ 숫자 바로 바꾸기" PZ_REW~gem=7 → 다음 처음 깨기 보석 7 */
+     - 관리자 "⚙️ 숫자 바로 바꾸기" PZ_REW~gem=7 → 다음 처음 깨기 보석 7
+     - 플레이 기록: pz.lg(스테이지별 합계), pz.hs(최근 판) 저장 */
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
@@ -337,6 +338,18 @@ const pzOf = id => dbGet(`players/${id}/pz`);
     ok(!!z5, "back during the winning move: the clear is saved (pz.st/5)", z5 && z5.st);
     ok(await until(() => frW.evaluate(() => /스테이지 5 성공/.test(document.getElementById("ovc").innerText) && document.getElementById("ov").style.display === "flex"), 5000), "the win popup is shown (no leave confirm over it)");
     ok(await frW.evaluate(() => !document.getElementById("pzLeave")), "no leave confirm after the game ended");
+    /* 10-1. 플레이 기록 (pz.lg / pz.hs): 5단계는 나감(q) 한 번, 성공(w) 한 번. 여기에 실패(f) 한 판을 더한다 */
+    await frW.evaluate(() => { document.getElementById("ov").style.display = "none"; });
+    await startStage(frW, 6);
+    await frW.evaluate(() => { const G = Play.G; G.nSw = 7; Play.onEnd("lose", 0, G); });
+    const zl = await until(async () => { const z = await pzOf(id); return z && z.lg && z.lg[6] && z.lg[6].f === 1 && z.lg[5] && z.lg[5].w === 1 && z; }, 15000);
+    const L5 = zl && zl.lg[5], L6 = zl && zl.lg[6];
+    ok(L5 && L5.n === 2 && L5.q === 1 && L5.w === 1 && L5.fw === 2 && L5.mv >= 1 && L5.ms > 0, "play log stage 5: 2 tries (quit, then win on the 2nd), moves and time counted", L5);
+    ok(L6 && L6.n === 1 && L6.f === 1 && !L6.w && L6.mv === 7, "play log stage 6: 1 try, failed, 7 moves", L6);
+    const hs = zl ? Object.keys(zl.hs || {}).sort((x, y) => x - y).map(k => zl.hs[k]) : [];
+    const h5 = hs.filter(e => e.s === 5).map(e => e.r).join(""), h6 = hs.find(e => e.s === 6);
+    ok(h5 === "qw" && h6 && h6.r === "f" && h6.pr >= 0 && h6.pr <= 100, "recent tries (pz.hs): stage 5 q then w, stage 6 f with goal %", { h5, h6 });
+    ok(zl && zl.lg[1] && zl.lg[1].n === 1 && zl.lg[1].w === 1 && zl.lg[3] && zl.lg[3].w === 1, "play log kept for stages played on both devices (1 on A, 3 on B)", zl && { 1: zl.lg[1], 3: zl.lg[3] });
     const ferrW = await frW.evaluate(() => window.__errs || []);
     ferrB.push(...ferrW);
 
