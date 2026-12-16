@@ -183,6 +183,11 @@ const pzOf = id => dbGet(`players/${id}/pz`);
     const chip = await fr.evaluate(() => [...document.querySelectorAll('.fr[data-k="14"]')].map(e => e.textContent));
     ok(chip.some(t => /퍼즐친구/.test(t)), "friend chip from real players data at stage 14", chip);
     ok(await fr.evaluate(() => ![...document.querySelectorAll(".fr")].some(e => /퍼즐러/.test(e.textContent))), "my own name is not a friend chip");
+    // 🏆 순위: 실제 players 데이터에서 친구(14단계)와 나를 보여 준다
+    await fr.click("#rankB");
+    const rk = await fr.evaluate(() => [...document.querySelectorAll("#rkl .rk")].map(e => ({ t: e.textContent, mine: e.classList.contains("mine") })));
+    ok(rk.some(x => /퍼즐친구/.test(x.t) && /14단계/.test(x.t)) && rk.filter(x => x.mine).length === 1 && rk.some(x => x.mine && /퍼즐러/.test(x.t)), "ranking from real players data shows friend at 14단계 and me", rk);
+    await fr.evaluate(() => { document.getElementById("ov").style.display = "none"; });
     await pa.screenshot({ path: SHOT + "/map-in-juro.png" });
     await fr.evaluate(() => PZMap.scrollTo(14)); await sleep(300);
     await pa.screenshot({ path: SHOT + "/map-friend-chip.png" });

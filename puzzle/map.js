@@ -33,7 +33,7 @@
   const FR_COL = ["#ff7a9a", "#ffb84d", "#5fcf6a", "#3fb6d9", "#a46bff", "#ff9ad5", "#4cc3ff", "#e8c25a"];
 
   let H = null, STAGES = [], lib = null;
-  let bgCache = {}, bgW = 0;    // "지역,폭" -> 배경 캔버스 (지금 폭 bgW 것만 남긴다)
+  let bgScratch = null, bgCache = {}, bgW = 0;    // "지역,폭" -> 배경 캔버스 (지금 폭 bgW 것만 남긴다)
   const done = new WeakSet();   // 이미 처리한 성공 판(G)
   const lastR = new WeakMap();  // G -> 그때 받은 보상
   let waitEl = null;            // 시작 창의 "남은 시간" 칸 (1초마다 바꾼다)
@@ -131,13 +131,21 @@
     const key = ci + "," + w;
     if (w !== bgW) { bgCache = {}; bgW = w; } // 폭이 바뀌면 옛 배경은 버린다
     if (bgCache[key]) return bgCache[key];
-    const ch = CHAPTERS[ci % CHAPTERS.length], cvs = document.createElement("canvas"), dp = Math.min(2, window.devicePixelRatio || 1);
-    cvs.width = w * dp; cvs.height = CH_H * dp; cvs.style.cssText = `width:${w}px;height:${CH_H}px;position:absolute;left:0;top:0`;
-    const g = cvs.getContext("2d"); g.scale(dp, dp);
+    /* 큰 캔버스를 지역마다 들고 있으면(200단계 = 10장, 약 130MB) 아이폰이 캔버스 메모리 한도에 걸린다.
+       캔버스 한 장에 그려 JPEG 그림으로 바꾸고, 캔버스는 다시 쓴다 */
+    const ch = CHAPTERS[ci % CHAPTERS.length], dp = Math.min(2, window.devicePixelRatio || 1);
+    const cvs = bgScratch || (bgScratch = document.createElement("canvas"));
+    cvs.width = w * dp; cvs.height = CH_H * dp;
+    const g = cvs.getContext("2d"); g.setTransform(dp, 0, 0, dp, 0, 0);
     decorate(g, w, ch, ci);
     if (ci < nch() - 1) { const nx = CHAPTERS[(ci + 1) % CHAPTERS.length].sky[1], fg = g.createLinearGradient(0, 0, 0, 110); fg.addColorStop(0, nx); fg.addColorStop(1, nx + "00"); g.fillStyle = fg; g.fillRect(0, 0, w, 110); }
     drawRoad(g, w, ci, Math.min(PER, total() - ci * PER));
-    return bgCache[key] = cvs;
+    const img = new Image();
+    img.className = "bgi"; img.alt = ""; img.decoding = "async";
+    img.style.cssText = `width:${w}px;height:${CH_H}px;position:absolute;left:0;top:0;pointer-events:none`;
+    try { img.src = cvs.toDataURL("image/jpeg", 0.86); } catch (e) { console.error(e); }
+    cvs.width = cvs.height = 1; // 그린 뒤 캔버스 메모리는 돌려준다
+    return bgCache[key] = img;
   }
   /* 펫 그림 160x160 (블록 펫 6종은 PZA 것을 그대로) */
   const petSprCache = {};
