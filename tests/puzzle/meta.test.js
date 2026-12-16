@@ -1,11 +1,11 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const PZM = require("../../puzzle/meta.js");
-const REW = {gem:3, star:2,
+const REW = {gem:3, gem10:5, star:1,
   first:{hammer:0,plus5:0,heart:0},
-  every5:{bh:1, jw:"fdn", jn:3},
-  boss1:{gem:10, bb:1, plus5:1, jw:"hatch1", jn:2},
-  boss2:{gem:30, br:1, hammer:2, jw:"egg2", jn:1}};
+  every5:{bh:1},
+  boss1:{bb:1, plus5:1},
+  boss2:{br:1, hammer:2}};
 const H = 300000;
 
 test("hearts cap at 30 and use server time", () => {
@@ -29,32 +29,32 @@ test("hearts cap at 30 and use server time", () => {
   assert.strictEqual(PZM.hearts(p3, now).n, 30);
 });
 
-test("reward only for new stars", () => {
-  const a = PZM.rewardFor(3, 0, 2, REW);
-  assert.strictEqual(a.gem, 3 + 2 * 2);
-  const b = PZM.rewardFor(3, 2, 2, REW);
-  assert.deepStrictEqual(b, {gem:0, it:{}, jw:[]});
+test("reward: first clear 3 gems whatever the stars, then 1 per new star, nothing at 3 stars", () => {
+  for (const st of [1, 2, 3]) assert.strictEqual(PZM.rewardFor(3, 0, st, REW).gem, 3);
+  assert.deepStrictEqual(PZM.rewardFor(3, 2, 2, REW), {gem:0, it:{}, jw:[]});
   const c = PZM.rewardFor(3, 2, 3, REW);
-  assert.strictEqual(c.gem, 2);
+  assert.strictEqual(c.gem, 1);
   assert.deepStrictEqual(c.it, {});
+  assert.strictEqual(PZM.rewardFor(3, 1, 3, REW).gem, 2);
+  assert.deepStrictEqual(PZM.rewardFor(3, 3, 3, REW), {gem:0, it:{}, jw:[]});
 });
 
-test("every5, boss1, boss2 on first clear only", () => {
+test("every5, boss1, boss2 give puzzle items only; multiples of 10 give 5 gems", () => {
   const e = PZM.rewardFor(5, 0, 1, REW);
+  assert.strictEqual(e.gem, 3);
   assert.strictEqual(e.it.bh, 1);
-  assert.deepStrictEqual(e.jw, [["fdn", 3]]);
+  assert.deepStrictEqual(e.jw, []);
   const b1 = PZM.rewardFor(10, 0, 3, REW);
-  assert.strictEqual(b1.gem, 3 + 6 + 10);
+  assert.strictEqual(b1.gem, 5);
   assert.strictEqual(b1.it.bb, 1); assert.strictEqual(b1.it.plus5, 1); assert.strictEqual(b1.it.bh, 1);
-  assert.deepStrictEqual(b1.jw, [["fdn", 3], ["hatch1", 2]]);
+  assert.deepStrictEqual(b1.jw, []);
   const b2 = PZM.rewardFor(20, 0, 3, REW);
-  assert.strictEqual(b2.gem, 3 + 6 + 30);
+  assert.strictEqual(b2.gem, 5);
   assert.strictEqual(b2.it.br, 1); assert.strictEqual(b2.it.hammer, 2);
-  assert.ok(b2.jw.some(x => x[0] === "egg2" && x[1] === 1));
+  assert.deepStrictEqual(b2.jw, []);
   assert.strictEqual(PZM.bossOf(10), 1); assert.strictEqual(PZM.bossOf(40), 2);
   assert.strictEqual(PZM.bossOf(7), 0); assert.strictEqual(PZM.bossOf(30), 1);
-  const r = PZM.rewardFor(20, 2, 3, REW);
-  assert.deepStrictEqual(r, {gem:2, it:{}, jw:[]});
+  assert.deepStrictEqual(PZM.rewardFor(20, 2, 3, REW), {gem:1, it:{}, jw:[]});
 });
 
 test("applyClear updates me.pz and grants once", () => {
@@ -63,10 +63,10 @@ test("applyClear updates me.pz and grants once", () => {
   const r = PZM.applyClear(me, 10, 2, REW, (m, k, n) => got.push([k, n]));
   assert.strictEqual(me.pz.st[10], 2); assert.strictEqual(me.pz.top, 10);
   assert.strictEqual(me.pz.gem, r.gem); assert.strictEqual(me.pz.it.bb, 1);
-  assert.deepStrictEqual(got, [["fdn", 3], ["hatch1", 2]]);
+  assert.deepStrictEqual(got, []);
   const g0 = me.pz.gem;
   PZM.applyClear(me, 10, 2, REW, (m, k, n) => got.push([k, n]));
-  assert.strictEqual(me.pz.gem, g0); assert.strictEqual(got.length, 2);
+  assert.strictEqual(me.pz.gem, g0); assert.strictEqual(got.length, 0);
   PZM.applyClear(me, 4, 1, REW, () => {});
   assert.strictEqual(me.pz.top, 10);
 });

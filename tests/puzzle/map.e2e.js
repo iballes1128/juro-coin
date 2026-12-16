@@ -191,11 +191,11 @@ function petLibSrc() {
     ok(await P(() => me.pz.st && me.pz.st[1]) === 3, "parent.me.pz.st[1] === 3");
     const gem1 = await P(() => me.pz.gem | 0);
     ok(gem1 > gem0, "pz.gem increased", [gem0, gem1]);
-    ok(gem1 - gem0 === 3 + 3 * 2, "gem gained = gem + 3 stars × star", gem1 - gem0);
+    ok(gem1 - gem0 === 3, "first clear gives 3 gems (stars do not add on first clear)", gem1 - gem0);
     ok(await P(() => saves) === s0 + 1, "save called exactly once on win");
     ok(await P(() => me.pz.top) === 1, "pz.top = 1");
     const wt = await ovText(fr);
-    ok(/⭐⭐⭐/.test(wt) && /보석/.test(wt) && /9/.test(wt), "win popup shows stars and gems", wt);
+    ok(/⭐⭐⭐/.test(wt) && /보석/.test(wt) && /3/.test(wt), "win popup shows stars and gems", wt);
     ok(await fr.evaluate(() => document.querySelectorAll("#ovc .st .on").length) === 3, "win popup lights 3 stars");
     ok(await fr.evaluate(() => !!document.getElementById("pzMap") && !!document.getElementById("pzNext")), "win popup has [지도] and [다음 ▶]");
     await sleep(800); // 별 나오는 연출
@@ -216,7 +216,7 @@ function petLibSrc() {
     ok(await fr.evaluate(() => document.getElementById("map").classList.contains("on")), "map shown behind the next popup");
     ok(await fr.evaluate(() => document.querySelector('.node[data-k="1"]').classList.contains("done") && /⭐⭐⭐/.test(document.querySelector('.node[data-k="1"]').textContent)), "node 1 shows done with 3 stars");
     ok(await fr.evaluate(() => document.querySelector('.node[data-k="2"]').classList.contains("cur")), "node 2 is now current");
-    ok(/💎\s*9/.test(await fr.textContent("#gemP")), "gem bar shows 9", await fr.textContent("#gemP"));
+    ok(/💎\s*3/.test(await fr.textContent("#gemP")), "gem bar shows 3", await fr.textContent("#gemP"));
 
     /* 두 번째 시작은 다른 seed */
     await fr.click("#pzGo");
@@ -273,12 +273,12 @@ function petLibSrc() {
     const w5 = await ovText(fr);
     await sleep(800);
     await page.screenshot({ path: SHOT + "/win-popup-stage5.png" });
-    ok(/줄 폭탄/.test(w5) && /일반 먹이/.test(w5) && /3/.test(w5), "stage 5 reward lists puzzle item and 주로월드 item names", w5);
-    ok(JSON.stringify(await P(() => grants)) === JSON.stringify([["fdn", 3]]), "주로월드 item granted through PZH.grant", await P(() => grants));
+    ok(/줄 폭탄/.test(w5) && !/주로월드/.test(w5), "stage 5 reward lists the puzzle item only (no 주로월드 items)", w5);
+    ok(JSON.stringify(await P(() => grants)) === "[]", "no 주로월드 item granted", await P(() => grants));
     ok(await P(() => saves) === s0 + 1, "save once for stage 5 win");
     await fr.evaluate(() => Play.onEnd("win", 1, { def: PZ_STAGES[9], score: 1 }));
     const w10 = await ovText(fr);
-    ok(/큰 폭탄/.test(w10) && /이동 \+5/.test(w10) && /일반가속권/.test(w10), "boss1 reward names shown", w10);
+    ok(/큰 폭탄/.test(w10) && /이동 \+5/.test(w10) && /보석\s*5/.test(w10) && !/주로월드/.test(w10), "stage 10: 5 gems and puzzle items only", w10);
     await closeOv(fr);
 
     /* ===== 3지역 지도 (top 45) ===== */

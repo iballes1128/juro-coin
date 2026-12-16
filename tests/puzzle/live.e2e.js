@@ -14,7 +14,7 @@
      - 닫기(✕)와 뒤로가기로 닫힘
      - 친구 칩: pz.top이 있는 다른 계정이 지도에 보임
      - 두 기기(같은 계정)에서 다른 스테이지를 깨고 저장 → 둘 다 남고 보석 합산
-     - 관리자 "⚙️ 숫자 바로 바꾸기" PZ_REW~gem=7 → 다음 성공 보석 7 (+ 별 보석) */
+     - 관리자 "⚙️ 숫자 바로 바꾸기" PZ_REW~gem=7 → 다음 처음 깨기 보석 7 */
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
@@ -195,7 +195,7 @@ const pzOf = id => dbGet(`players/${id}/pz`);
     await winStage(fr, 3);
     const z1 = await until(async () => { const z = await pzOf(id); return z && z.st && z.st[1] === 3 && z; });
     ok(z1 && z1.st[1] === 3, "DB players/<id>/pz/st/1 === 3", z1);
-    ok(z1 && z1.top === 1 && z1.gem === 9, "DB pz.top 1, pz.gem 9 (3 + 3x2)", z1 && { top: z1.top, gem: z1.gem });
+    ok(z1 && z1.top === 1 && z1.gem === 3, "DB pz.top 1, pz.gem 3 (first clear)", z1 && { top: z1.top, gem: z1.gem });
     await sleep(500);
     ok(/스테이지 1 성공/.test(await fr.textContent("#ovc")), "win popup shown");
     await fr.evaluate(() => document.getElementById("ov").style.display = "none");
@@ -226,7 +226,7 @@ const pzOf = id => dbGet(`players/${id}/pz`);
     await startStage(fr, 2);
     await winStage(fr, 1);
     const z2 = await until(async () => { const z = await pzOf(id); return z && z.st && z.st[2] === 1 && z; });
-    ok(z2 && z2.top === 2 && z2.gem === 14, "stage 2 with 1 star: top 2, gem 14", z2 && { st: z2.st, top: z2.top, gem: z2.gem });
+    ok(z2 && z2.top === 2 && z2.gem === 6, "stage 2 with 1 star: top 2, gem 6", z2 && { st: z2.st, top: z2.top, gem: z2.gem });
 
     /* 7. 두 기기 (같은 계정): B가 접속해 A를 끊는다. A는 끊긴 소식을 받기 전에 저장하는 경우를 흉내 낸다 */
     const B = await login(browser, "퍼즐러", "246810");
@@ -243,19 +243,19 @@ const pzOf = id => dbGet(`players/${id}/pz`);
     fr = await openPuzzle(pa);
     const frB = await openPuzzle(B.p);
     ok((await frB.textContent("#hN")).trim() === "28", "device B sees the saved hearts (28)", await frB.textContent("#hN"));
-    /* B: 스테이지 2 별 1 → 3 (+4 보석) */
+    /* B: 스테이지 2 별 1 → 3 (+2 보석) */
     await startStage(frB, 2);
     await winStage(frB, 3);
     await until(async () => { const z = await pzOf(id); return z && z.st && z.st[2] === 3; });
-    /* A (예전 상태): 스테이지 3 처음 깨기 (+9 보석) */
+    /* A (예전 상태): 스테이지 3 처음 깨기 (+3 보석) */
     ok(await pa.evaluate(() => window.__noReload === 1), "device A was not reloaded");
     await startStage(fr, 3);
     await winStage(fr, 3);
     const z3 = await until(async () => { const z = await pzOf(id); return z && z.st && z.st[2] === 3 && z.st[3] === 3 && z; }, 15000);
     ok(z3 && z3.st[1] === 3 && z3.st[2] === 3 && z3.st[3] === 3, "two devices: both stage results kept (st 1,2,3 = 3★)", z3 && z3.st);
     ok(z3 && z3.top === 3, "two devices: top is the larger (3)", z3 && z3.top);
-    ok(z3 && z3.gem === 14 + 4 + 9, "two devices: gems added (14 + 4 + 9 = 27)", z3 && z3.gem);
-    ok(await until(() => pa.evaluate(() => me.pz && me.pz.st && me.pz.st[2] === 3 && me.pz.gem === 27), 5000), "device A ends with the merged state too (both results, 27 gems)");
+    ok(z3 && z3.gem === 6 + 2 + 3, "two devices: gems added (6 + 2 + 3 = 11)", z3 && z3.gem);
+    ok(await until(() => pa.evaluate(() => me.pz && me.pz.st && me.pz.st[2] === 3 && me.pz.gem === 11), 5000), "device A ends with the merged state too (both results, 11 gems)");
 
     /* 8. 관리자: ⚙️ 숫자 바로 바꾸기 PZ_REW~gem = 7 */
     const ctxC = await newCtx(browser);
@@ -277,8 +277,8 @@ const pzOf = id => dbGet(`players/${id}/pz`);
     await winStage(frB, 1);
     const z4 = await until(async () => { const z = await pzOf(id); return z && z.st && z.st[4] === 1 && z; });
     const gain = z4 ? z4.gem - g0 : null;
-    ok(gain === 7 + 1 * star, `next success gives the new base gem 7 (+ 1 star x ${star})`, { g0, gem: z4 && z4.gem, gain });
-    ok(/보석\s*<b>9<\/b>/.test(await frB.evaluate(() => document.getElementById("ovc").innerHTML)), "win popup shows 💎 9", await frB.textContent("#ovc"));
+    ok(gain === 7, `next first clear gives the new base gem 7 (star ${star} only for later improvements)`, { g0, gem: z4 && z4.gem, gain });
+    ok(/보석\s*<b>7<\/b>/.test(await frB.evaluate(() => document.getElementById("ovc").innerHTML)), "win popup shows 💎 7", await frB.textContent("#ovc"));
     await B.p.screenshot({ path: SHOT + "/tuned-win.png" });
     /* 원래대로 */
     await pc.evaluate(() => { const S = document.getElementById("tnKey"); S.value = "PZ_REW~gem"; document.getElementById("tnDel").click(); });

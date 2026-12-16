@@ -13,7 +13,7 @@ const MY_ID = "me1";
 /* 나(me1)도 players 안에 있다: 지도는 나를 빼야 한다 */
 const players = { me1: { name: "시험", pz: { top: 50 } }, f1: { name: "친구", pz: { top: 13 } }, f2: { name: "달님", pz: { top: 0 } }, f3: { name: "기록없음" } };
 /* index.html 의 PZ_REW 와 같은 값 */
-const PZ_REW = { gem: 3, star: 2, first: { hammer: 0, plus5: 0, heart: 0 }, every5: { bh: 1, jw: "fdn", jn: 3 }, boss1: { gem: 10, bb: 1, plus5: 1, jw: "hatch1", jn: 2 }, boss2: { gem: 30, br: 1, hammer: 2, jw: "egg2", jn: 1 } };
+const PZ_REW = { gem: 3, gem10: 5, star: 1, first: { hammer: 0, plus5: 0, heart: 0 }, every5: { bh: 1 }, boss1: { bb: 1, plus5: 1 }, boss2: { br: 1, hammer: 2 } };
 function stubLib() {
   const COL = { phx: "#ff7a3d", qdragon: "#3fb6d9", treant: "#5fcf6a", kraken: "#a46bff", sundeer: "#ffd23d", uni: "#ff9ad5" };
   return { draw(c, k) { c.fillStyle = COL[k] || "#888"; c.beginPath(); c.arc(0, -10, 10, 0, 7); c.fill(); }, egg() {} };

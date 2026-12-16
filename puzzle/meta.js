@@ -36,22 +36,24 @@
     if (B.jw && (+B.jn || 0) > 0) out.jw.push([B.jw, +B.jn]);
   }
   /* 처음 깰 때(prev 0): first + every5(5의 배수) + 보스 묶음 + 별 × star. 다시 깰 때는 별 차이만큼만 */
+  /* 보상: 처음 깨면 보석 gem개(10의 배수는 gem10개)와 아이템 묶음.
+     다시 깨서 별이 늘면 늘어난 별 하나당 보석 star개. 별 3개를 다 받은 판은 더 없음 */
   function rewardFor(id, prevStars, newStars, REW) {
     const out = { gem: 0, it: {}, jw: [] };
-    prevStars = prevStars | 0; newStars = newStars | 0;
+    prevStars = Math.min(3, prevStars | 0); newStars = Math.min(3, newStars | 0);
     const d = Math.max(0, newStars - prevStars);
     if (d === 0) return out;
-    out.gem += d * (+REW.star || 0);
     if (prevStars === 0) {
-      out.gem += +REW.gem || 0;
+      out.gem += id % 10 === 0 && REW.gem10 != null ? +REW.gem10 || 0 : +REW.gem || 0;
       addBundle(out, REW.first);
       if (id % 5 === 0) addBundle(out, REW.every5);
       const b = bossOf(id);
       if (b === 1) addBundle(out, REW.boss1);
       if (b === 2) addBundle(out, REW.boss2);
-    }
+    } else out.gem += d * (+REW.star || 0);
     return out;
   }
+
   function applyClear(me, id, stars, REW, grantFn) {
     const pz = me.pz = me.pz || {};
     pz.st = pz.st || {}; pz.it = pz.it || {};
