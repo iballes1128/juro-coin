@@ -243,7 +243,7 @@ const pzOf = id => dbGet(`players/${id}/pz`);
     fr = await openPuzzle(pa);
     const frB = await openPuzzle(B.p);
     ok((await frB.textContent("#hN")).trim() === "28", "device B sees the saved hearts (28)", await frB.textContent("#hN"));
-    /* B: 스테이지 2 별 1 → 3 (+2 보석) */
+    /* B: 스테이지 2 별 1 → 3 (보석 없음) */
     await startStage(frB, 2);
     await winStage(frB, 3);
     await until(async () => { const z = await pzOf(id); return z && z.st && z.st[2] === 3; });
@@ -254,8 +254,8 @@ const pzOf = id => dbGet(`players/${id}/pz`);
     const z3 = await until(async () => { const z = await pzOf(id); return z && z.st && z.st[2] === 3 && z.st[3] === 3 && z; }, 15000);
     ok(z3 && z3.st[1] === 3 && z3.st[2] === 3 && z3.st[3] === 3, "two devices: both stage results kept (st 1,2,3 = 3★)", z3 && z3.st);
     ok(z3 && z3.top === 3, "two devices: top is the larger (3)", z3 && z3.top);
-    ok(z3 && z3.gem === 6 + 2 + 3, "two devices: gems added (6 + 2 + 3 = 11)", z3 && z3.gem);
-    ok(await until(() => pa.evaluate(() => me.pz && me.pz.st && me.pz.st[2] === 3 && me.pz.gem === 11), 5000), "device A ends with the merged state too (both results, 11 gems)");
+    ok(z3 && z3.gem === 6 + 0 + 3, "two devices: gems added (6 + 0 + 3 = 9)", z3 && z3.gem);
+    ok(await until(() => pa.evaluate(() => me.pz && me.pz.st && me.pz.st[2] === 3 && me.pz.gem === 9), 5000), "device A ends with the merged state too (both results, 9 gems)");
 
     /* 8. 관리자: ⚙️ 숫자 바로 바꾸기 PZ_REW~gem = 7 */
     const ctxC = await newCtx(browser);
@@ -277,7 +277,7 @@ const pzOf = id => dbGet(`players/${id}/pz`);
     await winStage(frB, 1);
     const z4 = await until(async () => { const z = await pzOf(id); return z && z.st && z.st[4] === 1 && z; });
     const gain = z4 ? z4.gem - g0 : null;
-    ok(gain === 7, `next first clear gives the new base gem 7 (star ${star} only for later improvements)`, { g0, gem: z4 && z4.gem, gain });
+    ok(gain === 7, `next first clear gives the new base gem 7 (star ${star})`, { g0, gem: z4 && z4.gem, gain });
     ok(/보석\s*<b>7<\/b>/.test(await frB.evaluate(() => document.getElementById("ovc").innerHTML)), "win popup shows 💎 7", await frB.textContent("#ovc"));
     await B.p.screenshot({ path: SHOT + "/tuned-win.png" });
     /* 원래대로 */

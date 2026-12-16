@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const PZM = require("../../puzzle/meta.js");
-const REW = {gem:3, gem10:5, star:1,
+const REW = {gem:3, gem10:5, star:0,
   first:{hammer:0,plus5:0,heart:0},
   every5:{bh:1},
   boss1:{bb:1, plus5:1},
@@ -29,13 +29,12 @@ test("hearts cap at 30 and use server time", () => {
   assert.strictEqual(PZM.hearts(p3, now).n, 30);
 });
 
-test("reward: first clear 3 gems whatever the stars, then 1 per new star, nothing at 3 stars", () => {
+test("reward: gems only on the first clear (3), nothing when cleared again", () => {
   for (const st of [1, 2, 3]) assert.strictEqual(PZM.rewardFor(3, 0, st, REW).gem, 3);
   assert.deepStrictEqual(PZM.rewardFor(3, 2, 2, REW), {gem:0, it:{}, jw:[]});
-  const c = PZM.rewardFor(3, 2, 3, REW);
-  assert.strictEqual(c.gem, 1);
-  assert.deepStrictEqual(c.it, {});
-  assert.strictEqual(PZM.rewardFor(3, 1, 3, REW).gem, 2);
+  assert.deepStrictEqual(PZM.rewardFor(3, 2, 3, REW), {gem:0, it:{}, jw:[]});
+  assert.deepStrictEqual(PZM.rewardFor(3, 1, 3, REW), {gem:0, it:{}, jw:[]});
+  assert.strictEqual(PZM.rewardFor(3, 1, 3, {gem:3, star:1}).gem, 2, "star knob still works if an admin sets it");
   assert.deepStrictEqual(PZM.rewardFor(3, 3, 3, REW), {gem:0, it:{}, jw:[]});
 });
 
@@ -54,7 +53,7 @@ test("every5, boss1, boss2 give puzzle items only; multiples of 10 give 5 gems",
   assert.deepStrictEqual(b2.jw, []);
   assert.strictEqual(PZM.bossOf(10), 1); assert.strictEqual(PZM.bossOf(40), 2);
   assert.strictEqual(PZM.bossOf(7), 0); assert.strictEqual(PZM.bossOf(30), 1);
-  assert.deepStrictEqual(PZM.rewardFor(20, 2, 3, REW), {gem:1, it:{}, jw:[]});
+  assert.deepStrictEqual(PZM.rewardFor(20, 2, 3, REW), {gem:0, it:{}, jw:[]});
 });
 
 test("applyClear updates me.pz and grants once", () => {

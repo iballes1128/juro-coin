@@ -4828,7 +4828,7 @@ let updT=null;function showUpdate(msg){const M=$("updMod");if(M.style.display===
   try{document.activeElement&&document.activeElement.blur();}catch(e){}const tick=()=>{$("updCnt").textContent="새로고침해야 계속할 수 있어요 · "+n+"초 뒤 자동 새로고침";if(n--<=0){hardReload();return;}updT=setTimeout(tick,1000);};tick();}
 
 /* 🧩 펫 퍼즐 보상 기본값 (숫자만 관리자 "숫자 바로 바꾸기"로 바꿈. jw 는 코드에서 바꿈. jn 은 개수) */
-const PZ_REW={gem:3,gem10:5,star:1,first:{hammer:0,plus5:0,heart:0},every5:{bh:1},boss1:{bb:1,plus5:1},boss2:{br:1,hammer:2}};
+const PZ_REW={gem:3,gem10:5,star:0,first:{hammer:0,plus5:0,heart:0},every5:{bh:1},boss1:{bb:1,plus5:1},boss2:{br:1,hammer:2}};
 /* ⚙️ 숫자 바로 바꾸기: 관리자가 market/tune 에 {"ENH_LIM~sn":30} 처럼 넣으면 모두의 화면에 새로고침 없이 바로 적용. 지우면 원래 값으로 */
 const TUNE_ROOTS=["ENH_ITEMS","ENH_LIM","GEAR","AWK_COST","BANK_P","AUTO_FREE_N","LN_MAX","OF_RENT","BANK_MIN","PZ_REW"],tuneDef={};let tuneCur={};
 function tuneOk(k){return /^[A-Z_]+(~[A-Za-z0-9_]+)*$/.test(k)&&TUNE_ROOTS.includes(k.split("~")[0]);}
