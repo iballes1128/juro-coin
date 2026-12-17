@@ -283,7 +283,7 @@
     const cr = (VB.H - 1) / 2, cc = (VB.W - 1) / 2;
     const L = ph.map.map(m => [spr.get(m.id), m]).filter(x => x[0] && !x[0].die);
     P.stage = "gather";
-    L.forEach(([S]) => { S.spin = 1; S.vy = 0; S.q = [{ r: S.r + (cr - S.r) * .6, c: S.c + (cc - S.c) * .6, via: 0, st: 0 }]; });
+    L.forEach(([S]) => { S.spin = 1; S.vy = 0; S.minY = -9; S.q = [{ r: S.r + (cr - S.r) * .6, c: S.c + (cc - S.c) * .6, via: 0, st: 0 }]; });
     await wait(420);
     P.stage = "spread";
     L.forEach(([S, m]) => { S.q = []; S.vy = 0; S.t = m.t; S.sp = m.sp || 0; goTo(S, m.to[0], m.to[1]); });
@@ -392,6 +392,7 @@
       const S = spr.get(T.id);
       if (!S || S.die) { out.push("missing " + T.id + " @" + r + "," + c); continue; }
       seen.add(T.id);
+      if (S.minY > r + .01 || S.a < .99) out.push("hidden " + T.id + " @" + r + "," + c);
       if (S.r !== r || S.c !== c) out.push("pos " + T.id + " " + S.r + "," + S.c + " vs " + r + "," + c);
       if (S.t !== T.t || (S.sp || 0) !== (T.sp || 0)) out.push("type " + T.id + " " + S.t + S.sp + " vs " + T.t + T.sp);
       if (!!S.chain !== !!T.chain) out.push("chain " + T.id);
@@ -399,7 +400,7 @@
     alive().forEach(S => { if (!seen.has(S.id)) out.push("extra " + S.id + " @" + S.r + "," + S.c); });
     return out;
   };
-  P.sprites = () => alive().map(S => ({ id: S.id, t: S.t, sp: S.sp, r: S.r, c: S.c, x: S.x, y: S.y, hl: S.hl, die: S.die, chain: S.chain }));
+  P.sprites = () => alive().map(S => ({ id: S.id, t: S.t, sp: S.sp, r: S.r, c: S.c, x: S.x, y: S.y, hl: S.hl, die: S.die, chain: S.chain, minY: S.minY }));
   P.sync = function () { rebuild(false); syncD(); ui(); };
   P.cellXY = (r, c) => ({ x: cxp(c), y: cyp(r) });
   /* 마지막 입력이 ms 뒤(음수면 그만큼 전)였던 것으로 둔다 (e2e: 힌트 시계 앞당기기) */
@@ -548,7 +549,8 @@
   function step(S, k) {
     const seg = S.q[0];
     if (S.die) { if (S.slow) { S.a -= .035 * k; S.s = Math.max(.4, S.s - .012 * k); } else { S.a -= .14 * k; S.s += .05 * k; } return; }
-    S.s += (1 - S.s) * Math.min(1, .15 * k);
+    // 통로로 빨려 들어가는 중에는 크기를 되돌리지 않는다 (되돌리면 크기가 0.2에 끝없이 다가가기만 해서, 펫이 출구로 못 나오고 아래로 계속 빠졌다)
+    if (!(seg && seg.via === "portal" && seg.st === 0)) S.s += (1 - S.s) * Math.min(1, .15 * k);
     if (!seg) { S.x += (S.c - S.x) * Math.min(1, .3 * k); S.y += (S.r - S.y) * Math.min(1, .3 * k); if (Math.abs(S.c - S.x) < .01) S.x = S.c; if (Math.abs(S.r - S.y) < .01) S.y = S.r; return; }
     if (seg.via === "portal" && seg.st === 0) {
       // 입구로 빨려 들어감 -> 출구 위에서 나옴
@@ -559,7 +561,7 @@
     S.x += (seg.c - S.x) * Math.min(1, .3 * k); if (Math.abs(seg.c - S.x) < .01) S.x = seg.c;
     if (S.y < seg.r) { S.vy += .025 * k; S.y = Math.min(seg.r, S.y + S.vy * k); }
     else { S.y += (seg.r - S.y) * Math.min(1, .3 * k); if (Math.abs(seg.r - S.y) < .01) S.y = seg.r; }
-    if (S.x === seg.c && S.y === seg.r) { S.q.shift(); if (!S.q.length) S.vy = 0; }
+    if (S.x === seg.c && S.y === seg.r) { S.q.shift(); if (!S.q.length) { S.vy = 0; S.minY = -9; } } // 자리에 닿으면 가림 줄을 푼다 (섞기로 위 칸에 가도 보이게)
   }
   /* 그리기 루프: 게임 화면이 보일 때만 돈다 (지도에 있을 때는 멈춤). wake()로 다시 켠다 */
   function loop(now) {
@@ -605,7 +607,7 @@
     for (const S of [...spr.values()]) {
       step(S, k);
       if (S.die && S.a <= 0) { spr.delete(S.id); continue; }
-      if (S.y < S.minY) continue;
+      if (S.y < S.minY && S.y < S.r - .01) continue; // 위에서 떨어져 들어오는 중일 때만 가린다
       const px = cxp(S.x), py = cyp(S.y);
       const hinted = hint && !P.busy && ((hint[0] === S.r && hint[1] === S.c) || (hint[2] === S.r && hint[3] === S.c));
       cx.globalAlpha = Math.max(0, Math.min(1, S.a));

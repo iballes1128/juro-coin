@@ -224,9 +224,11 @@
     const killed = [], iceHit = [], boxHit = [], pend = [];
     const seen = new Set(), boxSeen = new Set(), fruitIce = new Set();
     const q = cells.slice();
+    const keep = ctx && ctx._keep; // 이번 폭발에서 지켜 줄 칸 (방금 만든 아이템)
     while (q.length) {
       const [r, c] = q.shift();
       if (!live(B, r, c)) continue;
+      if (keep && keep.has(r + "," + c)) continue;
       if (B.box[r][c]) {
         const k = r + "," + c;
         if (!boxSeen.has(k)) { boxSeen.add(k); B.box[r][c]--; boxHit.push([r, c]); }
@@ -681,15 +683,30 @@
       mergeRes(res, r2);
       pend = cb.pend.concat(r2.pend);
     } else {
-      const I = isItem(A) ? A : D, at = I === A ? b : a, O = I === A ? D : A;
-      if (I.t === T_RAINBOW) {
-        takeOut(B, at, res);
-        pend = [{ k: "r", r: at[0], c: at[1], tt: O.t < NPET ? O.t : null }];
-      } else {
-        const r2 = blast(B, [at], G);
-        mergeRes(res, r2);
-        pend = r2.pend;
+      const I = isItem(A) ? A : D, at = I === A ? b : a, O = I === A ? D : A, oAt = I === A ? a : b, oT = O.t;
+      // 옮겨진 펫이 새 아이템을 만드는 모양이면 그 아이템부터 만든다. 만든 아이템은 이번 폭발에서 지켜 준다
+      let pre = [], keep = null;
+      if (oT < NPET) {
+        const k0 = oAt + "";
+        const gs = findGroups(B).filter(g => specialOf(g) && matchCells(g).some(p => p + "" === k0));
+        if (gs.length) {
+          pre = matchWave(G, gs, [oAt], ph);
+          const T = B.tile[oAt[0]][oAt[1]];
+          if (T && isItem(T)) keep = new Set([k0]);
+        }
       }
+      G._keep = keep;
+      try {
+        if (I.t === T_RAINBOW) {
+          takeOut(B, at, res);
+          pend = [{ k: "r", r: at[0], c: at[1], tt: oT < NPET ? oT : null }]; // 바꾼 펫 색 (그 펫이 아이템이 됐어도)
+        } else {
+          const r2 = blast(B, [at], G);
+          mergeRes(res, r2);
+          pend = r2.pend;
+        }
+      } finally { G._keep = null; }
+      pend = pre.concat(pend);
     }
     res.pend = [];
     ph.push(blastPhase(G, res));

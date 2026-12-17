@@ -424,6 +424,33 @@ function petLibSrc() {
     ok(await fr.evaluate(() => Play.check().length === 0), "8c: screen matches board", await fr.evaluate(() => Play.check()));
     ok((await frameErrs(fr)).length === 0, "no screen errors (8c)", await frameErrs(fr));
 
+    /* ===== 섞기 뒤 안 보이는 펫: 얼음 아래 칸에 떨어진 펫이 섞기로 위 칸에 가도 보여야 한다 (스테이지 40) ===== */
+    const hid = [];
+    let rebuilt = 0;
+    const onErr = m => { if (m.type() === "error" && /판과 달라서/.test(m.text())) rebuilt++; };
+    page.on("console", onErr);
+    /* 통로 스테이지(200)도: 통로로 넘어간 펫이 출구로 나와야 한다 (전에는 아래로 계속 빠져 사라졌다) */
+    for (const [st, sd] of [[160, 31], [200, 31], [40, 31]]) {
+    fr = await open("?stage=" + st + "&seed=" + sd);
+    for (let t = 0; t < 8; t++) {
+      await sleep(300);
+      await fr.evaluate(async t => {
+        const G = Play.G; if (G.over) { G.moves += 5; G.over = false; }
+        const R = PZ.allMoves(G.B); if (!R.length) return;
+        const m = R[(t * 7) % R.length];
+        await Play.swap([m[0], m[1]], [m[2], m[3]]);
+        if (t % 3 === 2 && !G.over) { Play.busy = true; try { await Play.animate([PZ.shuffle(G)]); } finally { Play.busy = false; } }
+      }, t);
+      await idle(fr);
+      hid.push(...await fr.evaluate(() => Play.sprites().filter(S => S.minY > S.y || Math.abs(S.y - S.r) > .5).map(S => S.id + "@" + S.r + "," + S.c + " y" + S.y.toFixed(1))));
+    }
+    }
+    page.off("console", onErr);
+    ok(hid.length === 0, "shuffle/portal: no pet hidden or left off its cell", hid.slice(0, 5));
+    ok(rebuilt === 0, "shuffle: screen never had to be rebuilt", rebuilt);
+    ok(await fr.evaluate(() => Play.check().length === 0), "shuffle: screen matches board", await fr.evaluate(() => Play.check()));
+    await page.screenshot({ path: SHOT + "/s40-after-shuffles.png" });
+
     ok(errs.length === 0, "no page errors", errs);
   } catch (e) {
     fail++; console.log("❌ exception: " + (e && e.stack || e));

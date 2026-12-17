@@ -95,3 +95,27 @@ test("step: square + extra cell leaves the extra pet and makes one wing", () => 
   assert.strictEqual(first.born.length, 1);
   assert.strictEqual(first.born[0].sp, "w");
 });
+
+/* 아이템과 바꾼 펫이 새 아이템 모양을 만들면: 새 아이템을 먼저 만들고 지킨 뒤, 바꾼 아이템이 터진다 */
+test("item swap: the moved pet still makes its new item, and it survives the item's blast", () => {
+  // (1,1)의 h 아이템과 (0,1)의 0을 바꾸면 0이 (1,1)로 가서 1행이 0 0 0 0 (4줄) -> 새 아이템
+  const B = boardOf(["1023", "0405", "2314", "3125", "4231"]);
+  B.tile[1][1] = { id: 990, t: PZ.T_ITEM, sp: "h", chain: 0 };
+  B.tile[1][3] = { id: 991, t: 0, sp: 0, chain: 0 };
+  const G = PZ.newGame({ id: 1, m: 10, goals: [{ k: "pet", t: 5, n: 999 }], zones: [{ rows: Array(5).fill("....") }], boss: 0 }, 3);
+  G.B = B;
+  // 1행: 0 [h] 0 0 -> (0,1)의 0과 (1,1)의 h를 바꾸면 1행이 0 0 0 0
+  B.tile[1][2] = { id: 992, t: 0, sp: 0, chain: 0 };
+  B.tile[0][1] = { id: 993, t: 0, sp: 0, chain: 0 };
+  B.tile[1][0] = { id: 994, t: 0, sp: 0, chain: 0 };
+  const ph = PZ.step(G, [0, 1, 1, 1]);
+  assert.ok(ph);
+  const born = ph.filter(p => p.k === "blast").flatMap(p => p.born);
+  assert.ok(born.length >= 1, "new item born");
+  const nb = born[0];
+  assert.deepStrictEqual([nb.r, nb.c], [1, 1]);
+  // 바꾼 h 아이템은 (0,1)에서 터졌고, 새 아이템은 그 폭발에 휘말리지 않았다 (지금도 판 어딘가에 아이템이 있거나, 이후 연쇄로만 터졌다)
+  const firstKill = ph.find(p => p.k === "blast" && p.killed.some(k => k.id === 990));
+  assert.ok(firstKill, "swapped item exploded");
+  assert.ok(!firstKill.killed.some(k => k.r === 1 && k.c === 1 && k.t === PZ.T_ITEM), "new item not killed by that blast");
+});
